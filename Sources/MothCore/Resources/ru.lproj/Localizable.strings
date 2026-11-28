@@ -1,0 +1,8 @@
+"html.title" = "Логи Moth";
+"html.counts" = "Записей: %1$@ · запусков: %2$@";
+"html.app" = "Приложение";
+"html.errors" = "Ошибки";
+"html.warnings" = "Предупреждения";
+"html.info" = "Инфо";
+"html.debug" = "Отладка";
+"html.enableJavaScript" = "Включите JavaScript, чтобы листать записи и открывать подробности";

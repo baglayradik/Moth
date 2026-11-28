@@ -1,0 +1,8 @@
+"html.title" = "Moth logs";
+"html.counts" = "Entries: %1$@ · launches: %2$@";
+"html.app" = "App";
+"html.errors" = "Errors";
+"html.warnings" = "Warnings";
+"html.info" = "Info";
+"html.debug" = "Debug";
+"html.enableJavaScript" = "Enable JavaScript to browse entries and open details";

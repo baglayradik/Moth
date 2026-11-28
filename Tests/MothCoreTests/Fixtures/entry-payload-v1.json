@@ -1,0 +1,25 @@
+{
+  "category": "payments",
+  "date": "2023-11-14T22:13:20.123Z",
+  "id": "00000000-0000-0000-0000-000000000001",
+  "launchID": "00000000-0000-0000-0000-000000000002",
+  "level": "warning",
+  "message": "Payment failed",
+  "metadata": {
+    "screen": "pay"
+  },
+  "payload": {
+    "kind": "payment",
+    "value": {
+      "amount": 990,
+      "method": "sbp",
+      "phone": "79991234567"
+    }
+  },
+  "source": {
+    "file": "App/Pay.swift",
+    "function": "pay()",
+    "line": 42
+  },
+  "version": 1
+}

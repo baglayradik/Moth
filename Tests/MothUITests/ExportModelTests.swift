@@ -1,0 +1,102 @@
+#if os(iOS)
+import Foundation
+import Testing
+@testable import MothCore
+@testable import MothUI
+
+/// Тесты модели выгрузки на временной папке
+@MainActor
+final class ExportModelTests {
+    /// Имя набора UserDefaults, уникальное для каждого теста
+    private let suite = "\(Fixtures.Constants.suitePrefix)\(UUID())"
+
+    /// Временная папка теста
+    private let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+
+    deinit {
+        UserDefaults.standard.removePersistentDomain(forName: self.suite)
+        try? FileManager.default.removeItem(at: self.directory)
+    }
+
+    /// HTML-файл лежит в папке и называется по дате
+    @Test("Выгрузка в HTML → файл с датой в имени и разметкой внутри")
+    func shareWritesHTMLFileWithDatedName() async throws {
+        let moth = Fixtures.makeMoth(suite: self.suite)
+        let model = self.makeModel(moth: moth)
+        Fixtures.log(2, into: moth)
+
+        let url = try await model.makeFile(format: LogExportFormat.html, query: nil)
+
+        let text = try String(contentsOf: url, encoding: String.Encoding.utf8)
+        #expect(url.lastPathComponent == "moth-logs-2026-11-27-093005.html")
+        #expect(url.deletingLastPathComponent().standardizedFileURL
+            == self.directory.standardizedFileURL)
+        #expect(text.contains("<html"))
+    }
+
+    /// Повторная выгрузка не копит файлы в папке
+    @Test("Две выгрузки подряд → в папке ровно один файл")
+    func sharingTwiceLeavesOneFile() async throws {
+        let moth = Fixtures.makeMoth(suite: self.suite)
+        let model = self.makeModel(moth: moth)
+
+        _ = try await model.makeFile(format: LogExportFormat.html, query: nil)
+        _ = try await model.makeFile(format: LogExportFormat.jsonl, query: nil)
+
+        let names = try FileManager.default.contentsOfDirectory(atPath: self.directory.path)
+        #expect(names.count == 1)
+        #expect(names.first?.hasSuffix(".jsonl") == true)
+    }
+
+    /// В JSONL с фильтром только подходящие записи
+    @Test("Выгрузка в JSONL с фильтром → в файле только записи категории")
+    func shareWithFiltersExportsOnlyMatchingEntries() async throws {
+        let moth = Fixtures.makeMoth(suite: self.suite)
+        let model = self.makeModel(moth: moth)
+        moth.info("push-one", category: LogCategory.push)
+        moth.info("net-one", category: LogCategory.network)
+
+        let url = try await model.makeFile(
+            format: LogExportFormat.jsonl,
+            query: LogQuery(categories: [LogCategory.push])
+        )
+
+        let text = try String(contentsOf: url, encoding: String.Encoding.utf8)
+        #expect(url.pathExtension == "jsonl")
+        #expect(text.contains("push-one"))
+        #expect(text.contains("net-one") == false)
+    }
+
+    /// Пустая выборка не даёт пустого файла, а бросает ошибку
+    @Test("Выгрузка под фильтр без записей → ошибка empty, файла нет")
+    func sharingEmptySelectionThrowsEmpty() async throws {
+        let moth = Fixtures.makeMoth(suite: self.suite)
+        let model = self.makeModel(moth: moth)
+        moth.info("net-one", category: LogCategory.network)
+
+        await #expect(throws: ExportModel.ExportError.empty) {
+            _ = try await model.makeFile(
+                format: LogExportFormat.html,
+                query: LogQuery(categories: [LogCategory.push])
+            )
+        }
+
+        #expect(FileManager.default.fileExists(atPath: self.directory.path) == false)
+        #expect(model.isPreparing == false)
+    }
+}
+
+// MARK: - Помощники
+
+private extension ExportModelTests {
+    /// Модель с зафиксированным временем 2026-11-27 09:30:05 по местному календарю
+    func makeModel(moth: Moth) -> ExportModel {
+        let date = Calendar.current.date(
+            from: DateComponents(year: 2026, month: 11, day: 27, hour: 9, minute: 30, second: 5)
+        ) ?? Date()
+
+        return ExportModel(moth: moth, directory: self.directory, now: { return date })
+    }
+}
+#endif

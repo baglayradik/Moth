@@ -2,11 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "MothCore",
+    name: "Moth",
     defaultLocalization: "en",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v15), .macOS(.v12)],
     products: [
         .library(name: "MothCore", targets: ["MothCore"]),
+        .library(name: "MothUI", targets: ["MothUI"]),
     ],
     targets: [
         .target(
@@ -14,10 +15,19 @@ let package = Package(
             resources: [.process("Resources")],
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
+        .target(
+            name: "MothUI",
+            dependencies: ["MothCore"],
+            resources: [.process("Resources")]
+        ),
         .testTarget(
             name: "MothCoreTests",
             dependencies: ["MothCore"],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "MothUITests",
+            dependencies: ["MothUI"]
         ),
     ],
     swiftLanguageModes: [.v6]

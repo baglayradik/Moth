@@ -60,6 +60,19 @@ actor FakeStorage: LogStorage {
         return self.stored.count { entry in return query.matches(entry) }
     }
 
+    /// Сводка по записям, подходящим под фильтры запроса
+    func summary(
+        matching query: LogQuery,
+        bucketCount: Int,
+        slowThreshold: TimeInterval
+    ) -> LogSummary {
+        return self.stored.summary(
+            matching: query,
+            bucketCount: bucketCount,
+            slowThreshold: slowThreshold
+        )
+    }
+
     /// Удаляет записи, подходящие под фильтры запроса
     func remove(matching query: LogQuery) {
         self.stored.removeAll { entry in return query.matches(entry) }

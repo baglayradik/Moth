@@ -170,7 +170,7 @@ h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .axis span:first-child { transform: none; }
 .axis span:last-child { transform: translateX(-100%); }
 
-/* Колонки не уже подписей шапки: ширину подписи на текущем языке задаёт fitColumns() */
+/* Колонки не уже подписей шапки, уровень – и самого длинного бейджа: ширины на текущем языке задаёт fitColumns() */
 .thead, .row { display: grid; grid-template-columns: max(92px, var(--c-time, 0px)) max(64px, var(--c-level, 0px)) max(100px, var(--c-cat, 0px))
   minmax(0, 1fr) max(84px, var(--c-dur, 0px)); gap: 8px; align-items: center; padding: 0 8px; }
 .thead { height: 28px; color: var(--panel-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
@@ -290,6 +290,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; margin: 16px 
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* Сводка без JS */
+.js .nojs { display: none !important; }
 .nojs { padding: 24px; border-radius: var(--r-card); background: var(--panel); color: var(--panel-text); border: 1px solid var(--panel-line); }
 .nojs h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
 .nojs p { margin: 4px 0; color: var(--panel-muted); font-variant-numeric: tabular-nums; }
@@ -321,6 +322,8 @@ footer { text-align: center; color: var(--muted); font-size: 11px; margin: 16px 
   .thead .dur-ic { display: inline-block; vertical-align: middle; }
   .row .time, .row .dur { font-size: 11px; }
   .thead > span:nth-child(3), .row .cat, .row .method { display: none; }
+  /* Уровень точкой его цвета: название остаётся в разметке для VoiceOver, сообщению больше места */
+  .row .badge { justify-self: center; align-self: center; width: 8px; height: 8px; padding: 0; border-radius: 50%; font-size: 0; background: currentColor; }
 }
 
 /* ===== Меньше движения ===== */
@@ -373,10 +376,10 @@ footer { text-align: center; color: var(--muted); font-size: 11px; margin: 16px 
         <label class="searchbar"><span data-icon="search"></span><span class="sr-only" data-i18n="searchLabel">Search</span><input id="query" type="search" autocomplete="off" data-i18n-placeholder="search"><kbd aria-hidden="true">/</kbd></label>
         <div class="filters" role="toolbar" data-i18n-aria="filters">
           <button class="pill" type="button" data-level="all" aria-pressed="true"><span data-i18n="all">All</span> <span class="n"></span></button>
-          <button class="pill" type="button" data-level="debug" aria-pressed="false"><span class="dot" style="background:var(--debug)"></span>Debug <span class="n"></span></button>
-          <button class="pill" type="button" data-level="info" aria-pressed="false"><span class="dot" style="background:var(--info)"></span>Info <span class="n"></span></button>
-          <button class="pill" type="button" data-level="warning" aria-pressed="false"><span class="dot" style="background:var(--warn)"></span>Warn <span class="n"></span></button>
-          <button class="pill" type="button" data-level="error" aria-pressed="false"><span class="dot" style="background:var(--error)"></span>Error <span class="n"></span></button>
+          <button class="pill" type="button" data-level="debug" aria-pressed="false"><span class="dot" style="background:var(--debug)"></span><span data-i18n-level="debug">Debug</span> <span class="n"></span></button>
+          <button class="pill" type="button" data-level="info" aria-pressed="false"><span class="dot" style="background:var(--info)"></span><span data-i18n-level="info">Info</span> <span class="n"></span></button>
+          <button class="pill" type="button" data-level="warning" aria-pressed="false"><span class="dot" style="background:var(--warn)"></span><span data-i18n-level="warning">Warning</span> <span class="n"></span></button>
+          <button class="pill" type="button" data-level="error" aria-pressed="false"><span class="dot" style="background:var(--error)"></span><span data-i18n-level="error">Error</span> <span class="n"></span></button>
           <span class="divider" aria-hidden="true"></span>
           <button class="pill" type="button" id="slow" aria-pressed="false" data-i18n-title="slowHint"><span data-icon="clock"></span><span data-i18n="slow">Slow</span> <span class="n"></span></button>
         </div>
@@ -410,7 +413,8 @@ footer { text-align: center; color: var(--muted); font-size: 11px; margin: 16px 
   <!-- ===== Данные выгрузки: записи в формате JSONL библиотеки и запуски, их подставляет Moth ===== -->
   <script type="application/json" id="moth-data"><!--MOTH_DATA--></script>
   <!-- Сводка без JavaScript стоит после данных, чтобы страницу можно было писать по ходу чтения -->
-  <noscript><!--MOTH_NOSCRIPT--></noscript>
+  <!-- Не в noscript: просмотр файлов iOS не выполняет скрипты, но и noscript не показывает -->
+  <!--MOTH_NOSCRIPT-->
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -427,7 +431,7 @@ const strings = {
     response: 'Response', timing: 'Timing', network: 'Network', parsing: 'Parsing', copyCurl: 'Copy cURL', copyJson: 'Copy JSON',
     copied: 'Copied', metadata: 'Metadata', failure: 'Failure', noResponse: 'no response', hintSelect: 'select',
     hintSearch: 'search', hintClear: 'clear', footer: 'Exported by Moth · masked values are hidden', slow: 'Slow',
-    slowHint: 'Requests slower than 1 s', copyLink: 'Copy link', linkCopied: 'Link to the entry copied', close: 'Close details',
+    slowHint: 'Requests slower than {n} s', copyLink: 'Copy link', linkCopied: 'Link to the entry copied', close: 'Close details',
     selectHint: 'Select an entry to see its details', clearRange: 'Clear time range',
     brushHint: 'Activity over time, errors in red. Drag across or tap a bar to filter by time',
     brushTip: 'Drag or tap a bar to pick a range',
@@ -438,14 +442,15 @@ const strings = {
     code: 'Code', messageLabel: 'Message', os: 'OS', locale: 'Locale', environment: 'Environment', appVersion: 'App version',
     build: 'Build', timeZone: 'Time zone', launched: 'Launched', app: 'App', theme: 'Switch theme', language: 'Switch language',
     filters: 'Filters', entryList: 'Log entries', printTitle: 'Problems · {n}', printMore: '…and {n} more', ms: 'ms', entryCopied: 'Entry JSON copied',
-    curlCopied: 'cURL copied', bodyCopied: 'Response body copied', payload: 'Payload' },
+    curlCopied: 'cURL copied', bodyCopied: 'Response body copied', payload: 'Payload',
+    levels: { debug: 'Debug', info: 'Info', warning: 'Warning', error: 'Error' } },
   ru: { title: 'Логи', allLaunches: 'Все запуски', launch: 'Запуск', newestFirst: 'Сначала новые', oldestFirst: 'Сначала старые',
     all: 'Все', search: 'Поиск по сообщению, URL, телу…', searchLabel: 'Поиск', time: 'Время', level: 'Уровень',
     category: 'Категория', message: 'Сообщение', duration: 'Длительность', empty: 'Нет записей под фильтры',
     request: 'Запрос', response: 'Ответ', timing: 'Время выполнения', network: 'Сеть', parsing: 'Разбор', copyCurl: 'Скопировать cURL',
     copyJson: 'Скопировать JSON', copied: 'Скопировано', metadata: 'Метаданные', failure: 'Ошибка', noResponse: 'нет ответа',
     hintSelect: 'выбор', hintSearch: 'поиск', hintClear: 'сброс',
-    footer: 'Выгружено Moth · скрытые значения замаскированы', slow: 'Медленные', slowHint: 'Запросы дольше 1 с',
+    footer: 'Выгружено Moth · скрытые значения замаскированы', slow: 'Медленные', slowHint: 'Запросы дольше {n} с',
     copyLink: 'Ссылка', linkCopied: 'Ссылка на запись скопирована', close: 'Закрыть подробности', selectHint: 'Выберите запись, чтобы увидеть подробности',
     clearRange: 'Сбросить диапазон времени',
     brushHint: 'Активность по времени, ошибки красным. Потяните по полосе или нажмите на столбик, чтобы отфильтровать по времени',
@@ -457,7 +462,8 @@ const strings = {
     url: 'URL', domain: 'Домен', code: 'Код', messageLabel: 'Сообщение', os: 'ОС', locale: 'Локаль',
     environment: 'Окружение', appVersion: 'Версия', build: 'Сборка', timeZone: 'Часовой пояс', launched: 'Запущено', app: 'Приложение',
     theme: 'Сменить тему', language: 'Сменить язык', filters: 'Фильтры', entryList: 'Записи лога', printTitle: 'Проблемы · {n}',
-    printMore: '…и ещё {n}', ms: 'мс', entryCopied: 'JSON записи скопирован', curlCopied: 'cURL скопирован', bodyCopied: 'Тело ответа скопировано', payload: 'Нагрузка' },
+    printMore: '…и ещё {n}', ms: 'мс', entryCopied: 'JSON записи скопирован', curlCopied: 'cURL скопирован', bodyCopied: 'Тело ответа скопировано', payload: 'Нагрузка',
+    levels: { debug: 'Отладка', info: 'Инфо', warning: 'Предупреждение', error: 'Ошибка' } },
 };
 let language = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
 const t = () => strings[language];
@@ -505,7 +511,6 @@ const utf8Length = text => {
   }
   return length;
 };
-const LEVELS = { debug: 'DEBUG', info: 'INFO', warning: 'WARN', error: 'ERROR' };
 // Цвета встроенных категорий, у своих категорий оттенок из хеша имени, он стабилен между выгрузками
 // Map, а не объект: категории constructor и __proto__ не должны находить свойства Object.prototype
 const CATEGORY_COLORS = new Map([['general', '#a3a3ae'], ['network', '#4f8cff'], ['analytics', '#2fbf71'], ['navigation', '#2fbfae'],
@@ -586,7 +591,7 @@ const entries = data.entries.map(raw => {
     view.path = pathOf(net.request.url);
     view.hasDur = net.duration != null;
     view.dur = (net.duration || 0) * 1000;
-    view.slow = view.dur > 3000 ? 2 : view.dur > 1000 ? 1 : 0;
+    view.slow = view.dur >= data.slowThreshold * 3000 ? 2 : view.dur >= data.slowThreshold * 1000 ? 1 : 0;
     hay += ` ${net.request.url} ${net.request.body || ''} ${net.response ? net.response.statusCode + ' ' + (net.response.body || '') : ''}`
       + ` ${net.failure ? net.failure.message : ''}`;
   } else if (raw.payload) {
@@ -715,7 +720,7 @@ function rowHTML(item, index) {
     ? `<span class="method ${methodClass(entry.net.request.method)}">${esc(entry.net.request.method)}</span><span class="txt">${rich(entry.path, state.query)}</span>${codeHTML(entry)}`
     : `<span class="txt">${rich(entry.message, state.query)}</span>`;
   return `<div class="${classes.join(' ')}" role="option" id="row-${esc(entry.id)}" aria-selected="${index === selectedIndex}" data-i="${index}">`
-    + `<span class="time mono">${entry.clock}</span><span class="badge ${entry.level}">${LEVELS[entry.level]}</span>`
+    + `<span class="time mono">${entry.clock}</span><span class="badge ${entry.level}">${t().levels[entry.level]}</span>`
     + `<span class="cat"><span class="dot" style="background:${catColor(entry.category)}"></span>${esc(entry.category)}</span>`
     + `<span class="msg">${message}</span><span class="dur mono${entry.slow ? ' s' + entry.slow : ''}">${entry.hasDur ? fmtMs(entry.dur) : ''}</span></div>`;
 }
@@ -970,7 +975,7 @@ function detailHTML(entry, print = false) {
   const raw = entry.raw;
   const launch = launchById.get(entry.launchID);
   const html = [];
-  html.push(`<div class="top"><span class="badge ${entry.level}">${LEVELS[entry.level]}</span><span class="id mono" title="${esc(entry.id)}">${esc(entry.id.slice(0, 8).toLowerCase())}</span>`
+  html.push(`<div class="top"><span class="badge ${entry.level}">${t().levels[entry.level]}</span><span class="id mono" title="${esc(entry.id)}">${esc(entry.id.slice(0, 8).toLowerCase())}</span>`
     + `<div class="icons"><button class="btn sm" type="button" data-action="link">${icon('link')}<span>${esc(s.copyLink)}</span></button>`
     + `<button class="icon" type="button" data-action="close" aria-label="${esc(s.close)}">${icon('close')}</button></div></div>`);
   const outcome = !net ? '' : !hasResponse(net) ? esc(s.noResponse)
@@ -1157,6 +1162,8 @@ $('#query').addEventListener('input', event => {
 $('#order').addEventListener('click', () => { state.newestFirst = !state.newestFirst; renderHeader(); apply(); });
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+// На узком экране уровень в строке – точка, ширину колонки задаёт только подпись
+const narrowQuery = matchMedia('(max-width: 640px)');
 const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : darkQuery.matches;
 const renderThemeIcon = () => { $('#theme').innerHTML = icon(isDark() ? 'sun' : 'moon'); };
 $('#theme').addEventListener('click', () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; renderThemeIcon(); });
@@ -1166,9 +1173,10 @@ function translate() {
   const s = t();
   document.documentElement.lang = language;
   document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = s[node.dataset.i18n]; });
+  document.querySelectorAll('[data-i18n-level]').forEach(node => { node.textContent = s.levels[node.dataset.i18nLevel]; });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(node => { node.placeholder = s[node.dataset.i18nPlaceholder]; });
   document.querySelectorAll('[data-i18n-aria]').forEach(node => { node.setAttribute('aria-label', s[node.dataset.i18nAria]); });
-  document.querySelectorAll('[data-i18n-title]').forEach(node => { node.title = s[node.dataset.i18nTitle]; });
+  document.querySelectorAll('[data-i18n-title]').forEach(node => { node.title = s[node.dataset.i18nTitle].replace('{n}', new Intl.NumberFormat(language).format(data.slowThreshold)); });
   $('#lang').textContent = language === 'ru' ? 'EN' : 'RU';
   renderHeader();
   fitColumns();
@@ -1179,9 +1187,22 @@ function fitColumns() {
   const range = document.createRange();
   document.querySelectorAll('.thead [data-col]').forEach(cell => {
     range.selectNodeContents(cell);
-    const width = cell.offsetParent === null ? 0 : Math.ceil(range.getBoundingClientRect().width);
+    const label = cell.offsetParent === null ? 0 : Math.ceil(range.getBoundingClientRect().width);
+    const badges = cell.dataset.col === 'level' && label > 0 && narrowQuery.matches === false;
+    const width = badges ? Math.max(label, levelBadgeWidth()) : label;
     panel.style.setProperty(`--c-${cell.dataset.col}`, `${width}px`);
   });
+}
+
+// Ширина самого длинного бейджа уровня на текущем языке, чтобы «Предупреждение» не вылезало из колонки
+function levelBadgeWidth() {
+  const probe = document.createElement('span');
+  probe.className = 'badge';
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+  panel.appendChild(probe);
+  const widths = Object.values(t().levels).map(name => { probe.textContent = name; return Math.ceil(probe.getBoundingClientRect().width); });
+  probe.remove();
+  return Math.max(...widths);
 }
 $('#lang').addEventListener('click', () => {
   language = language === 'ru' ? 'en' : 'ru';

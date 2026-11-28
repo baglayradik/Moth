@@ -186,8 +186,10 @@ private extension SQLiteLogStorage {
         self.connection = nil
 
         let fileManager = FileManager.default
-        let databasePath = self.databaseURL.path(percentEncoded: false)
-        let corruptedURL = self.directory.appending(path: SQLiteLogStorage.corruptedFileName)
+        let databasePath = self.databaseURL.path
+        let corruptedURL = self.directory.appendingPathComponent(
+            SQLiteLogStorage.corruptedFileName
+        )
         // Если файл не отложился, новая база снова окажется повреждённой и открытие бросит ошибку
         try? fileManager.removeItem(at: corruptedURL)
         try? fileManager.moveItem(at: self.databaseURL, to: corruptedURL)

@@ -6,6 +6,9 @@ extension HTMLExporter {
         /// Язык страницы без JavaScript
         let language: String
 
+        /// Часовой пояс времени записей на странице
+        let timeZone: TimeZone
+
         /// Число записей на странице
         private(set) var entryCount = Int.zero
 
@@ -34,16 +37,22 @@ extension HTMLExporter {
         private let encoder = JSONEncoder.moth()
 
         /// Читает шаблон и начинает страницу до списка записей
-        init() throws {
+        /// - parameter slowThreshold: Порог медленного запроса в секундах
+        /// - parameter timeZone: Часовой пояс времени записей
+        init(slowThreshold: TimeInterval, timeZone: TimeZone) throws {
             let language = HTMLExporter.Text.language
             let template = try Template(language: language, title: HTMLExporter.Text.title)
-            let timeZone = try JSONEncoder.moth().encode(TimeZone.current.identifier)
+            let timeZoneIdentifier = try JSONEncoder.moth().encode(timeZone.identifier)
+            let threshold = try JSONEncoder.moth().encode(slowThreshold)
 
             self.language = language
+            self.timeZone = timeZone
             self.template = template
             self.data = Data(template.head.utf8)
             self.data.append(Data(Constants.dataStart.utf8))
-            self.data.append(HTMLExporter.scriptSafeJSON(timeZone))
+            self.data.append(HTMLExporter.scriptSafeJSON(threshold))
+            self.data.append(Data(Constants.timeZoneStart.utf8))
+            self.data.append(HTMLExporter.scriptSafeJSON(timeZoneIdentifier))
             self.data.append(Data(Constants.entriesStart.utf8))
         }
 
@@ -138,8 +147,11 @@ private extension HTMLExporter.Builder {
 
 private extension HTMLExporter.Builder {
     enum Constants {
-        /// Начало данных страницы до часового пояса
-        static let dataStart = "{\"format\":\"moth-export\",\"version\":1,\"timeZone\":"
+        /// Начало данных страницы до порога медленных запросов
+        static let dataStart = "{\"format\":\"moth-export\",\"version\":1,\"slowThreshold\":"
+
+        /// Часть данных страницы между порогом и часовым поясом
+        static let timeZoneStart = ",\"timeZone\":"
 
         /// Начало списка записей
         static let entriesStart = ",\"entries\":["

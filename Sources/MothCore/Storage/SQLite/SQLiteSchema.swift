@@ -47,10 +47,12 @@ private extension SQLiteSchema {
                 launch_id TEXT NOT NULL,
                 level INTEGER NOT NULL,
                 category TEXT NOT NULL,
-                payload BLOB NOT NULL
+                payload BLOB NOT NULL,
+                duration REAL
             );
             CREATE INDEX entries_date ON entries(date);
             CREATE INDEX entries_category_date ON entries(category, date);
+            CREATE INDEX entries_duration ON entries(duration);
             CREATE VIRTUAL TABLE entries_fts USING fts5(search_text, tokenize = 'trigram');
             CREATE TRIGGER entries_fts_delete AFTER DELETE ON entries BEGIN
                 DELETE FROM entries_fts WHERE rowid = old.rowid;

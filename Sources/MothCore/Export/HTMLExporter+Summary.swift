@@ -40,7 +40,7 @@ extension HTMLExporter {
         return """
         <div class="nojs"><h2>\(HTMLExporter.escaped(counts))</h2>\
         <p>\(HTMLExporter.escaped(facts))</p><dl>\(titles)\(values)</dl>\
-        <p>\(HTMLExporter.escaped(Text.enableJavaScript))</p></div>
+        <p>\(HTMLExporter.escaped(Text.openInBrowser))</p></div>
         """
     }
 }
@@ -81,6 +81,7 @@ private extension HTMLExporter {
 
         let formatter = DateIntervalFormatter()
         formatter.locale = Locale(identifier: builder.language)
+        formatter.timeZone = builder.timeZone
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
 

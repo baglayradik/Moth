@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Настройки вывода по категориям, сохраняемые в UserDefaults
 final class CategorySettings: Sendable {
@@ -13,7 +12,7 @@ final class CategorySettings: Sendable {
     private let isConsoleEnabledByDefault: Bool
 
     /// Сохранённые настройки по имени категории и имени назначения
-    private let saved: OSAllocatedUnfairLock<[String: [String: Bool]]>
+    private let saved: Locked<[String: [String: Bool]]>
 
     /// Читает сохранённые настройки из набора UserDefaults или из стандартного
     init(
@@ -21,13 +20,13 @@ final class CategorySettings: Sendable {
         configuredCategories: [LogCategory],
         isConsoleEnabledByDefault: Bool
     ) {
-        let defaults = CategorySettings.defaults(suiteName: suiteName)
+        let defaults = UserDefaults.moth(suiteName: suiteName)
         let savedSettings = CategorySettings.savedSettings(in: defaults)
 
         self.defaults = defaults
         self.configuredCategories = configuredCategories
         self.isConsoleEnabledByDefault = isConsoleEnabledByDefault
-        self.saved = OSAllocatedUnfairLock(initialState: savedSettings)
+        self.saved = Locked(savedSettings)
     }
 
     /// Возвращает, включён ли вывод для категории
@@ -68,15 +67,6 @@ final class CategorySettings: Sendable {
 // MARK: - Чтение настроек
 
 private extension CategorySettings {
-    /// Набор UserDefaults по имени, без имени или для недоступного набора – стандартный
-    static func defaults(suiteName: String?) -> UserDefaults {
-        guard let suiteName, let defaults = UserDefaults(suiteName: suiteName) else {
-            return UserDefaults.standard
-        }
-
-        return defaults
-    }
-
     /// Сохранённые настройки, категория со значением неверного формата считается отсутствующей
     static func savedSettings(in defaults: UserDefaults) -> [String: [String: Bool]] {
         let saved = defaults.dictionary(forKey: Constants.key) ?? [:]

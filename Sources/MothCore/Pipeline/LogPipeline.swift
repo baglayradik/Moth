@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Очередь записи с одним потребителем: собирает, маскирует, обрезает и раздаёт записи пачками
 final class LogPipeline: Sendable {
@@ -21,8 +20,8 @@ final class LogPipeline: Sendable {
     /// Настройки вывода по категориям
     private let settings: CategorySettings
 
-    /// Лимиты хранения
-    private let retention: Moth.Retention
+    /// Лимиты хранения, меняются на ходу из настроек
+    private let retention: Locked<Moth.Retention>
 
     /// Текущее время для лимитов хранения и даты отчёта о потерях
     private let now: @Sendable () -> Date
@@ -31,18 +30,16 @@ final class LogPipeline: Sendable {
     private let launchID: UUID
 
     /// Заготовки записей и команды, их забирает единственный потребитель
-    private let queue = OSAllocatedUnfairLock(initialState: Queue())
+    private let queue = Locked(Queue())
 
     /// Сигналы потребителю, что в очереди появилась работа
     private let wakeups: AsyncStream<Void>.Continuation
 
     /// Сколько записей сохранено с запуска, по нему повторяется чистка по лимитам
-    private let storedCount = OSAllocatedUnfairLock(initialState: 0)
+    private let storedCount = Locked(0)
 
     /// Подписчики `changes` по идентификатору
-    private let subscribers = OSAllocatedUnfairLock<[UUID: AsyncStream<LogChange>.Continuation]>(
-        initialState: [:]
-    )
+    private let subscribers = Locked<[UUID: AsyncStream<LogChange>.Continuation]>([:])
 
     /// Запускает потребителя очереди, первой командой идёт чистка по лимитам хранения
     init(
@@ -63,7 +60,7 @@ final class LogPipeline: Sendable {
         self.masking = masking
         self.truncator = truncator
         self.settings = settings
-        self.retention = retention
+        self.retention = Locked(retention)
         self.now = now
         self.launchID = launchID
         self.wakeups = wakeups
@@ -95,6 +92,21 @@ final class LogPipeline: Sendable {
         }
     }
 
+    /// Действующие лимиты хранения
+    var currentRetention: Moth.Retention {
+        return self.retention.withLock { retention in return retention }
+    }
+
+    /// Меняет лимиты хранения и ждёт чистки по ним после команд, поставленных до вызова
+    func setRetention(_ retention: Moth.Retention) async {
+        self.retention.withLock { current in
+            current = retention
+        }
+
+        self.enqueueCommand(Command.applyRetention)
+        await self.waitForQueue()
+    }
+
     /// Удаляет записи под фильтры после команд, поставленных до вызова, и сообщает подписчикам
     func clear(matching query: LogQuery) async throws {
         try await withCheckedThrowingContinuation { continuation in
@@ -104,7 +116,9 @@ final class LogPipeline: Sendable {
 
     /// Новый поток изменений журнала, у каждого обращения свой подписчик
     var changes: AsyncStream<LogChange> {
-        let (stream, continuation) = AsyncStream<LogChange>.makeStream()
+        let (stream, continuation) = AsyncStream<LogChange>.makeStream(
+            bufferingPolicy: .bufferingNewest(Constants.changesBufferLimit)
+        )
         let id = UUID()
 
         self.subscribers.withLock { subscribers in
@@ -351,7 +365,7 @@ private extension LogPipeline {
 
     /// Удаляет записи сверх лимитов хранения, ошибка проглатывается
     func applyRetention() async {
-        try? await self.storage.applyRetention(self.retention, now: self.now())
+        try? await self.storage.applyRetention(self.currentRetention, now: self.now())
     }
 }
 
@@ -375,6 +389,9 @@ extension LogPipeline {
 
 private extension LogPipeline {
     enum Constants {
+        /// Сколько последних изменений хранится для медленного подписчика
+        static let changesBufferLimit = 100
+
         /// Через сколько сохранённых записей повторяется чистка по лимитам хранения
         static let retentionInterval = 500
 

@@ -6,7 +6,7 @@ import Testing
 final class SQLiteRecoveryTests: Sendable {
     /// Временный каталог базы, удаляется после теста
     private let directory = FileManager.default.temporaryDirectory
-        .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
     deinit {
         try? FileManager.default.removeItem(at: self.directory)
@@ -24,6 +24,28 @@ final class SQLiteRecoveryTests: Sendable {
 
         #expect(try await storage.entries(matching: LogQuery()) == [entry])
         #expect(try await storage.count(matching: LogQuery()) == 1)
+    }
+
+    @Test("Page while database cannot open keeps the order and limit from the buffer")
+    func pageWhileDatabaseCannotOpenKeepsOrderAndLimit() async throws {
+        try self.blockDirectory()
+        let storage = SQLiteLogStorage(directory: self.directory)
+        let entries = (0..<3).map { index in
+            return Fixtures.entry(
+                message: "\(index)",
+                date: Fixtures.Constants.baseDate.addingTimeInterval(Double(index))
+            )
+        }
+        try await storage.append(entries)
+
+        let page = try await storage.page(
+            matching: LogQuery(order: .newestFirst),
+            after: nil,
+            limit: 2
+        )
+
+        #expect(page.entries == [entries[2], entries[1]])
+        #expect(page.next == nil)
     }
 
     @Test("Removing while database cannot open removes from buffer")
@@ -170,7 +192,7 @@ final class SQLiteRecoveryTests: Sendable {
     func clearWithoutFiltersRemovesCorruptedDatabase() async throws {
         let storage = SQLiteLogStorage(directory: self.directory)
         _ = try await storage.count(matching: LogQuery())
-        try Data(Constants.garbage.utf8).write(to: URL(filePath: self.corruptedPath))
+        try Data(Constants.garbage.utf8).write(to: URL(fileURLWithPath: self.corruptedPath))
 
         try await storage.remove(matching: LogQuery(categories: [.network]))
         #expect(FileManager.default.fileExists(atPath: self.corruptedPath))
@@ -210,19 +232,19 @@ final class SQLiteRecoveryTests: Sendable {
 private extension SQLiteRecoveryTests {
     /// Адрес файла базы во временном каталоге
     var databaseURL: URL {
-        return self.directory.appending(path: SQLiteLogStorage.fileName)
+        return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 
     /// Путь файла базы во временном каталоге
     var databasePath: String {
-        return self.databaseURL.path(percentEncoded: false)
+        return self.databaseURL.path
     }
 
     /// Путь, по которому откладывается повреждённая база
     var corruptedPath: String {
         return self.directory
-            .appending(path: SQLiteLogStorage.corruptedFileName)
-            .path(percentEncoded: false)
+            .appendingPathComponent(SQLiteLogStorage.corruptedFileName)
+            .path
     }
 
     /// Кладёт обычный файл на место каталога, из-за чего база не открывается

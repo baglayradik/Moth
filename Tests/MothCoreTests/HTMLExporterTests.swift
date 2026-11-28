@@ -50,8 +50,8 @@ struct HTMLExporterTests {
         #expect(embedded.entries.first?.network?.request.method == method)
     }
 
-    @Test("Noscript summary uses device language")
-    func noscriptSummaryUsesDeviceLanguage() throws {
+    @Test("Static summary uses app language")
+    func staticSummaryUsesAppLanguage() throws {
         let entries = [
             Fixtures.entry(level: .error),
             Fixtures.entry(level: .warning),
@@ -59,7 +59,7 @@ struct HTMLExporterTests {
         ]
 
         let page = try HTMLExporter.page(entries)
-        let summary = try HTMLExporterTests.noscript(in: page)
+        let summary = try HTMLExporterTests.summary(in: page)
         let text = HTMLExporter.Text.self
         let levels = [text.errors, text.warnings, text.info, text.debug]
             .map { title in return "<dt>\(title)</dt>" }
@@ -73,7 +73,7 @@ struct HTMLExporterTests {
             text.warnings,
             text.info,
             text.debug,
-            text.enableJavaScript,
+            text.openInBrowser,
         ]
 
         #expect(["en", "ru"].contains(text.language))
@@ -83,14 +83,22 @@ struct HTMLExporterTests {
         #expect(summary.contains(String(format: text.counts, "3", "1")))
         #expect(summary.contains(levels))
         #expect(summary.contains("<dd>1</dd><dd>1</dd><dd>1</dd><dd>0</dd>"))
-        #expect(summary.contains(text.enableJavaScript))
+        #expect(summary.contains(text.openInBrowser))
 
         if text.language == "en" {
             #expect(page.contains("<title>Moth logs</title>"))
             #expect(summary.contains("Entries: 3 · launches: 1"))
             #expect(summary.contains("<dt>Errors</dt><dt>Warnings</dt><dt>Info</dt><dt>Debug</dt>"))
-            #expect(summary.contains("Enable JavaScript to browse entries and open details"))
+            #expect(summary.contains("Open the file in a browser to browse entries and open details"))
         }
+    }
+
+    @Test("Export language follows app languages, unknown language falls back to English")
+    func exportLanguageFollowsAppLanguages() {
+        #expect(HTMLExporter.Text.language(for: ["ru"]) == "ru")
+        #expect(HTMLExporter.Text.language(for: ["ru-RU", "en"]) == "ru")
+        #expect(HTMLExporter.Text.language(for: ["de", "ru"]) == "ru")
+        #expect(HTMLExporter.Text.language(for: ["de"]) == "en")
     }
 
     @Test("Launches carry metadata of their launch entry in entry order")
@@ -114,12 +122,22 @@ struct HTMLExporterTests {
         #expect(launches.map(\.id) == [first, second])
         #expect(launches.first?.metadata?["app_version"] == "1.2")
         #expect(launches.last?.metadata == nil)
-        let summary = try HTMLExporterTests.noscript(in: page)
+        let summary = try HTMLExporterTests.summary(in: page)
 
         #expect(summary.contains("\(HTMLExporter.Text.app) 1.2 (45)"))
     }
 
-    @Test("User text in noscript summary is escaped")
+    @Test("Static summary is visible without JavaScript and hidden once the script runs")
+    func staticSummaryIsNotInsideNoscript() throws {
+        let page = try HTMLExporter.page([Fixtures.entry(level: .info)])
+
+        // Просмотр файлов iOS не выполняет скрипты и не показывает noscript
+        #expect(page.contains("<noscript>") == false)
+        #expect(try HTMLExporterTests.summary(in: page).isEmpty == false)
+        #expect(page.contains(Constants.summaryHiddenWithScript))
+    }
+
+    @Test("User text in static summary is escaped")
     func userTextInSummaryIsEscaped() throws {
         let entry = Fixtures.entry(
             category: .lifecycle,
@@ -127,10 +145,39 @@ struct HTMLExporterTests {
             metadata: ["app_version": "<b>1</b>"]
         )
 
-        let summary = try HTMLExporterTests.noscript(in: try HTMLExporter.page([entry]))
+        let summary = try HTMLExporterTests.summary(in: try HTMLExporter.page([entry]))
 
         #expect(summary.contains("\(HTMLExporter.Text.app) &lt;b&gt;1&lt;/b&gt;"))
         #expect(summary.contains("<b>") == false)
+    }
+
+    @Test("Slow uses inclusive threshold")
+    func slowUsesInclusiveThreshold() throws {
+        let page = try HTMLExporter.page([Fixtures.entry()])
+
+        #expect(page.contains("view.dur >= data.slowThreshold * 3000 ? 2"))
+        #expect(page.contains("view.dur >= data.slowThreshold * 1000 ? 1"))
+    }
+
+    @Test("Page embeds slow threshold and template uses it")
+    func pageEmbedsSlowThreshold() throws {
+        let page = try HTMLExporter.page([Fixtures.entry()], slowThreshold: 2)
+        let embedded = try HTMLExporterTests.embeddedObject(in: page)
+
+        #expect(embedded["slowThreshold"] as? Double == 2)
+        #expect(page.contains("data.slowThreshold"))
+        #expect(page.contains("> 3000") == false)
+    }
+
+    @Test("Page embeds chosen time zone")
+    func pageEmbedsChosenTimeZone() throws {
+        let page = try HTMLExporter.page(
+            [Fixtures.entry()],
+            timeZone: try #require(TimeZone(identifier: "Asia/Tokyo"))
+        )
+        let embedded = try HTMLExporterTests.embeddedObject(in: page)
+
+        #expect(embedded["timeZone"] as? String == "Asia/Tokyo")
     }
 
     @Test("Page has no unfilled placeholders")
@@ -190,10 +237,10 @@ extension HTMLExporterTests {
         return try #require(object as? [String: Any])
     }
 
-    /// Содержимое блока noscript
-    static func noscript(in page: String) throws -> String {
-        let start = try #require(page.range(of: Constants.noscriptOpening))
-        let end = try #require(page.range(of: Constants.noscriptClosing))
+    /// Содержимое сводки без JavaScript
+    static func summary(in page: String) throws -> String {
+        let start = try #require(page.range(of: Constants.summaryOpening))
+        let end = try #require(page.range(of: Constants.summaryClosing, range: start.upperBound..<page.endIndex))
 
         return String(page[start.upperBound..<end.lowerBound])
     }
@@ -210,9 +257,12 @@ private extension HTMLExporterTests {
         static let scriptClosing = "</script>"
 
         /// Начало сводки без JavaScript
-        static let noscriptOpening = "<noscript>"
+        static let summaryOpening = "<div class=\"nojs\">"
 
         /// Конец сводки без JavaScript
-        static let noscriptClosing = "</noscript>"
+        static let summaryClosing = "</p></div>"
+
+        /// Правило, которое прячет сводку, когда скрипт страницы запустился
+        static let summaryHiddenWithScript = ".js .nojs"
     }
 }

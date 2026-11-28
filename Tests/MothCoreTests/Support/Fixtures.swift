@@ -57,7 +57,8 @@ enum Fixtures {
         body: String? = nil,
         responseHeaders: [String: String] = [:],
         responseBody: String? = nil,
-        failure: NetworkRecord.Failure? = nil
+        failure: NetworkRecord.Failure? = nil,
+        duration: TimeInterval? = nil
     ) -> NetworkRecord {
         let response = statusCode.map { statusCode in
             return NetworkRecord.Response(
@@ -72,7 +73,7 @@ enum Fixtures {
             request: NetworkRecord.Request(url: url, method: method, headers: headers, body: body),
             response: response,
             failure: failure,
-            duration: nil,
+            duration: duration,
             serializationDuration: nil
         )
     }

@@ -34,6 +34,7 @@ private extension SQLiteLogStorage {
             query.levels.map(SQLiteLogStorage.levelCondition),
             query.problemsOnly ? SQLiteLogStorage.problemsCondition() : nil,
             query.launchID.map(SQLiteLogStorage.launchCondition),
+            query.minDuration.map(SQLiteLogStorage.durationCondition),
             query.since.map(SQLiteLogStorage.sinceCondition),
             query.until.map(SQLiteLogStorage.untilCondition),
             query.normalizedText.map(SQLiteLogStorage.textCondition),
@@ -70,6 +71,14 @@ private extension SQLiteLogStorage {
     /// Записи одного запуска
     static func launchCondition(_ launchID: UUID) -> SQLiteCommand {
         return SQLiteCommand(sql: Constants.launchCondition, values: [.text(launchID.uuidString)])
+    }
+
+    /// Записи с длительностью запроса не меньше заданной, без длительности не проходят
+    static func durationCondition(_ minDuration: TimeInterval) -> SQLiteCommand {
+        return SQLiteCommand(
+            sql: Constants.durationCondition,
+            values: [.real(minDuration)]
+        )
     }
 
     /// Записи не раньше даты
@@ -128,6 +137,9 @@ private extension SQLiteLogStorage {
 
         /// Записи запуска
         static let launchCondition = "launch_id = ?"
+
+        /// Длительность запроса не меньше заданной
+        static let durationCondition = "duration >= ?"
 
         /// Нижняя граница даты включительно
         static let sinceCondition = "date >= ?"

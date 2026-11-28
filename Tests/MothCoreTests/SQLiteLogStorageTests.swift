@@ -5,7 +5,7 @@ import Testing
 final class SQLiteLogStorageTests: Sendable {
     /// Временный каталог базы, удаляется после теста
     private let directory = FileManager.default.temporaryDirectory
-        .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
     deinit {
         try? FileManager.default.removeItem(at: self.directory)
@@ -129,18 +129,18 @@ final class SQLiteLogStorageTests: Sendable {
         try await storage.append(old + tied)
 
         let first = try await storage.page(
-            matching: LogQuery(),
+            matching: LogQuery(order: .oldestFirst),
             after: nil,
             limit: Constants.pageSize
         )
         try await storage.remove(matching: LogQuery(categories: [Constants.oldCategory]))
         let second = try await storage.page(
-            matching: LogQuery(),
+            matching: LogQuery(order: .oldestFirst),
             after: first.next,
             limit: Constants.pageSize
         )
         let third = try await storage.page(
-            matching: LogQuery(),
+            matching: LogQuery(order: .oldestFirst),
             after: second.next,
             limit: Constants.pageSize
         )
@@ -157,7 +157,7 @@ final class SQLiteLogStorageTests: Sendable {
 private extension SQLiteLogStorageTests {
     /// Адрес файла базы во временном каталоге
     var databaseURL: URL {
-        return self.directory.appending(path: SQLiteLogStorage.fileName)
+        return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 }
 

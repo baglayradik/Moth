@@ -28,14 +28,18 @@ import Testing
         }
         await storage.append(Array(entries.prefix(Constants.pagedLimit)))
 
-        let first = await storage.page(matching: LogQuery(), after: nil, limit: Constants.pageSize)
+        let first = await storage.page(
+            matching: LogQuery(order: .oldestFirst),
+            after: nil,
+            limit: Constants.pageSize
+        )
         await storage.append(Array(entries.dropFirst(Constants.pagedLimit)))
         var exported = first.entries
         var cursor = first.next
 
         while let after = cursor {
             let page = await storage.page(
-                matching: LogQuery(),
+                matching: LogQuery(order: .oldestFirst),
                 after: after,
                 limit: Constants.pageSize
             )

@@ -1,4 +1,3 @@
-import os
 @testable import MothCore
 
 /// Получатель, который копит полученные записи для проверок в тестах
@@ -7,7 +6,7 @@ final class FakeSink: LogSink {
     let output: LogOutput
 
     /// Полученные записи в порядке получения
-    private let received = OSAllocatedUnfairLock<[LogEntry]>(initialState: [])
+    private let received = Locked<[LogEntry]>([])
 
     /// Создаёт получатель с заданным назначением
     init(output: LogOutput = .storage) {

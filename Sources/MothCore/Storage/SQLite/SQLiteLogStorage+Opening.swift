@@ -24,7 +24,7 @@ extension SQLiteLogStorage {
 
     /// Адрес файла базы в каталоге хранилища
     var databaseURL: URL {
-        return self.directory.appending(path: SQLiteLogStorage.fileName)
+        return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 }
 
@@ -50,7 +50,7 @@ private extension SQLiteLogStorage {
     func protectItem(at url: URL) {
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
-            ofItemAtPath: url.path(percentEncoded: false)
+            ofItemAtPath: url.path
         )
     }
 }

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Позиция записи в порядке выгрузки: дата и номер вставки, страница начинается после неё
-struct LogCursor: Hashable, Sendable {
+/// Позиция записи в порядке запроса, страница начинается после неё, снаружи курсор непрозрачен
+/// Курсор годен только для того запроса, которым получен, это не проверяется
+public struct LogCursor: Hashable, Sendable {
     /// Дата записи в секундах от 1970 года, в том виде, в каком её хранит хранилище
     let date: TimeInterval
 
@@ -9,22 +10,28 @@ struct LogCursor: Hashable, Sendable {
     let seq: Int64
 }
 
-// MARK: - Comparable
+// MARK: - Порядок
 
-extension LogCursor: Comparable {
-    /// Сравнивает позиции сначала по дате, затем по номеру вставки
-    static func < (lhs: LogCursor, rhs: LogCursor) -> Bool {
-        return (lhs.date, lhs.seq) < (rhs.date, rhs.seq)
+extension LogCursor {
+    /// Лежит ли позиция дальше другой в указанном порядке, сначала по дате, затем по вставке
+    func isAfter(_ other: LogCursor, in order: LogOrder) -> Bool {
+        switch order {
+        case .newestFirst:
+            return (self.date, self.seq) < (other.date, other.seq)
+
+        case .oldestFirst:
+            return (self.date, self.seq) > (other.date, other.seq)
+        }
     }
 }
 
-/// Страница выгрузки от старых к новым
-struct LogPage: Sendable {
+/// Страница записей в порядке запроса
+public struct LogPage: Sendable {
     /// Записи страницы
-    let entries: [LogEntry]
+    public let entries: [LogEntry]
 
     /// Курсор следующей страницы, nil – записи кончились
-    let next: LogCursor?
+    public let next: LogCursor?
 }
 
 /// Запись в памяти вместе с номером вставки
@@ -44,15 +51,20 @@ struct StoredEntry: Sendable {
 // MARK: - Страница из массива
 
 extension Array where Element == StoredEntry {
-    /// Страница записей под фильтры после курсора, без учёта порядка, лимита и сдвига запроса
+    /// Страница записей под фильтры после курсора в порядке запроса, без его лимита и сдвига
     func page(matching query: LogQuery, after cursor: LogCursor?, limit: Int) -> LogPage {
+        let order = query.order
         let rows = self
             .filter { stored in
-                let isAfter = cursor.map { cursor in return stored.cursor > cursor } ?? true
+                let isAfter = cursor.map { cursor in
+                    return stored.cursor.isAfter(cursor, in: order)
+                } ?? true
 
                 return isAfter && query.matches(stored.entry)
             }
-            .sorted { lhs, rhs in return lhs.cursor < rhs.cursor }
+            .sorted { lhs, rhs in
+                return rhs.cursor.isAfter(lhs.cursor, in: order)
+            }
             .prefix(Swift.max(limit, 1))
 
         let next = rows.count < limit ? nil : rows.last?.cursor

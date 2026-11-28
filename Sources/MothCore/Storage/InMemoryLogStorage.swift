@@ -52,6 +52,17 @@ extension InMemoryLogStorage: LogStorage {
         return self.stored.count { stored in return query.matches(stored.entry) }
     }
 
+    /// Сводка по записям, подходящим под фильтры запроса
+    func summary(
+        matching query: LogQuery,
+        bucketCount: Int,
+        slowThreshold: TimeInterval
+    ) -> LogSummary {
+        return self.stored
+            .map { stored in return stored.entry }
+            .summary(matching: query, bucketCount: bucketCount, slowThreshold: slowThreshold)
+    }
+
     /// Удаляет записи, подходящие под фильтры запроса
     func remove(matching query: LogQuery) {
         self.stored.removeAll { stored in return query.matches(stored.entry) }

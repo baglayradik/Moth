@@ -16,7 +16,7 @@ extension SQLiteLogStorage {
         return SQLiteCommand(sql: sql, values: values)
     }
 
-    /// Команда выборки страницы выгрузки от старых к новым после курсора
+    /// Команда выборки страницы после курсора в порядке запроса
     static func pageCommand(
         for query: LogQuery,
         after cursor: LogCursor?,
@@ -24,12 +24,14 @@ extension SQLiteLogStorage {
     ) -> SQLiteCommand {
         let filter = SQLiteLogStorage.filter(
             for: query,
-            and: cursor.map(SQLiteLogStorage.afterCondition)
+            and: cursor.map { cursor in
+                return SQLiteLogStorage.afterCondition(cursor, order: query.order)
+            }
         )
         let sql = [
             Constants.selectPageRows,
             filter.sql,
-            Constants.oldestFirst,
+            SQLiteLogStorage.ordering(query.order),
             Constants.limit,
         ].joined(separator: Constants.separator)
 
@@ -67,14 +69,12 @@ private extension SQLiteLogStorage {
         }
     }
 
-    /// Записи после курсора: позже по дате или с той же датой, но вставленные позже
-    static func afterCondition(_ cursor: LogCursor) -> SQLiteCommand {
+    /// Записи после курсора в порядке запроса: дальше по дате, при равной дате – по номеру вставки
+    static func afterCondition(_ cursor: LogCursor, order: LogOrder) -> SQLiteCommand {
         let date = SQLiteValue.real(cursor.date)
+        let sql = order == .newestFirst ? Constants.beforeCondition : Constants.afterCondition
 
-        return SQLiteCommand(
-            sql: Constants.afterCondition,
-            values: [date, date, .integer(cursor.seq)]
-        )
+        return SQLiteCommand(sql: sql, values: [date, date, .integer(cursor.seq)])
     }
 
     /// Параметры LIMIT и OFFSET, без лимита – -1, отрицательные значения считаются нулём
@@ -98,6 +98,9 @@ private extension SQLiteLogStorage {
 
         /// Записи после курсора по дате и номеру вставки
         static let afterCondition = "(date > ? OR (date = ? AND seq > ?))"
+
+        /// Записи до курсора по дате и номеру вставки, для порядка от новых к старым
+        static let beforeCondition = "(date < ? OR (date = ? AND seq < ?))"
 
         /// Лимит страницы выгрузки
         static let limit = "LIMIT ?"

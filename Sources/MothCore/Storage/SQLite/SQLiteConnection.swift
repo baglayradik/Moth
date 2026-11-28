@@ -16,7 +16,7 @@ final class SQLiteConnection {
     init(url: URL) throws(SQLiteError) {
         var database: OpaquePointer?
         let code = sqlite3_open_v2(
-            url.path(percentEncoded: false),
+            url.path,
             &database,
             SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
             nil

@@ -17,22 +17,17 @@ enum LaunchInfo {
     }
 
     /// Метаданные записи о запуске: версия и сборка приложения, версия ОС и модель устройства
-    static func metadata() -> [String: String] {
-        return [
-            LaunchInfo.appVersionKey: LaunchInfo.bundleValue(forKey: Constants.shortVersionKey),
-            LaunchInfo.buildKey: LaunchInfo.bundleValue(forKey: Constants.bundleVersionKey),
+    /// Версия и сборка берутся из Info.plist, а при отсутствии значения ключ не пишется
+    /// - parameter info: Содержимое Info.plist приложения
+    static func metadata(info: [String: Any]? = Bundle.main.infoDictionary) -> [String: String] {
+        var metadata = [
             Constants.osKey: LaunchInfo.operatingSystem(),
             Constants.deviceKey: LaunchInfo.deviceModel(),
         ]
-    }
-}
+        metadata[LaunchInfo.appVersionKey] = info?[Constants.shortVersionKey] as? String
+        metadata[LaunchInfo.buildKey] = info?[Constants.bundleVersionKey] as? String
 
-// MARK: - Приложение
-
-private extension LaunchInfo {
-    /// Строковое значение из Info.plist приложения, без значения – unknown
-    static func bundleValue(forKey key: String) -> String {
-        return Bundle.main.infoDictionary?[key] as? String ?? Constants.unknown
+        return metadata
     }
 }
 
@@ -104,9 +99,6 @@ private extension LaunchInfo {
 
         /// Переменная окружения симулятора с моделью устройства
         static let simulatorModelKey = "SIMULATOR_MODEL_IDENTIFIER"
-
-        /// Значение, если сведения недоступны
-        static let unknown = "unknown"
 
         /// Имя macOS
         static let macOSName = "macOS"

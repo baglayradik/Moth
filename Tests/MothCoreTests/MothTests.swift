@@ -1,5 +1,4 @@
 import Foundation
-import os
 import Testing
 @testable import MothCore
 
@@ -9,7 +8,7 @@ private struct FakeCountingPayload: LogPayload {
     static let kind = "counting"
 
     /// Сколько раз нагрузка кодировалась
-    static let encodeCount = OSAllocatedUnfairLock(initialState: 0)
+    static let encodeCount = Locked(0)
 
     /// Считает кодирование и кодирует пустой объект
     func encode(to encoder: any Encoder) throws {
@@ -51,7 +50,6 @@ final class MothTests: Sendable {
         #expect(launch.level == .info)
         #expect(launch.message == "App launched")
         #expect(launch.launchID == moth.launchID)
-        #expect(launch.metadata["app_version"] != nil)
         #expect(launch.metadata["device"] != nil)
         #expect(launch.metadata["environment"] == "staging")
         #expect(launch.metadata["os"] == "custom")
@@ -65,6 +63,36 @@ final class MothTests: Sendable {
         moth.info(Constants.infoMessage)
 
         #expect(try await self.appEntries(moth).map(\.message) == [Constants.infoMessage])
+    }
+
+    @Test("Page reads entries logged just before the call")
+    func pageReadsEntriesLoggedJustBefore() async throws {
+        let moth = self.makeMoth()
+
+        moth.info(Constants.infoMessage)
+        moth.info(Constants.paidMessage)
+
+        let page = try await moth.page(matching: LogQuery(categories: [.general]))
+
+        #expect(page.entries.map(\.message) == [Constants.paidMessage, Constants.infoMessage])
+        #expect(page.next == nil)
+    }
+
+    @Test("Summary reads entries logged just before the call and clamps bucket count")
+    func summaryReadsEntriesLoggedJustBefore() async throws {
+        let moth = self.makeMoth()
+
+        moth.info(Constants.infoMessage)
+        moth.error(Constants.paidMessage)
+
+        let summary = try await moth.summary(
+            matching: LogQuery(categories: [.general], limit: 1),
+            bucketCount: -5
+        )
+
+        #expect(summary.total == 2)
+        #expect(summary.buckets.count == 1)
+        #expect(summary.buckets.first?.errors == 1)
     }
 
     @Test("Rejected entry does not encode payload")
@@ -132,7 +160,7 @@ final class MothTests: Sendable {
     @Test("Concurrent logging and reading on SQLite keeps every entry")
     func concurrentLoggingAndReadingOnSQLite() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let moth = self.makeSQLiteMoth(directory: directory, suite: self.suite)
 
@@ -261,7 +289,7 @@ final class MothTests: Sendable {
     @Test("Huge network body round-trips truncated and exports")
     func hugeNetworkBodyRoundTrip() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let moth = self.makeSQLiteMoth(directory: directory, suite: self.suite)
         let body = Data(repeating: UInt8(ascii: "x"), count: Constants.hugeBodySize)
@@ -406,10 +434,110 @@ final class MothTests: Sendable {
         withExtendedLifetime(moth) {}
     }
 
+    @Test("Slow changes subscriber keeps only newest events")
+    func slowChangesSubscriberKeepsOnlyNewestEvents() async throws {
+        let moth = self.makeMoth()
+        let changes = moth.changes
+
+        for index in 0..<Constants.slowEntryCount {
+            moth.info(String(index))
+        }
+
+        _ = try await moth.entries()
+
+        let last = String(Constants.slowEntryCount - 1)
+        let received = try #require(await self.collect(changes) { change in
+            return MothTests.isAppended(change, message: last)
+        })
+
+        #expect(received.count <= Constants.changesBufferLimit)
+        withExtendedLifetime(moth) {}
+    }
+
+    @Test("Launches list every launch newest first")
+    func launchesListEveryLaunchNewestFirst() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var first: Moth? = self.makeSQLiteMoth(directory: directory, suite: self.suite)
+        let firstID = try #require(first).launchID
+        _ = try await first?.entries()
+        first = nil
+
+        let secondSuite = "\(Constants.suitePrefix)\(UUID())"
+        defer { UserDefaults.standard.removePersistentDomain(forName: secondSuite) }
+        let second = self.makeSQLiteMoth(directory: directory, suite: secondSuite)
+        let launches = try await second.launches()
+
+        #expect(launches.map(\.id) == [second.launchID, firstID])
+    }
+
+    @Test("Launch without bundle version has nil version")
+    func launchWithoutBundleVersionHasNilVersion() {
+        let metadata = LaunchInfo.metadata(info: [:])
+        let launch = LogLaunch(id: UUID(), date: Date(), metadata: metadata)
+
+        #expect(launch.appVersion == nil)
+        #expect(launch.build == nil)
+        #expect(metadata["os"] != nil)
+    }
+
+    @Test("Launch with bundle version keeps version and build")
+    func launchWithBundleVersionKeepsVersionAndBuild() {
+        let info: [String: Any] = ["CFBundleShortVersionString": "1.2", "CFBundleVersion": "34"]
+        let metadata = LaunchInfo.metadata(info: info)
+
+        #expect(metadata["app_version"] == "1.2")
+        #expect(metadata["build"] == "34")
+        #expect(LaunchInfo.metadata(info: nil)["app_version"] == nil)
+    }
+
+    @Test("Invalid slow threshold falls back to default")
+    func invalidSlowThresholdFallsBackToDefault() {
+        for value in [-1, 0, TimeInterval.nan, TimeInterval.infinity] {
+            let moth = Moth(configuration: Moth.Configuration(
+                storage: .inMemory(limit: Constants.storageLimit),
+                sinks: [],
+                settingsSuiteName: self.suite,
+                slowRequestThreshold: value
+            ))
+
+            #expect(moth.slowRequestThreshold == Moth.Configuration.defaultSlowRequestThreshold)
+        }
+    }
+
+    @Test("Page oldest first joins without gaps")
+    func pageOldestFirstJoinsWithoutGaps() async throws {
+        let moth = self.makeMoth()
+
+        for index in 0..<Constants.pagedMessageCount {
+            moth.info(String(index))
+        }
+
+        let query = LogQuery(order: .oldestFirst)
+        var collected: [LogEntry] = []
+        var cursor: LogCursor?
+
+        repeat {
+            let page = try await moth.page(
+                matching: query,
+                after: cursor,
+                limit: Constants.pagedMessageLimit
+            )
+            collected += page.entries
+            cursor = page.next
+        } while cursor != nil
+
+        let expected = try await moth.entries(matching: query)
+
+        #expect(collected.map(\.id) == expected.map(\.id))
+        #expect(Set(collected.map(\.id)).count == expected.count)
+    }
+
     @Test("SQLite storage persists across instances")
     func sqliteMothPersistsAcrossInstances() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let first = self.makeSQLiteMoth(directory: directory, suite: self.suite)
         first.info("persisted")
@@ -443,7 +571,7 @@ final class MothTests: Sendable {
     @Test("Entry read back from SQLite equals the appended one")
     func entryReadBackEqualsAppendedOne() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let moth = self.makeSQLiteMoth(directory: directory, suite: self.suite)
         let changes = moth.changes
@@ -491,7 +619,7 @@ final class MothTests: Sendable {
     @Test("Export does not skip rows while retention deletes")
     func exportDoesNotSkipRowsWhileRetentionDeletes() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let maxSize = try await self.prefill(directory: directory)
         let moth = self.makeSQLiteMoth(
@@ -575,7 +703,7 @@ private extension MothTests {
         try await storage.append(entries)
 
         let connection = try SQLiteConnection(
-            url: directory.appending(path: SQLiteLogStorage.fileName)
+            url: directory.appendingPathComponent(SQLiteLogStorage.fileName)
         )
         let pages = try connection.query("PRAGMA page_count", []) { row in
             return row.integer(.zero)
@@ -634,7 +762,7 @@ private extension MothTests {
                 return nil
             }
             group.addTask {
-                try? await Task.sleep(for: Constants.collectTimeout)
+                try? await Task.sleep(nanoseconds: Constants.collectTimeout)
 
                 return nil
             }
@@ -660,6 +788,18 @@ private extension MothTests {
 
 private extension MothTests {
     enum Constants {
+        /// Сколько записей пишется в тесте медленного подписчика
+        static let slowEntryCount = 200
+
+        /// Сколько сообщений пишется в тесте листания
+        static let pagedMessageCount = 25
+
+        /// Размер страницы в тесте листания
+        static let pagedMessageLimit = 10
+
+        /// Сколько событий хранится для медленного подписчика
+        static let changesBufferLimit = 100
+
         /// Префикс имени набора UserDefaults
         static let suitePrefix = "moth.tests."
 
@@ -727,6 +867,6 @@ private extension MothTests {
         static let writtenDuringExport = 1_500
 
         /// Сколько ждать нужное изменение
-        static let collectTimeout = Duration.seconds(2)
+        static let collectTimeout: UInt64 = 2_000_000_000
     }
 }

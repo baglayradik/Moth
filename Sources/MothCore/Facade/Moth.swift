@@ -8,6 +8,12 @@ public final class Moth: Sendable {
     /// Идентификатор текущего запуска приложения
     public let launchID: UUID
 
+    /// Порог медленного запроса в секундах, уже проверен: всегда конечный и больше нуля
+    public let slowRequestThreshold: TimeInterval
+
+    /// Часовой пояс из конфигурации, действует, пока на устройстве не выбран другой
+    public let configuredTimeZone: TimeZone
+
     /// Наименьший уровень записи, которая попадает в лог
     let minimumLevel: LogLevel
 
@@ -16,6 +22,9 @@ public final class Moth: Sendable {
 
     /// Настройки вывода по категориям
     let settings: CategorySettings
+
+    /// Лимиты хранения и часовой пояс, выбранные на устройстве
+    let preferences: LogPreferences
 
     /// Назначения записи: хранилище, консоль и назначения получателей
     let outputs: [LogOutput]
@@ -52,14 +61,22 @@ public final class Moth: Sendable {
             isConsoleEnabledByDefault: Moth.isConsoleEnabledByDefault
         )
 
+        let preferences = LogPreferences(suiteName: configuration.settingsSuiteName)
+
         let launchID = UUID()
         // SQLite хранит миллисекунды, без округления прочитанная запись отличалась бы от новой
         let roundedNow: @Sendable () -> Date = { return Moth.wholeMilliseconds(now()) }
 
         self.launchID = launchID
+        let threshold = configuration.slowRequestThreshold
+        self.slowRequestThreshold = threshold.isFinite && threshold > .zero
+            ? threshold
+            : Moth.Configuration.defaultSlowRequestThreshold
+        self.configuredTimeZone = configuration.timeZone
         self.minimumLevel = configuration.minimumLevel
         self.storage = storage
         self.settings = settings
+        self.preferences = preferences
         self.outputs = [LogOutput.storage, LogOutput.console] + configuration.sinks.map { sink in
             return sink.output
         }
@@ -71,7 +88,7 @@ public final class Moth: Sendable {
             masking: configuration.masking,
             truncator: LogTruncator(maxFieldSize: maxFieldSize),
             settings: settings,
-            retention: configuration.retention,
+            retention: preferences.retention ?? configuration.retention,
             now: roundedNow,
             launchID: launchID
         )

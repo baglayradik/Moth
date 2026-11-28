@@ -17,14 +17,15 @@ actor SQLiteLogStorage {
     /// Каталог по умолчанию – Moth в каталоге приложения внутри Application Support
     static var defaultDirectory: URL {
         // Без идентификатора бандла несколько приложений вне песочницы делили бы одну базу
+        let support = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        )[0]
         let base = Bundle.main.bundleIdentifier.map { bundleID in
-            return URL.applicationSupportDirectory.appending(
-                path: bundleID,
-                directoryHint: .isDirectory
-            )
-        } ?? URL.applicationSupportDirectory
+            return support.appendingPathComponent(bundleID, isDirectory: true)
+        } ?? support
 
-        return base.appending(path: Constants.defaultDirectoryName, directoryHint: .isDirectory)
+        return base.appendingPathComponent(Constants.defaultDirectoryName, isDirectory: true)
     }
 
     /// Каталог базы
@@ -102,7 +103,9 @@ extension SQLiteLogStorage: LogStorage {
 
         if SQLiteLogStorage.filter(for: query).sql.isEmpty {
             // В отложенной повреждённой базе есть записи, полная очистка не должна их оставить
-            let corruptedURL = self.directory.appending(path: SQLiteLogStorage.corruptedFileName)
+            let corruptedURL = self.directory.appendingPathComponent(
+                SQLiteLogStorage.corruptedFileName
+            )
             try? FileManager.default.removeItem(at: corruptedURL)
         }
 

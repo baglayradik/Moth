@@ -17,6 +17,9 @@ public struct LogQuery: Hashable, Sendable {
     /// Запуск приложения, записи которого попадут в выборку, nil – все запуски
     public var launchID: UUID?
 
+    /// Наименьшая длительность сетевого запроса в секундах включительно, записи без неё не проходят
+    public var minDuration: TimeInterval?
+
     /// Нижняя граница даты включительно
     public var since: Date?
 
@@ -38,6 +41,7 @@ public struct LogQuery: Hashable, Sendable {
         problemsOnly: Bool = false,
         text: String? = nil,
         launchID: UUID? = nil,
+        minDuration: TimeInterval? = nil,
         since: Date? = nil,
         until: Date? = nil,
         order: LogOrder = .newestFirst,
@@ -49,6 +53,7 @@ public struct LogQuery: Hashable, Sendable {
         self.problemsOnly = problemsOnly
         self.text = text
         self.launchID = launchID
+        self.minDuration = minDuration
         self.since = since
         self.until = until
         self.order = order
@@ -74,6 +79,7 @@ public struct LogQuery: Hashable, Sendable {
         return self.matchesCategory(of: entry) &&
             self.matchesLevel(of: entry) &&
             self.matchesLaunch(of: entry) &&
+            self.matchesDuration(of: entry) &&
             self.matchesDate(of: entry) &&
             self.matchesText(of: entry)
     }
@@ -116,6 +122,19 @@ private extension LogQuery {
         }
 
         return entry.launchID == launchID
+    }
+
+    /// Проверяет, что у записи есть длительность сетевого запроса не меньше минимальной
+    func matchesDuration(of entry: LogEntry) -> Bool {
+        guard let minDuration = self.minDuration else {
+            return true
+        }
+
+        guard let duration = entry.network?.duration else {
+            return false
+        }
+
+        return duration >= minDuration
     }
 
     /// Проверяет, что дата записи внутри полуинтервала since..<until

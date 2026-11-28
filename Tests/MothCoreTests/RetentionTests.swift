@@ -5,7 +5,7 @@ import Testing
 final class RetentionTests: Sendable {
     /// Временный каталог базы, удаляется после теста
     private let directory = FileManager.default.temporaryDirectory
-        .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
     deinit {
         try? FileManager.default.removeItem(at: self.directory)
@@ -161,7 +161,7 @@ private extension RetentionTests {
     /// Размер базы по числу и размеру страниц
     func databaseSize() throws -> Int {
         let connection = try SQLiteConnection(
-            url: self.directory.appending(path: SQLiteLogStorage.fileName)
+            url: self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
         )
         let count = try connection.query("PRAGMA page_count", []) { row in
             return row.integer(.zero)

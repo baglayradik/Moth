@@ -5,4 +5,4 @@
 "html.warnings" = "Warnings";
 "html.info" = "Info";
 "html.debug" = "Debug";
-"html.enableJavaScript" = "Enable JavaScript to browse entries and open details";
+"html.openInBrowser" = "Open the file in a browser to browse entries and open details";

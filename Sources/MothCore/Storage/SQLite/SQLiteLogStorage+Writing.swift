@@ -18,6 +18,7 @@ extension SQLiteLogStorage {
                 .integer(Int64(entry.level.ordinal)),
                 .text(entry.category.rawValue),
                 .blob(payload),
+                entry.network?.duration.map(SQLiteValue.real) ?? SQLiteValue.null,
             ]
         )
 
@@ -38,8 +39,8 @@ private extension SQLiteLogStorage {
     enum Constants {
         /// Вставка записи без повтора идентификатора
         static let insertEntry = """
-            INSERT OR IGNORE INTO entries (id, date, launch_id, level, category, payload)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT OR IGNORE INTO entries (id, date, launch_id, level, category, payload, duration)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """
 
         /// Вставка текста для поиска с номером строки записи

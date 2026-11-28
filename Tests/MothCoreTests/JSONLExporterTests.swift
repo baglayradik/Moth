@@ -57,7 +57,7 @@ final class JSONLExporterTests: Sendable {
     @Test("Export masks rows stored raw under an earlier configuration")
     func exportMasksRowsStoredRawEarlier() async throws {
         let directory = FileManager.default.temporaryDirectory
-            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let raw = Moth.Masking(keys: ["phone"], storesUnmasked: true)

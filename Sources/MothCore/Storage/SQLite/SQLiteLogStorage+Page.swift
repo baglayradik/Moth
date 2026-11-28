@@ -43,11 +43,11 @@ extension SQLiteLogStorage {
         /// Строки из базы
         case stored([PageRow])
 
-        /// Записи буфера
+        /// Записи буфера в порядке запроса, не больше лимита страницы
         case buffered([LogEntry])
     }
 
-    /// Строки страницы без разбора JSON, при недоступной базе – весь буфер одной страницей
+    /// Строки страницы без разбора JSON, при недоступной базе – одна страница из буфера
     func pageRows(
         matching query: LogQuery,
         after cursor: LogCursor?,
@@ -75,8 +75,7 @@ extension SQLiteLogStorage {
             }
 
             var bufferQuery = query
-            bufferQuery.order = .oldestFirst
-            bufferQuery.limit = nil
+            bufferQuery.limit = limit
             bufferQuery.offset = .zero
 
             return PageRows.buffered(self.pending.applying(bufferQuery))

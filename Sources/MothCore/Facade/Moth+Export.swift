@@ -31,7 +31,10 @@ extension Moth {
 private extension Moth {
     /// Страница HTML, записи о запуске вне выборки дочитываются после всех страниц
     func exportedHTML(matching query: LogQuery) async throws -> Data {
-        var builder = try HTMLExporter.Builder()
+        var builder = try HTMLExporter.Builder(
+            slowThreshold: self.slowRequestThreshold,
+            timeZone: self.timeZone
+        )
 
         try await self.forEachExportedPage(matching: query) { entries in
             builder.append(entries)
@@ -53,10 +56,12 @@ private extension Moth {
     ) async throws {
         // Курсор вместо сдвига: чистка старых записей во время выгрузки не сдвигает страницы
         var cursor: LogCursor?
+        var pageQuery = query
+        pageQuery.order = .oldestFirst
 
         repeat {
             let page = try await self.storage.page(
-                matching: query,
+                matching: pageQuery,
                 after: cursor,
                 limit: Constants.exportPageSize
             )
@@ -69,19 +74,22 @@ private extension Moth {
 
 // MARK: - Записи о запуске
 
-private extension Moth {
-    /// Записи о запуске указанных запусков, нужны для сведений о запуске на странице
-    func launchEntries(of launchIDs: Set<UUID>) async throws -> [LogEntry] {
-        guard launchIDs.isEmpty == false else {
+extension Moth {
+    /// Записи о запуске от старых к новым, nil – всех запусков, пустое множество – ничего
+    func launchEntries(of launchIDs: Set<UUID>?) async throws -> [LogEntry] {
+        if let launchIDs, launchIDs.isEmpty {
             return []
         }
 
-        var query = LogQuery(categories: [.lifecycle])
+        // Поиск по тексту сужает выборку в базе, иначе читается и разбирается вся категория
+        var query = LogQuery(categories: [.lifecycle], text: LaunchInfo.message)
         query.order = .oldestFirst
         query.limit = nil
 
         return try await self.storage.entries(matching: query).filter { entry in
-            return LaunchInfo.isLaunchEntry(entry) && launchIDs.contains(entry.launchID)
+            return
+                LaunchInfo.isLaunchEntry(entry) &&
+                (launchIDs?.contains(entry.launchID) ?? true)
         }
     }
 }

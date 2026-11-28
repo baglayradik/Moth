@@ -1,14 +1,14 @@
 import Foundation
-import os
+@testable import MothCore
 
 /// Часы, время которых тест двигает вручную
 final class FakeClock: Sendable {
     /// Текущее время часов
-    private let current: OSAllocatedUnfairLock<Date>
+    private let current: Locked<Date>
 
     /// Создаёт часы с заданным начальным временем
     init(start: Date) {
-        self.current = OSAllocatedUnfairLock(initialState: start)
+        self.current = Locked(start)
     }
 
     /// Текущее время часов

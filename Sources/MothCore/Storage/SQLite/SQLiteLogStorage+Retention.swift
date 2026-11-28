@@ -3,6 +3,17 @@ import Foundation
 // MARK: - Хранение
 
 extension SQLiteLogStorage {
+    /// Размер файла базы в байтах
+    func size() -> Int? {
+        do {
+            return try self.withDatabase(retryingOpenAfter: nil) { connection in
+                return try self.databaseSize(connection)
+            }
+        } catch {
+            return nil
+        }
+    }
+
     /// Удаляет записи старше maxAge, затем самые старые, пока база больше maxSize
     func enforceRetention(
         _ retention: Moth.Retention,

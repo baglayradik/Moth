@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Test core on macOS
+        run: swift test
+      - name: Build for iOS
+        run: xcodebuild build -scheme Moth-Package -destination 'generic/platform=iOS' -quiet
+      - name: Test on iOS simulator
+        run: |
+          ID=$(xcrun simctl list devices available | grep 'iPhone' \
+            | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+          [ -n "$ID" ] || { echo "No iPhone simulator found"; exit 1; }
+          xcodebuild test -scheme Moth-Package -destination "id=$ID" -quiet

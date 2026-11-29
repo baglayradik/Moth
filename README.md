@@ -39,15 +39,37 @@ Show the journal in SwiftUI:
 
 ```swift
 .sheet(isPresented: $isLogPresented) {
-    MothView(moth: moth, onDismiss: { isLogPresented = false })
+    MothView(store: moth, onDismiss: { isLogPresented = false })
 }
 ```
 
 or in UIKit (the × button, labelled "Close", dismisses the controller):
 
 ```swift
-present(MothViewController(moth: moth), animated: true)
+present(MothViewController(store: moth), animated: true)
 ```
+
+### Features and tests
+
+`Moth` conforms to two protocols. Give feature modules a `LogWriter`, the viewer takes a
+`LogStore`:
+
+```swift
+final class PaymentService {
+    private let log: any LogWriter
+
+    init(log: any LogWriter) {
+        self.log = log
+    }
+
+    func pay() {
+        self.log.info("Payment started", category: "payments")
+    }
+}
+```
+
+In tests pass a fake that implements the three `LogWriter` requirements, or a real `Moth`
+with `.inMemory` storage and read its entries back.
 
 ## Configuration
 
@@ -62,7 +84,7 @@ struct Order: LogPayload {
 
 let moth = Moth(configuration: Moth.Configuration(
     storage: .sqlite(),                                 // or .inMemory(limit: 1_000)
-    retention: Moth.Retention(maxAge: 3 * 24 * 3600, maxSize: 20 * 1024 * 1024),
+    retention: LogRetention(maxAge: 3 * 24 * 3600, maxSize: 20 * 1024 * 1024),
     minimumLevel: .debug,
     masking: Moth.Masking(
         keys: ["password", "token"],
@@ -86,7 +108,7 @@ The same screen switches the time zone of the feed, the entry screen and the HTM
 the configured one, the system one and UTC. Both are available in code too:
 
 ```swift
-await moth.setRetention(Moth.Retention(maxAge: 24 * 3600, maxSize: 10 * 1024 * 1024))
+await moth.setRetention(LogRetention(maxAge: 24 * 3600, maxSize: 10 * 1024 * 1024))
 let used = await moth.storageSize()                     // bytes, nil for in-memory storage
 moth.setTimeZone(TimeZone(identifier: "UTC")!)
 ```
@@ -146,7 +168,7 @@ theme.colors.accent = Color(UIColor { traits in
 })
 theme.fonts = .custom(regular: "Inter-Regular", semibold: "Inter-SemiBold", monospaced: "Menlo-Regular")
 
-MothView(moth: moth, theme: theme)
+MothView(store: moth, theme: theme)
 ```
 
 The default colours are a grey screen with white cards. Besides `accent`, `background` and

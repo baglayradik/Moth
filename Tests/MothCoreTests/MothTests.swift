@@ -625,7 +625,7 @@ final class MothTests: Sendable {
         let moth = self.makeSQLiteMoth(
             directory: directory,
             suite: self.suite,
-            retention: Moth.Retention(maxSize: maxSize)
+            retention: LogRetention(maxSize: maxSize)
         )
         let before = try await moth.entries(matching: LogQuery(order: .oldestFirst))
 
@@ -677,7 +677,7 @@ private extension MothTests {
     func makeSQLiteMoth(
         directory: URL,
         suite: String,
-        retention: Moth.Retention = Moth.Retention.defaultLimits
+        retention: LogRetention = LogRetention.defaultLimits
     ) -> Moth {
         let configuration = Moth.Configuration(
             storage: .sqlite(directory: directory),

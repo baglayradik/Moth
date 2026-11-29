@@ -20,7 +20,7 @@ final class RetentionTests: Sendable {
         try await storage.append(entries)
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: Constants.maxSize),
+            LogRetention(maxSize: Constants.maxSize),
             now: Fixtures.Constants.baseDate
         )
 
@@ -39,7 +39,7 @@ final class RetentionTests: Sendable {
         let fullSize = try self.databaseSize()
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: fullSize / 2),
+            LogRetention(maxSize: fullSize / 2),
             now: Fixtures.Constants.baseDate
         )
 
@@ -56,7 +56,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: Constants.maxSize),
+            LogRetention(maxSize: Constants.maxSize),
             now: Fixtures.Constants.baseDate
         )
 
@@ -69,7 +69,7 @@ final class RetentionTests: Sendable {
         try await storage.append([Fixtures.entry()])
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: Constants.hugeSize),
+            LogRetention(maxSize: Constants.hugeSize),
             now: Fixtures.Constants.baseDate
         )
 
@@ -82,7 +82,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: 1),
+            LogRetention(maxSize: 1),
             now: Fixtures.Constants.baseDate
         )
 
@@ -96,7 +96,7 @@ final class RetentionTests: Sendable {
         let storage = SQLiteLogStorage(directory: self.directory)
         try await storage.append(RetentionTests.makeEntries())
 
-        try await storage.applyRetention(Moth.Retention(), now: Fixtures.Constants.baseDate)
+        try await storage.applyRetention(LogRetention(), now: Fixtures.Constants.baseDate)
 
         #expect(try await storage.count(matching: LogQuery()) == Constants.entryCount)
     }
@@ -107,7 +107,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            Moth.Retention(maxSize: .zero),
+            LogRetention(maxSize: .zero),
             now: Fixtures.Constants.baseDate
         )
 
@@ -122,7 +122,7 @@ final class RetentionTests: Sendable {
         let now = Fixtures.Constants.baseDate.addingTimeInterval(Constants.maxAge + 1)
 
         try await storage.applyRetention(
-            Moth.Retention(maxAge: Constants.maxAge, maxSize: Constants.hugeSize),
+            LogRetention(maxAge: Constants.maxAge, maxSize: Constants.hugeSize),
             now: now
         )
 
@@ -135,7 +135,7 @@ final class RetentionTests: Sendable {
         await storage.append(RetentionTests.makeEntries())
 
         await storage.applyRetention(
-            Moth.Retention(maxSize: 1),
+            LogRetention(maxSize: 1),
             now: Fixtures.Constants.baseDate
         )
 

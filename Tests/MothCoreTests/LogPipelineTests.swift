@@ -51,7 +51,7 @@ private extension LogPipeline {
             masking: nil,
             truncator: LogTruncator(maxFieldSize: Moth.Configuration.defaultMaxFieldSize),
             settings: settings,
-            retention: Moth.Retention(),
+            retention: LogRetention(),
             now: { return Date() },
             launchID: Fixtures.Constants.launchID
         )

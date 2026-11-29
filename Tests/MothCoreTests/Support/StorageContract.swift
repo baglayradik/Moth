@@ -582,7 +582,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         let edge = Fixtures.entry(date: now.addingTimeInterval(-maxAge))
         let fresh = Fixtures.entry(date: now.addingTimeInterval(-1))
         try await storage.append([old, edge, fresh])
-        try await storage.applyRetention(Moth.Retention(maxAge: maxAge), now: now)
+        try await storage.applyRetention(LogRetention(maxAge: maxAge), now: now)
 
         let result = try await storage.entries(matching: LogQuery())
 

@@ -106,7 +106,7 @@ final class FeedModelTests {
         let moth = Fixtures.makeMoth(suite: self.suite)
         // Без задержки обновление начинается сразу, пока новый фильтр ещё грузится
         let model = FeedModel(
-            moth: moth,
+            store: moth,
             searchDelay: Fixtures.Constants.delay,
             refreshDelay: .zero
         )
@@ -713,7 +713,7 @@ private extension FeedModelTests {
         interactionGrace: TimeInterval = Constants.grace
     ) -> FeedModel {
         return FeedModel(
-            moth: moth,
+            store: moth,
             searchDelay: Fixtures.Constants.delay,
             refreshDelay: Fixtures.Constants.delay,
             interactionGrace: interactionGrace

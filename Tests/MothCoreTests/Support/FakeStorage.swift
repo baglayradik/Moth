@@ -79,7 +79,7 @@ actor FakeStorage: LogStorage {
     }
 
     /// Лимиты хранения не применяются
-    func applyRetention(_ retention: Moth.Retention, now: Date) {
+    func applyRetention(_ retention: LogRetention, now: Date) {
         return
     }
 }

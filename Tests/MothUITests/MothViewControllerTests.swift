@@ -18,7 +18,7 @@ struct MothViewControllerTests {
 
         var dismissed: [UIViewController] = []
         let controller = MothViewController(
-            moth: moth,
+            store: moth,
             theme: MothTheme.system,
             dismiss: { dismissed.append($0) }
         )
@@ -40,7 +40,7 @@ struct MothViewControllerTests {
     @Test("onDismiss не передан → у вью нет замыкания закрытия")
     func viewWithoutDismissBuilds() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
-        let view = MothView(moth: moth, theme: MothTheme.system)
+        let view = MothView(store: moth, theme: MothTheme.system)
 
         #expect(view.onDismiss == nil)
     }

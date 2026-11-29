@@ -4,7 +4,7 @@ import MothCore
 /// Начальные и «живые» записи журнала для демо
 enum DemoSeed {
     /// Заполняет журнал записями разных категорий и сетевыми запросами
-    static func seed(_ moth: Moth) {
+    static func seed(_ moth: any LogWriter) {
         moth.info(Constants.launchMessage, category: .lifecycle)
         moth.debug(Constants.flagsMessage, metadata: Constants.flagsMetadata)
         moth.info(
@@ -55,7 +55,7 @@ enum DemoSeed {
     }
 
     /// Раз в несколько секунд пишет новую запись, пока задача не отменена
-    static func runLive(_ moth: Moth) async {
+    static func runLive(_ moth: any LogWriter) async {
         var index = Int.zero
         while Task.isCancelled == false {
             try? await Task.sleep(nanoseconds: Constants.liveIntervalNanoseconds)
@@ -69,7 +69,7 @@ enum DemoSeed {
 
 private extension DemoSeed {
     /// Пишет одну «живую» запись: запрос, сообщение или предупреждение по кругу
-    static func live(_ moth: Moth, index: Int) {
+    static func live(_ moth: any LogWriter, index: Int) {
         switch index % Constants.liveKinds {
         case Int.zero:
             Self.request(
@@ -96,7 +96,7 @@ private extension DemoSeed {
     }
 
     /// Пишет запрос без ответа с ошибкой отсутствия сети
-    static func failedRequest(_ moth: Moth) {
+    static func failedRequest(_ moth: any LogWriter) {
         var request = URLRequest(url: Constants.profileURL)
         request.httpMethod = Constants.getMethod
         moth.network(
@@ -110,7 +110,7 @@ private extension DemoSeed {
 
     /// Пишет запрос с ответом, заголовком авторизации и телами
     static func request(
-        _ moth: Moth,
+        _ moth: any LogWriter,
         path: String,
         method: String = Constants.getMethod,
         status: Int,

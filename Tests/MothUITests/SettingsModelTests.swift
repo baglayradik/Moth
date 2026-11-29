@@ -18,11 +18,11 @@ final class SettingsModelTests {
     @Test("Вывод категории выключен → значение сохранено и видно новой модели")
     func settingsToggleIsPersisted() {
         let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = SettingsModel(moth: moth)
+        let model = SettingsModel(store: moth)
 
         model.setEnabled(false, output: LogOutput.storage, for: LogCategory.push)
 
-        let reopened = SettingsModel(moth: Fixtures.makeMoth(suite: self.suite))
+        let reopened = SettingsModel(store: Fixtures.makeMoth(suite: self.suite))
         #expect(model.isEnabled(LogOutput.storage, for: LogCategory.push) == false)
         #expect(reopened.isEnabled(LogOutput.storage, for: LogCategory.push) == false)
         #expect(reopened.isEnabled(LogOutput.storage, for: LogCategory.network))
@@ -32,7 +32,7 @@ final class SettingsModelTests {
     @Test("Очистка категории → удалены только её записи")
     func clearCategoryRemovesOnlyItsEntries() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = SettingsModel(moth: moth)
+        let model = SettingsModel(store: moth)
         moth.info("a", category: LogCategory.push)
         moth.info("b", category: LogCategory.push)
         moth.info("c", category: LogCategory.network)
@@ -51,7 +51,7 @@ final class SettingsModelTests {
     @Test("Записи двух категорий → счётчики по категориям, после очистки push – ноль")
     func reloadCountsEntriesPerCategory() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = SettingsModel(moth: moth)
+        let model = SettingsModel(store: moth)
         moth.info("a", category: LogCategory.push)
         moth.info("b", category: LogCategory.push)
         moth.info("c", category: LogCategory.network)
@@ -169,11 +169,11 @@ final class SettingsModelTests {
     /// Новый лимит сразу сохраняется и попадает в модель
     @Test("Возраст 1 день выбран → лимит в модели и у новой модели того же набора")
     func maxAgeIsSavedAndApplied() async throws {
-        let model = SettingsModel(moth: Fixtures.makeMoth(suite: self.suite))
+        let model = SettingsModel(store: Fixtures.makeMoth(suite: self.suite))
 
         try await model.setMaxAge(86_400)
 
-        let reopened = SettingsModel(moth: Fixtures.makeMoth(suite: self.suite))
+        let reopened = SettingsModel(store: Fixtures.makeMoth(suite: self.suite))
         #expect(model.retention.maxAge == 86_400)
         #expect(reopened.retention.maxAge == 86_400)
     }

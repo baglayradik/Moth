@@ -19,7 +19,9 @@ and the project follows [Semantic Versioning](https://semver.org/).
   `changes` stream (a slow subscriber keeps the newest 100 events).
 - `LogLaunch.appVersion` and `build` are `nil` when Info.plist has no value.
 - Export to HTML and JSONL.
-- `MothUI` (iOS 15+): `MothView` for SwiftUI and `MothViewController` for UIKit.
+- `LogWriter` for feature modules and `LogStore` for the viewer, both implemented by `Moth`;
+  `LogRetention` for retention limits.
+- `MothUI` (iOS 15+): `MothView(store:)` for SwiftUI and `MothViewController(store:)` for UIKit.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.
 - `MothTheme` with colors (grey screen, white cards, `success`, category colours) and fonts

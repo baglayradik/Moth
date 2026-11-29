@@ -22,12 +22,12 @@ final class LogPreferencesTests: Sendable {
     @Test("Saved retention and time zone survive a new instance, unlimited stays unlimited")
     func savedPreferencesSurviveNewInstance() throws {
         let first = LogPreferences(suiteName: self.suite)
-        first.setRetention(Moth.Retention(maxAge: Constants.day, maxSize: nil))
+        first.setRetention(LogRetention(maxAge: Constants.day, maxSize: nil))
         first.setTimeZone(try #require(TimeZone(identifier: "Asia/Tokyo")))
 
         let second = LogPreferences(suiteName: self.suite)
 
-        #expect(second.retention == Moth.Retention(maxAge: Constants.day, maxSize: nil))
+        #expect(second.retention == LogRetention(maxAge: Constants.day, maxSize: nil))
         #expect(second.timeZone?.identifier == "Asia/Tokyo")
     }
 
@@ -40,22 +40,22 @@ final class LogPreferencesTests: Sendable {
 
         clock.advance(by: Constants.day * 2)
         moth.info(Constants.newMessage)
-        await moth.setRetention(Moth.Retention(maxAge: Constants.day, maxSize: nil))
+        await moth.setRetention(LogRetention(maxAge: Constants.day, maxSize: nil))
 
         let messages = try await moth.entries().map(\.message)
 
         #expect(messages == [Constants.newMessage])
-        #expect(moth.retention == Moth.Retention(maxAge: Constants.day, maxSize: nil))
+        #expect(moth.retention == LogRetention(maxAge: Constants.day, maxSize: nil))
     }
 
     @Test("New logger with the same settings starts with saved retention")
     func newLoggerStartsWithSavedRetention() async {
         let first = self.makeMoth(now: { return Date() })
-        await first.setRetention(Moth.Retention(maxAge: nil, maxSize: Constants.size))
+        await first.setRetention(LogRetention(maxAge: nil, maxSize: Constants.size))
 
         let second = self.makeMoth(now: { return Date() })
 
-        #expect(second.retention == Moth.Retention(maxAge: nil, maxSize: Constants.size))
+        #expect(second.retention == LogRetention(maxAge: nil, maxSize: Constants.size))
     }
 
     @Test("Nothing saved gives configured retention and time zone")
@@ -63,7 +63,7 @@ final class LogPreferencesTests: Sendable {
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
         let moth = self.makeMoth(timeZone: tokyo, now: { return Date() })
 
-        #expect(moth.retention == Moth.Retention.defaultLimits)
+        #expect(moth.retention == LogRetention.defaultLimits)
         #expect(moth.timeZone == tokyo)
     }
 

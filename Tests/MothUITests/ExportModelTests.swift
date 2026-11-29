@@ -96,7 +96,7 @@ private extension ExportModelTests {
             from: DateComponents(year: 2026, month: 11, day: 27, hour: 9, minute: 30, second: 5)
         ) ?? Date()
 
-        return ExportModel(moth: moth, directory: self.directory, now: { return date })
+        return ExportModel(store: moth, directory: self.directory, now: { return date })
     }
 }
 #endif

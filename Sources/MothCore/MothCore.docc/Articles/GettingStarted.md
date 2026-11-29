@@ -7,7 +7,7 @@ Add Moth to the app, write the first entries and show the journal.
 ## Add the Package
 
 ```swift
-.package(url: "https://github.com/<owner>/Moth.git", from: "1.0.0")
+.package(url: "https://github.com/baglayradik/Moth.git", from: "1.0.0")
 ```
 
 Add `MothCore` to your target, and `MothUI` if you want the viewer. `MothUI` does not re-export

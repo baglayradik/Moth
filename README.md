@@ -12,7 +12,7 @@ ships a SwiftUI viewer so testers can read and share the log inside the app.
 Swift Package Manager, package name `Moth`:
 
 ```swift
-.package(url: "https://github.com/<owner>/Moth.git", from: "1.0.0")
+.package(url: "https://github.com/baglayradik/Moth.git", from: "1.0.0")
 ```
 
 Add `MothCore` and, if you want the viewer, `MothUI` to your target dependencies.

@@ -7,7 +7,7 @@ English version: <doc:GettingStarted>
 ## Подключение пакета
 
 ```swift
-.package(url: "https://github.com/<owner>/Moth.git", from: "1.0.0")
+.package(url: "https://github.com/baglayradik/Moth.git", from: "1.0.0")
 ```
 
 Добавьте в цель `MothCore`, а для просмотрщика ещё и `MothUI`. `MothUI` не реэкспортирует ядро,

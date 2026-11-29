@@ -2,7 +2,7 @@
 
 extension Moth {
     /// Сводка под фильтры запроса без лимита, сдвига и порядка, интервалов не больше bucketCount
-    public func summary(
+    package func summary(
         matching query: LogQuery,
         bucketCount: Int
     ) async throws -> LogSummary {

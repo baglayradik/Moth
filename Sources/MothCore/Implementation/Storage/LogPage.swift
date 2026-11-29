@@ -2,7 +2,7 @@ import Foundation
 
 /// Позиция записи в порядке запроса, страница начинается после неё, снаружи курсор непрозрачен
 /// Курсор годен только для того запроса, которым получен, это не проверяется
-public struct LogCursor: Hashable, Sendable {
+package struct LogCursor: Hashable, Sendable {
     /// Дата записи в секундах от 1970 года, в том виде, в каком её хранит хранилище
     let date: TimeInterval
 
@@ -26,12 +26,12 @@ extension LogCursor {
 }
 
 /// Страница записей в порядке запроса
-public struct LogPage: Sendable {
+package struct LogPage: Sendable {
     /// Записи страницы
-    public let entries: [LogEntry]
+    package let entries: [LogEntry]
 
     /// Курсор следующей страницы, nil – записи кончились
-    public let next: LogCursor?
+    package let next: LogCursor?
 }
 
 /// Запись в памяти вместе с номером вставки

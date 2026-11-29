@@ -14,11 +14,12 @@ public struct MothView: View {
     @StateObject private var model: FeedModel
 
     /// Создаёт просмотрщик журнала заданного логгера
-    public init(
-        store: any LogStore,
-        theme: MothTheme = MothTheme.system,
-        onDismiss: (() -> Void)? = nil
-    ) {
+    public init(moth: Moth, theme: MothTheme = MothTheme.system, onDismiss: (() -> Void)? = nil) {
+        self.init(store: moth, theme: theme, onDismiss: onDismiss)
+    }
+
+    /// Создаёт просмотрщик по внутреннему контракту журнала, шов для тестов и превью
+    init(store: any LogStore, theme: MothTheme = MothTheme.system, onDismiss: (() -> Void)? = nil) {
         self._model = StateObject(wrappedValue: FeedModel(store: store))
         self.theme = theme
         self.onDismiss = onDismiss
@@ -109,7 +110,7 @@ struct MothView_Previews: PreviewProvider {
 
     static var previews: some View {
         return ForEach(MothTheme.previewVariants, id: \.name) { variant in
-            MothView(store: MothView_Previews.store, theme: variant.theme, onDismiss: {})
+            MothView(moth: MothView_Previews.store, theme: variant.theme, onDismiss: {})
                 .preferredColorScheme(variant.scheme)
                 .previewDisplayName(variant.name)
         }

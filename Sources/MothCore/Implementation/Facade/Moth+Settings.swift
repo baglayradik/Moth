@@ -4,17 +4,17 @@ import Foundation
 
 extension Moth {
     /// Встроенные, сконфигурированные и сохранённые категории
-    public var categories: [LogCategory] {
+    package var categories: [LogCategory] {
         return self.settings.knownCategories
     }
 
     /// Возвращает, включён ли вывод для категории
-    public func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool {
+    package func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool {
         return self.settings.isEnabled(output, for: category)
     }
 
     /// Включает или выключает вывод для категории и сохраняет настройку
-    public func setEnabled(_ isEnabled: Bool, output: LogOutput, for category: LogCategory) {
+    package func setEnabled(_ isEnabled: Bool, output: LogOutput, for category: LogCategory) {
         self.settings.setEnabled(isEnabled, output: output, for: category)
     }
 }
@@ -23,18 +23,18 @@ extension Moth {
 
 extension Moth {
     /// Действующие лимиты хранения: выбранные на устройстве или из конфигурации
-    public var retention: LogRetention {
+    package var retention: LogRetention {
         return self.pipeline.currentRetention
     }
 
     /// Сохраняет лимиты хранения на устройстве и сразу удаляет записи сверх них
-    public func setRetention(_ retention: LogRetention) async {
+    package func setRetention(_ retention: LogRetention) async {
         self.preferences.setRetention(retention)
         await self.pipeline.setRetention(retention)
     }
 
     /// Занятый журналом размер в байтах, nil – для журнала в памяти или недоступной базы
-    public func storageSize() async -> Int? {
+    package func storageSize() async -> Int? {
         return await self.storage.size()
     }
 }
@@ -43,12 +43,12 @@ extension Moth {
 
 extension Moth {
     /// Часовой пояс времени записей: выбранный на устройстве или из конфигурации
-    public var timeZone: TimeZone {
+    package var timeZone: TimeZone {
         return self.preferences.timeZone ?? self.configuredTimeZone
     }
 
     /// Сохраняет часовой пояс времени записей на устройстве
-    public func setTimeZone(_ timeZone: TimeZone) {
+    package func setTimeZone(_ timeZone: TimeZone) {
         self.preferences.setTimeZone(timeZone)
     }
 }

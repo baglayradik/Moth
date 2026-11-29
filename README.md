@@ -39,20 +39,19 @@ Show the journal in SwiftUI:
 
 ```swift
 .sheet(isPresented: $isLogPresented) {
-    MothView(store: moth, onDismiss: { isLogPresented = false })
+    MothView(moth: moth, onDismiss: { isLogPresented = false })
 }
 ```
 
 or in UIKit (the × button, labelled "Close", dismisses the controller):
 
 ```swift
-present(MothViewController(store: moth), animated: true)
+present(MothViewController(moth: moth), animated: true)
 ```
 
 ### Features and tests
 
-`Moth` conforms to two protocols. Give feature modules a `LogWriter`, the viewer takes a
-`LogStore`:
+Give feature modules a `LogWriter` instead of `Moth`:
 
 ```swift
 final class PaymentService {
@@ -105,13 +104,7 @@ Defaults: SQLite, 7 days and 50 MB, level `info`, `OSLogSink`, the device time z
 The configured retention and time zone are the starting point. Testers can change the age and
 size limits in the viewer settings, the choice is saved on the device and applied right away.
 The same screen switches the time zone of the feed, the entry screen and the HTML export between
-the configured one, the system one and UTC. Both are available in code too:
-
-```swift
-await moth.setRetention(LogRetention(maxAge: 24 * 3600, maxSize: 10 * 1024 * 1024))
-let used = await moth.storageSize()                     // bytes, nil for in-memory storage
-moth.setTimeZone(TimeZone(identifier: "UTC")!)
-```
+the configured one, the system one and UTC.
 
 Masking hides the values of the listed `keys` (metadata, query, forms, JSON) and `headers`.
 `Moth.Masking.defaultHeaders` are `authorization`, `cookie` and `set-cookie`. Passing your own
@@ -139,23 +132,18 @@ Define your own `LogOutput(rawValue:)` to give a sink its own switch in the sett
 ## Reading and exporting
 
 ```swift
-let page = try await moth.page(matching: LogQuery(problemsOnly: true), limit: 50)
-let summary = try await moth.summary(bucketCount: 60)  // at most 60 buckets, fewer for short periods
-let launches = try await moth.launches()
-let version: String? = launches.first?.appVersion         // nil without a value in Info.plist
+let errors = try await moth.count(matching: LogQuery(levels: [.error]))
+let entries = try await moth.entries(matching: LogQuery(launchID: moth.launchID, limit: 20))
 
-// A slow subscriber keeps only the newest 100 events
-for await change in moth.changes {
-    switch change {
-    case .appended(let entry): print(entry.message)
-    case .cleared: print("cleared")
-    @unknown default: break
-    }
-}
-
+// Attach the journal to a support ticket
 let html = try await moth.export(.html)
 let jsonl = try await moth.export(.jsonl, matching: LogQuery(categories: [.network]))
+
+// Clear the journal, for example on sign-out
+try await moth.clear()
 ```
+
+`entries` loads the whole selection into memory: use `limit` for large journals.
 
 ## Theme
 
@@ -168,7 +156,7 @@ theme.colors.accent = Color(UIColor { traits in
 })
 theme.fonts = .custom(regular: "Inter-Regular", semibold: "Inter-SemiBold", monospaced: "Menlo-Regular")
 
-MothView(store: moth, theme: theme)
+MothView(moth: moth, theme: theme)
 ```
 
 The default colours are a grey screen with white cards. Besides `accent`, `background` and

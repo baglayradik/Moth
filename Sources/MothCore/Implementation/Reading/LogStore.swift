@@ -1,7 +1,7 @@
 import Foundation
 
-/// Журнал для просмотра: чтение, очистка, выгрузка и настройки, его получает просмотрщик
-public protocol LogStore: Sendable {
+/// Внутренний контракт MothCore и MothUI: чтение, очистка, выгрузка и настройки для просмотрщика
+package protocol LogStore: Sendable {
     /// Идентификатор текущего запуска приложения
     var launchID: UUID { get }
 
@@ -10,9 +10,6 @@ public protocol LogStore: Sendable {
 
     /// Часовой пояс из конфигурации, действует, пока на устройстве не выбран другой
     var configuredTimeZone: TimeZone { get }
-
-    /// Возвращает записи под запрос, включая поставленные в очередь до вызова
-    func entries(matching query: LogQuery) async throws -> [LogEntry]
 
     /// Страница записей в порядке запроса без его лимита и сдвига, limit меньше единицы – единица
     func page(
@@ -67,42 +64,22 @@ public protocol LogStore: Sendable {
 // MARK: - Значения по умолчанию
 
 extension LogStore {
-    /// Возвращает все записи, включая поставленные в очередь до вызова
-    public func entries() async throws -> [LogEntry] {
-        return try await self.entries(matching: LogQuery())
-    }
-
     /// Первая страница записей под запрос, по умолчанию 100 записей всего журнала
-    public func page(
+    package func page(
         matching query: LogQuery = LogQuery(),
         limit: Int = 100
     ) async throws -> LogPage {
         return try await self.page(matching: query, after: nil, limit: limit)
     }
 
-    /// Считает все записи, включая поставленные в очередь до вызова
-    public func count() async throws -> Int {
-        return try await self.count(matching: LogQuery())
-    }
-
     /// Сводка под фильтры запроса, по умолчанию всего журнала, не больше 60 интервалов
-    public func summary(matching query: LogQuery = LogQuery()) async throws -> LogSummary {
+    package func summary(matching query: LogQuery = LogQuery()) async throws -> LogSummary {
         return try await self.summary(matching: query, bucketCount: Constants.bucketCount)
     }
 
     /// Сводка всего журнала, интервалов не больше bucketCount
-    public func summary(bucketCount: Int) async throws -> LogSummary {
+    package func summary(bucketCount: Int) async throws -> LogSummary {
         return try await self.summary(matching: LogQuery(), bucketCount: bucketCount)
-    }
-
-    /// Удаляет все записи, включая поставленные в очередь до вызова
-    public func clear() async throws {
-        try await self.clear(matching: LogQuery())
-    }
-
-    /// Выгружает весь журнал от старых записей к новым
-    public func export(_ format: LogExportFormat) async throws -> Data {
-        return try await self.export(format, matching: LogQuery())
     }
 }
 

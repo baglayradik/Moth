@@ -2,14 +2,14 @@
 
 extension Moth: LogStore {
     /// Возвращает записи под запрос, включая поставленные в очередь до вызова
-    public func entries(matching query: LogQuery) async throws -> [LogEntry] {
+    public func entries(matching query: LogQuery = LogQuery()) async throws -> [LogEntry] {
         await self.pipeline.waitForQueue()
 
         return try await self.storage.entries(matching: query)
     }
 
     /// Страница записей в порядке запроса без его лимита и сдвига, limit меньше единицы – единица
-    public func page(
+    package func page(
         matching query: LogQuery,
         after cursor: LogCursor?,
         limit: Int
@@ -24,19 +24,19 @@ extension Moth: LogStore {
     }
 
     /// Считает записи под фильтры запроса, включая поставленные в очередь до вызова
-    public func count(matching query: LogQuery) async throws -> Int {
+    public func count(matching query: LogQuery = LogQuery()) async throws -> Int {
         await self.pipeline.waitForQueue()
 
         return try await self.storage.count(matching: query)
     }
 
     /// Удаляет записи под фильтры запроса, включая поставленные в очередь до вызова
-    public func clear(matching query: LogQuery) async throws {
+    public func clear(matching query: LogQuery = LogQuery()) async throws {
         try await self.pipeline.clear(matching: query)
     }
 
     /// Новый поток изменений журнала, медленный подписчик хранит только 100 последних событий
-    public var changes: AsyncStream<LogChange> {
+    package var changes: AsyncStream<LogChange> {
         return self.pipeline.changes
     }
 }

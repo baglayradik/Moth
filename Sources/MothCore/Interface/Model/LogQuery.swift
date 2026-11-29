@@ -29,7 +29,7 @@ public struct LogQuery: Hashable, Sendable {
     /// Порядок записей в выборке
     public var order: LogOrder
 
-    /// Наибольшее число записей в выборке, nil – без ограничения
+    /// Наибольшее число записей в выборке
     public var limit: Int?
 
     /// Сколько записей пропустить с начала выборки

@@ -1,26 +1,26 @@
 import Foundation
 
 /// Сводка журнала под фильтры запроса: счётчики и гистограмма по времени
-public struct LogSummary: Hashable, Sendable {
+package struct LogSummary: Hashable, Sendable {
     /// Интервал сводки (bucket), полуоткрытый период [from, to)
-    public struct Bucket: Hashable, Sendable {
+    package struct Bucket: Hashable, Sendable {
         /// Начало периода включительно
-        public let from: Date
+        package let from: Date
 
         /// Конец периода не включительно
-        public let to: Date
+        package let to: Date
 
         /// Число записей периода
-        public let total: Int
+        package let total: Int
 
         /// Число предупреждений периода
-        public let warnings: Int
+        package let warnings: Int
 
         /// Число ошибок периода
-        public let errors: Int
+        package let errors: Int
 
         /// Создаёт интервал из готовых значений
-        public init(from: Date, to: Date, total: Int, warnings: Int, errors: Int) {
+        package init(from: Date, to: Date, total: Int, warnings: Int, errors: Int) {
             self.from = from
             self.to = to
             self.total = total
@@ -30,20 +30,20 @@ public struct LogSummary: Hashable, Sendable {
     }
 
     /// Число записей под фильтры
-    public let total: Int
+    package let total: Int
 
     /// Число записей по уровням, уровни без записей отсутствуют
-    public let levels: [LogLevel: Int]
+    package let levels: [LogLevel: Int]
 
     /// Число записей по категориям, категории без записей отсутствуют
-    public let categories: [LogCategory: Int]
+    package let categories: [LogCategory: Int]
 
     /// Число сетевых записей, чья длительность не меньше порога медленных запросов
-    public let slow: Int
+    package let slow: Int
 
     /// Интервалы от старых записей к новым, пустые периоды входят, у пустого журнала их нет
     /// Интервалов не больше bucketCount и длины периода в миллисекундах, при одной дате – один
-    public let buckets: [Bucket]
+    package let buckets: [Bucket]
 }
 
 // MARK: - Раскладка по интервалам

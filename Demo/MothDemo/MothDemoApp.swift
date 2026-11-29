@@ -59,7 +59,7 @@ struct DemoRootView: View {
         }
         .sheet(isPresented: self.$isLogPresented) {
             MothView(
-                store: self.moth,
+                moth: self.moth,
                 theme: self.theme,
                 onDismiss: { self.isLogPresented = false }
             )

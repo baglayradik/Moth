@@ -9,10 +9,10 @@ public final class Moth: Sendable {
     public let launchID: UUID
 
     /// Порог медленного запроса в секундах, уже проверен: всегда конечный и больше нуля
-    public let slowRequestThreshold: TimeInterval
+    package let slowRequestThreshold: TimeInterval
 
     /// Часовой пояс из конфигурации, действует, пока на устройстве не выбран другой
-    public let configuredTimeZone: TimeZone
+    package let configuredTimeZone: TimeZone
 
     /// Наименьший уровень записи, которая попадает в лог
     let minimumLevel: LogLevel

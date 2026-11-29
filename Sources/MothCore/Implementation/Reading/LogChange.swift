@@ -1,5 +1,5 @@
 /// Изменение журнала для живой ленты
-public enum LogChange: Hashable, Sendable {
+package enum LogChange: Hashable, Sendable {
     /// Запись сохранена в хранилище, записи только для консоли сюда не попадают
     case appended(LogEntry)
 

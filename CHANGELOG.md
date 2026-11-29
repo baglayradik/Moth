@@ -15,13 +15,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Network records: request, response, failure, duration, cURL and slow request threshold
   (a value that is not finite or not above 0 falls back to the default).
 - Sinks: `OSLogSink` and custom `LogSink` receivers, per-category output settings.
-- Reading API: `entries`, `page`, `count`, `clear`, `summary(bucketCount:)`, `launches` and the
-  `changes` stream (a slow subscriber keeps the newest 100 events).
-- `LogLaunch.appVersion` and `build` are `nil` when Info.plist has no value.
+- Reading API: `entries`, `count`, `clear` and `export`, `launchID` of the current launch.
 - Export to HTML and JSONL.
-- `LogWriter` for feature modules and `LogStore` for the viewer, both implemented by `Moth`;
-  `LogRetention` for retention limits.
-- `MothUI` (iOS 15+): `MothView(store:)` for SwiftUI and `MothViewController(store:)` for UIKit.
+- `LogWriter` for feature modules, implemented by `Moth`; `LogRetention` for retention limits.
+- `MothUI` (iOS 15+): `MothView(moth:)` for SwiftUI and `MothViewController(moth:)` for UIKit.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.
 - `MothTheme` with colors (grey screen, white cards, `success`, category colours) and fonts
@@ -30,6 +27,6 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - HTML export shows a summary without JavaScript, for example in the iOS Files preview.
 - `Moth.Configuration.timeZone`: any `TimeZone` for the viewer and the HTML export, the device one
   by default.
-- Retention and time zone chosen on the device over the configured ones: `setRetention`,
-  `storageSize`, `setTimeZone`. The viewer settings have "Storage" and "Display" cards, the time
-  zone menu offers the configured, the system and UTC zones.
+- Retention and time zone chosen by testers in the viewer settings over the configured ones:
+  "Storage" and "Display" cards, the time zone menu offers the configured, the system and UTC
+  zones.

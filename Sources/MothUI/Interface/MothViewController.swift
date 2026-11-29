@@ -6,8 +6,8 @@ import UIKit
 /// Просмотрщик журнала Moth для UIKit, кнопка × «Закрыть» закрывает контроллер
 public final class MothViewController: UIHostingController<MothView> {
     /// Создаёт контроллер журнала заданного логгера
-    public convenience init(store: any LogStore, theme: MothTheme = MothTheme.system) {
-        self.init(store: store, theme: theme, dismiss: { controller in
+    public convenience init(moth: Moth, theme: MothTheme = MothTheme.system) {
+        self.init(store: moth, theme: theme, dismiss: { controller in
             controller.dismiss(animated: true)
         })
     }

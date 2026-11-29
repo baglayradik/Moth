@@ -6,7 +6,7 @@ extension Moth {
     /// Выгружает записи под запрос от старых к новым, читая их страницами
     public func export(
         _ format: LogExportFormat,
-        matching query: LogQuery = LogQuery()
+        matching query: LogQuery
     ) async throws -> Data {
         await self.pipeline.waitForQueue()
 

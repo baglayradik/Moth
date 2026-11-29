@@ -1,7 +1,7 @@
 import Foundation
 
-/// Внутренний контракт MothCore и MothUI: чтение, очистка, выгрузка и настройки для просмотрщика
-package protocol LogStore: Sendable {
+/// Внутренний контракт MothCore и MothUI: к LogReader добавляет страницы, сводку и настройки
+package protocol LogStore: LogReader {
     /// Идентификатор текущего запуска приложения
     var launchID: UUID { get }
 
@@ -18,9 +18,6 @@ package protocol LogStore: Sendable {
         limit: Int
     ) async throws -> LogPage
 
-    /// Считает записи под фильтры запроса, включая поставленные в очередь до вызова
-    func count(matching query: LogQuery) async throws -> Int
-
     /// Сводка под фильтры запроса без лимита, сдвига и порядка, интервалов не больше bucketCount
     func summary(matching query: LogQuery, bucketCount: Int) async throws -> LogSummary
 
@@ -29,12 +26,6 @@ package protocol LogStore: Sendable {
 
     /// Новый поток изменений журнала, медленный подписчик хранит только 100 последних событий
     var changes: AsyncStream<LogChange> { get }
-
-    /// Удаляет записи под фильтры запроса, включая поставленные в очередь до вызова
-    func clear(matching query: LogQuery) async throws
-
-    /// Выгружает записи под запрос от старых к новым
-    func export(_ format: LogExportFormat, matching query: LogQuery) async throws -> Data
 
     /// Возвращает, включён ли вывод для категории
     func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool

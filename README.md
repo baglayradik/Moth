@@ -51,7 +51,8 @@ present(MothViewController(moth: moth), animated: true)
 
 ### Features and tests
 
-Give feature modules a `LogWriter` instead of `Moth`:
+Give feature modules the protocols they need instead of `Moth`: `LogWriter` to write entries,
+`LogReader` to count, clear and export them.
 
 ```swift
 final class PaymentService {
@@ -67,8 +68,22 @@ final class PaymentService {
 }
 ```
 
-In tests pass a fake that implements the three `LogWriter` requirements, or a real `Moth`
-with `.inMemory` storage and read its entries back.
+```swift
+final class SupportService {
+    private let logs: any LogReader
+
+    init(logs: any LogReader) {
+        self.logs = logs
+    }
+
+    func attachment() async throws -> Data {
+        return try await self.logs.export(.html)
+    }
+}
+```
+
+In tests pass fakes that implement the protocol requirements (three for `LogWriter`, four for
+`LogReader`), or a real `Moth` with `.inMemory` storage and read its entries back.
 
 ## Configuration
 

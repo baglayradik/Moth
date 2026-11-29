@@ -1,8 +1,8 @@
 // MARK: - Чтение
 
-extension Moth: LogStore {
+extension Moth: LogReader, LogStore {
     /// Возвращает записи под запрос, включая поставленные в очередь до вызова
-    public func entries(matching query: LogQuery = LogQuery()) async throws -> [LogEntry] {
+    public func entries(matching query: LogQuery) async throws -> [LogEntry] {
         await self.pipeline.waitForQueue()
 
         return try await self.storage.entries(matching: query)
@@ -24,14 +24,14 @@ extension Moth: LogStore {
     }
 
     /// Считает записи под фильтры запроса, включая поставленные в очередь до вызова
-    public func count(matching query: LogQuery = LogQuery()) async throws -> Int {
+    public func count(matching query: LogQuery) async throws -> Int {
         await self.pipeline.waitForQueue()
 
         return try await self.storage.count(matching: query)
     }
 
     /// Удаляет записи под фильтры запроса, включая поставленные в очередь до вызова
-    public func clear(matching query: LogQuery = LogQuery()) async throws {
+    public func clear(matching query: LogQuery) async throws {
         try await self.pipeline.clear(matching: query)
     }
 

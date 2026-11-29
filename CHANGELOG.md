@@ -17,7 +17,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Sinks: `OSLogSink` and custom `LogSink` receivers, per-category output settings.
 - Reading API: `entries`, `count`, `clear` and `export`, `launchID` of the current launch.
 - Export to HTML and JSONL.
-- `LogWriter` for feature modules, implemented by `Moth`; `LogRetention` for retention limits.
+- `LogWriter` and `LogReader` for feature modules, both implemented by `Moth`; `LogRetention` for
+  retention limits.
 - `MothUI` (iOS 15+): `MothView(moth:)` for SwiftUI and `MothViewController(moth:)` for UIKit.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.

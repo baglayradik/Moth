@@ -3,10 +3,10 @@ import Foundation
 /// Обрезает слишком большие текстовые поля записи перед сохранением
 struct LogTruncator: Sendable {
     /// Наибольший размер одного текстового поля в байтах UTF-8
-    private let maxFieldSize: Int
+    private let maxTextSize: Int
 
-    init(maxFieldSize: Int) {
-        self.maxFieldSize = maxFieldSize
+    init(maxTextSize: Int) {
+        self.maxTextSize = maxTextSize
     }
 
     /// Проверяет, есть ли в записи текст больше лимита
@@ -39,7 +39,7 @@ private extension LogTruncator {
 
     /// Проверяет, что текст больше лимита
     func isOversized(_ text: String) -> Bool {
-        return text.utf8.count > self.maxFieldSize
+        return text.utf8.count > self.maxTextSize
     }
 
     /// Рекурсивно обрезает строки полезной нагрузки
@@ -71,7 +71,7 @@ private extension LogTruncator {
         for index in text.indices {
             let characterSize = text[index].utf8.count
 
-            guard keptSize + characterSize <= self.maxFieldSize else {
+            guard keptSize + characterSize <= self.maxTextSize else {
                 break
             }
 

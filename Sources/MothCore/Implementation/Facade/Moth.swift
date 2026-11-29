@@ -54,7 +54,7 @@ public final class Moth: Sendable {
         now: @escaping @Sendable () -> Date
     ) {
         let storage = Moth.makeStorage(configuration.storage)
-        let maxFieldSize = max(configuration.maxFieldSize, Constants.minimumLimit)
+        let maxTextSize = max(configuration.maxTextSize, Constants.minimumLimit)
         let settings = CategorySettings(
             suiteName: configuration.settingsSuiteName,
             configuredCategories: configuration.categories,
@@ -86,7 +86,7 @@ public final class Moth: Sendable {
             storage: storage,
             sinks: configuration.sinks,
             masking: configuration.masking,
-            truncator: LogTruncator(maxFieldSize: maxFieldSize),
+            truncator: LogTruncator(maxTextSize: maxTextSize),
             settings: settings,
             retention: preferences.retention ?? configuration.retention,
             now: roundedNow,

@@ -13,14 +13,14 @@ struct LogTruncatorTests {
             metadata: ["k": "v"]
         )
 
-        #expect(LogTruncator(maxFieldSize: Constants.limit).isOversized(entry) == false)
+        #expect(LogTruncator(maxTextSize: Constants.limit).isOversized(entry) == false)
     }
 
     @Test("Oversized body is truncated to the limit with a suffix")
     func oversizedBodyIsTruncatedToLimit() throws {
         let body = String(repeating: "a", count: Constants.hugeBodySize)
         let entry = Fixtures.entry(network: Fixtures.networkFromFoundation(body: Data(body.utf8)))
-        let truncator = LogTruncator(maxFieldSize: Constants.limit)
+        let truncator = LogTruncator(maxTextSize: Constants.limit)
 
         let isOversized = truncator.isOversized(entry)
         let result = try #require(truncator.truncated(entry).network?.response?.body)
@@ -34,7 +34,7 @@ struct LogTruncatorTests {
     func truncationKeepsWholeCharacters() {
         let entry = Fixtures.entry(message: String(repeating: "я", count: Constants.cyrillicCount))
 
-        let result = LogTruncator(maxFieldSize: Constants.tinyLimit).truncated(entry).message
+        let result = LogTruncator(maxTextSize: Constants.tinyLimit).truncated(entry).message
 
         #expect(result == "яя… [truncated 16 bytes]")
     }
@@ -47,13 +47,13 @@ struct LogTruncatorTests {
             metadata: ["short": "v", "long": longText]
         )
 
-        let result = LogTruncator(maxFieldSize: Constants.halfLimit).truncated(entry)
+        let result = LogTruncator(maxTextSize: Constants.halfLimit).truncated(entry)
 
         #expect(result.metadata["short"] == "v")
         #expect(result.metadata["long"]?.hasSuffix("… [truncated 50 bytes]") == true)
         #expect(result.message.hasSuffix("… [truncated 50 bytes]"))
         #expect(result.id == entry.id)
-        #expect(LogTruncator(maxFieldSize: Constants.roomyLimit).truncated(entry) == entry)
+        #expect(LogTruncator(maxTextSize: Constants.roomyLimit).truncated(entry) == entry)
     }
 
     @Test("Truncated network payload still decodes")
@@ -61,7 +61,7 @@ struct LogTruncatorTests {
         let body = String(repeating: "x", count: Constants.networkBodyLength)
         let entry = Fixtures.entry(network: Fixtures.network(body: body))
 
-        let result = LogTruncator(maxFieldSize: Constants.networkLimit).truncated(entry)
+        let result = LogTruncator(maxTextSize: Constants.networkLimit).truncated(entry)
 
         #expect(result.payload?.kind == entry.payload?.kind)
         let resultBody = try #require(result.network).request.body

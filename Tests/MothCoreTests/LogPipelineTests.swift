@@ -49,7 +49,7 @@ private extension LogPipeline {
             storage: storage,
             sinks: [],
             masking: nil,
-            truncator: LogTruncator(maxFieldSize: Moth.Configuration.defaultMaxFieldSize),
+            truncator: LogTruncator(maxTextSize: Moth.Configuration.defaultMaxTextSize),
             settings: settings,
             retention: LogRetention(),
             now: { return Date() },

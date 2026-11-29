@@ -3,8 +3,8 @@ import Foundation
 extension Moth {
     /// Logger settings, passed once when creating `Moth`
     public struct Configuration: Sendable {
-        /// Default size limit of a text field, 32 KB
-        public static let defaultMaxFieldSize = 32 * 1024
+        /// Default limit of a text in an entry, 32 KB
+        public static let defaultMaxTextSize = 32 * 1024
 
         /// Default threshold of a slow network request, 1 second
         public static let defaultSlowRequestThreshold: TimeInterval = 1
@@ -30,8 +30,8 @@ extension Moth {
         /// App metadata added to the launch entry
         public var launchMetadata: [String: String]
 
-        /// Size limit of a single text field of an entry, in UTF-8 bytes
-        public var maxFieldSize: Int
+        /// Texts in an entry longer than this, in UTF-8 bytes, are truncated
+        public var maxTextSize: Int
 
         /// UserDefaults suite for category settings
         public var settingsSuiteName: String?
@@ -51,7 +51,7 @@ extension Moth {
             sinks: [any LogSink] = [OSLogSink()],
             categories: [LogCategory] = [],
             launchMetadata: [String: String] = [:],
-            maxFieldSize: Int = Configuration.defaultMaxFieldSize,
+            maxTextSize: Int = Configuration.defaultMaxTextSize,
             settingsSuiteName: String? = nil,
             slowRequestThreshold: TimeInterval = Configuration.defaultSlowRequestThreshold,
             timeZone: TimeZone = TimeZone.current
@@ -63,7 +63,7 @@ extension Moth {
             self.sinks = sinks
             self.categories = categories
             self.launchMetadata = launchMetadata
-            self.maxFieldSize = maxFieldSize
+            self.maxTextSize = maxTextSize
             self.settingsSuiteName = settingsSuiteName
             self.slowRequestThreshold = slowRequestThreshold
             self.timeZone = timeZone

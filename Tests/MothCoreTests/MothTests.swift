@@ -236,7 +236,7 @@ final class MothTests: Sendable {
     func oversizedEntryIsStoredTruncatedAndMasked() async throws {
         let moth = self.makeMoth(
             masking: Moth.Masking(keys: ["phone"], storesUnmasked: true),
-            maxFieldSize: Constants.smallMaxFieldSize
+            maxTextSize: Constants.smallMaxTextSize
         )
 
         moth.info(
@@ -245,7 +245,7 @@ final class MothTests: Sendable {
         )
 
         let stored = try #require(try await self.appEntries(moth).first)
-        let kept = String(repeating: "a", count: Constants.smallMaxFieldSize)
+        let kept = String(repeating: "a", count: Constants.smallMaxTextSize)
         #expect(stored.message.hasPrefix(kept + "… [truncated"))
         #expect(stored.metadata["phone"] == Fixtures.Constants.maskedPhone)
     }
@@ -657,7 +657,7 @@ private extension MothTests {
         sinks: [any LogSink] = [],
         categories: [LogCategory] = [],
         launchMetadata: [String: String] = [:],
-        maxFieldSize: Int = Constants.defaultMaxFieldSize
+        maxTextSize: Int = Constants.defaultMaxTextSize
     ) -> Moth {
         let configuration = Moth.Configuration(
             storage: .inMemory(limit: Constants.storageLimit),
@@ -666,7 +666,7 @@ private extension MothTests {
             sinks: sinks,
             categories: categories,
             launchMetadata: launchMetadata,
-            maxFieldSize: maxFieldSize,
+            maxTextSize: maxTextSize,
             settingsSuiteName: self.suite
         )
 
@@ -831,10 +831,10 @@ private extension MothTests {
         static let storageLimit = 10_000
 
         /// Размер текстового поля по умолчанию в байтах
-        static let defaultMaxFieldSize = 32 * 1024
+        static let defaultMaxTextSize = 32 * 1024
 
         /// Маленький лимит поля, чтобы длинное сообщение обрезалось
-        static let smallMaxFieldSize = 16
+        static let smallMaxTextSize = 16
 
         /// Длина сообщения, которое больше маленького лимита
         static let longMessageLength = 40

@@ -23,7 +23,11 @@ Without `onDismiss` the viewer has no close button, which fits a navigation push
 present(MothViewController(moth: moth), animated: true)
 ```
 
-The × button dismisses the controller.
+The × button dismisses the controller. Pass `onDismiss` to know when the viewer is closed:
+
+```swift
+MothViewController(moth: moth, onDismiss: { coordinator.finish() })
+```
 
 ## Where to Open It
 

@@ -23,7 +23,11 @@ import MothUI
 present(MothViewController(moth: moth), animated: true)
 ```
 
-Кнопка × закрывает контроллер.
+Кнопка × закрывает контроллер. Чтобы узнать, что просмотрщик закрыли, передайте `onDismiss`:
+
+```swift
+MothViewController(moth: moth, onDismiss: { coordinator.finish() })
+```
 
 ## Где открывать
 

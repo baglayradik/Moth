@@ -20,6 +20,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - `LogWriter` and `LogReader` for feature modules, both implemented by `Moth`; `LogRetention` for
   retention limits.
 - `MothUI` (iOS 15+): `MothView(moth:)` for SwiftUI and `MothViewController(moth:)` for UIKit.
+- `MothViewController(moth:theme:onDismiss:)` reports when the viewer is closed by Done or by
+  swiping the sheet down.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.
 - `MothTheme` with colors (grey screen, white cards, `success`, category colors) and fonts

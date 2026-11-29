@@ -44,5 +44,27 @@ struct MothViewControllerTests {
 
         #expect(view.onDismiss == nil)
     }
+
+    /// Повторная отметка закрытия не вызывает замыкание второй раз
+    @Test("закрытие отмечено дважды → onDismiss вызван один раз")
+    func onDismissRunsOnce() {
+        let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
+        var count = 0
+        let controller = MothViewController(moth: moth, onDismiss: { count += 1 })
+
+        controller.notifyDismissed()
+        controller.notifyDismissed()
+
+        #expect(count == 1)
+    }
+
+    /// Без onDismiss отметка закрытия ничего не делает
+    @Test("onDismiss не передан, закрытие отмечено → без падения")
+    func notifyWithoutOnDismissDoesNothing() {
+        let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
+        let controller = MothViewController(moth: moth)
+
+        controller.notifyDismissed()
+    }
 }
 #endif

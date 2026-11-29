@@ -24,6 +24,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
   swiping the sheet down.
 - The viewer's navigation bar keeps the system look when the app styles bars through
   `UIAppearance`; buttons still use the app's tint.
+- Entry details put each key above its value in a monospaced font; long values wrap anywhere
+  without inserted hyphens and are copied with a long press.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.
 - `MothTheme` with colors (grey screen, white cards, `success`, category colors) and fonts

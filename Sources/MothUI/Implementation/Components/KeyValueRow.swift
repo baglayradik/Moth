@@ -1,7 +1,8 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 
-/// Строка «ключ – значение»
+/// Строка «ключ – значение»: ключ мелко сверху, значение моноширинным на всю ширину
 struct KeyValueRow: View {
     /// Тема из окружения
     @Environment(\.mothTheme) private var theme
@@ -16,23 +17,26 @@ struct KeyValueRow: View {
     var body: some View {
         let fonts = self.theme.fonts
 
-        return HStack(alignment: VerticalAlignment.firstTextBaseline, spacing: Constants.gap) {
+        return VStack(alignment: HorizontalAlignment.leading, spacing: Constants.keySpacing) {
             Text(verbatim: self.key)
-                .font(fonts.subheadline)
+                .font(fonts.caption)
                 .foregroundColor(self.theme.colors.secondaryText)
-                .lineLimit(Constants.lineLimit)
-                .layoutPriority(Constants.keyPriority)
 
-            Spacer(minLength: Constants.gap)
-
-            // Все значения одного размера, цифры одной ширины, чтобы время и числа не прыгали
-            MaskedText(self.value)
-                .font(fonts.subheadline.monospacedDigit())
+            // Перенос в любом месте: длинные идентификаторы и токены не рвутся дефисами по слогам
+            MaskedText(self.value, breaksAnywhere: true)
+                .font(fonts.monospacedCaption)
                 .foregroundColor(self.theme.colors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
-                .textSelection(EnabledTextSelectability.enabled)
         }
+        .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         .padding(.vertical, Constants.verticalPadding)
+        .contentShape(Rectangle())
+        // Выделение скопировало бы невидимые разрывы переноса, поэтому копируется исходное значение
+        .contextMenu {
+            Button(Strings.text(Constants.copyKey)) {
+                UIPasteboard.general.string = self.value
+            }
+        }
     }
 }
 
@@ -41,16 +45,13 @@ struct KeyValueRow: View {
 private extension KeyValueRow {
     enum Constants {
         /// Вертикальный отступ строки
-        static let verticalPadding: CGFloat = 9
+        static let verticalPadding: CGFloat = 8
 
-        /// Минимальный зазор между ключом и значением
-        static let gap: CGFloat = 12
+        /// Расстояние между ключом и значением
+        static let keySpacing: CGFloat = 3
 
-        /// Ключ не сжимается раньше значения
-        static let keyPriority: Double = 1
-
-        /// Число строк ключа, значение переносится целиком
-        static let lineLimit = 1
+        /// Ключ пункта «Скопировать»
+        static let copyKey = "codeBlock.copy"
     }
 }
 #endif

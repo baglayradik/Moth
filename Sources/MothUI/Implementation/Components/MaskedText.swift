@@ -10,9 +10,20 @@ struct MaskedText: View {
     /// Исходный текст
     private let text: String
 
+    /// Переносить в любом месте, без дефисов по слогам
+    private let breaksAnywhere: Bool
+
+    /// Хвост второстепенным цветом в той же строке, например запятая JSON
+    private let suffix: String?
+
     /// Создаёт текст с подсветкой замаскированных значений
-    init(_ text: String) {
+    /// - parameter text: Исходный текст
+    /// - parameter breaksAnywhere: Переносить в любом месте, как значения в моноширинном шрифте
+    /// - parameter suffix: Хвост второстепенным цветом, переносится вместе с текстом
+    init(_ text: String, breaksAnywhere: Bool = false, suffix: String? = nil) {
         self.text = text
+        self.breaksAnywhere = breaksAnywhere
+        self.suffix = suffix
     }
 
     /// Содержимое текста
@@ -28,10 +39,15 @@ struct MaskedText: View {
             }
         }
 
-        return segments.reduce(Text(verbatim: "")) { result, segment in
+        let body = segments.reduce(Text(verbatim: "")) { result, segment in
             return result + self.run(for: segment)
         }
-        .accessibilityLabel(spoken.joined(separator: " "))
+        let tail = self.suffix.map { suffix in
+            return Text(verbatim: suffix).foregroundColor(self.theme.colors.secondaryText)
+        }
+
+        return (tail.map { tail in return body + tail } ?? body)
+            .accessibilityLabel(spoken.joined(separator: " "))
     }
 }
 
@@ -71,18 +87,33 @@ extension MaskedText {
     }
 }
 
+// MARK: - Перенос
+
+extension MaskedText {
+    /// Ставит невидимый разрыв между символами: строка переносится где угодно и без дефисов
+    nonisolated static func breakable(_ text: String) -> String {
+        return text.map { character in return String(character) }
+            .joined(separator: Constants.breakOpportunity)
+    }
+}
+
 // MARK: - Помощники
 
 private extension MaskedText {
+    /// Часть текста в том виде, в каком её показывать
+    func shown(_ string: String) -> String {
+        return self.breaksAnywhere ? MaskedText.breakable(string) : string
+    }
+
     /// Собирает стилизованный фрагмент текста для части
     func run(for segment: Segment) -> Text {
         switch segment {
         case .plain(let string):
-            return Text(verbatim: string)
+            return Text(verbatim: self.shown(string))
 
         case .masked(let string):
             let lock = Text(Image(systemName: Constants.lockImage))
-            let value = Text(verbatim: Constants.gap + string)
+            let value = Text(verbatim: Constants.gap + self.shown(string))
                 .font(self.theme.fonts.monospacedCaption)
 
             return (lock + value).foregroundColor(self.theme.colors.secondaryText)
@@ -106,6 +137,9 @@ private extension MaskedText {
 
         /// Зазор между замком и значением
         static let gap = " "
+
+        /// Невидимый пробел нулевой ширины, место возможного переноса
+        static let breakOpportunity = "\u{200B}"
     }
 }
 

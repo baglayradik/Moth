@@ -49,5 +49,18 @@ struct MaskedTextTests {
             MaskedText.Segment.plain("}b"),
         ])
     }
+
+    /// Длинное значение переносится в любом месте без дефисов по слогам
+    @Test("Значение с переносом в любом месте → между символами невидимый разрыв")
+    func breakableInsertsZeroWidthSpaces() {
+        #expect(MaskedText.breakable("ab.c") == "a\u{200B}b\u{200B}.\u{200B}c")
+    }
+
+    /// Пустая строка и один символ остаются как есть
+    @Test("Пустая строка и один символ → без изменений")
+    func breakableKeepsShortText() {
+        #expect(MaskedText.breakable("") == "")
+        #expect(MaskedText.breakable("a") == "a")
+    }
 }
 #endif

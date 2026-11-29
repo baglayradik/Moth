@@ -53,15 +53,14 @@ private extension JSONView {
                     .foregroundColor(colors.primaryText)
             }
 
-            MaskedText(node.preview)
-                .lineLimit(Constants.lineLimit)
-                .foregroundColor(self.valueColor(for: node))
-
-            if node.hasComma {
-                Text(verbatim: Constants.comma)
-                    .foregroundColor(colors.secondaryText)
-                    .padding(.leading, -Constants.gap)
-            }
+            // Запятая – часть того же текста, чтобы при переносе она шла сразу за значением
+            MaskedText(
+                node.preview,
+                breaksAnywhere: true,
+                suffix: node.hasComma ? Constants.comma : nil
+            )
+            .lineLimit(Constants.lineLimit)
+            .foregroundColor(self.valueColor(for: node))
         }
         .font(self.theme.fonts.monospacedCaption)
         .padding(.leading, CGFloat(node.depth) * Constants.indent)

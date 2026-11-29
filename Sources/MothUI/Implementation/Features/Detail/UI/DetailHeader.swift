@@ -45,7 +45,10 @@ struct DetailHeader: View {
                     .fixedSize()
             }
 
-            HStack(alignment: VerticalAlignment.center, spacing: Constants.titleSpacing) {
+            HStack(
+                alignment: VerticalAlignment.firstTextBaseline,
+                spacing: Constants.titleSpacing
+            ) {
                 CategoryLine(category: content.category, detail: origin, lineLimit: nil)
                     .font(self.theme.fonts.subheadline)
 

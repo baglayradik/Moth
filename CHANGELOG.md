@@ -31,3 +31,9 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Retention and time zone chosen by testers in the viewer settings over the configured ones:
   "Storage" and "Display" cards, the time zone menu offers the configured, the system and UTC
   zones.
+- Viewer rows and the entry header show a "Warning" or "Error" badge under the time, network
+  entries included.
+- Entry body is shown in full JSON syntax with collapsible objects and arrays; "Copy" sits in the
+  card header.
+- DocC documentation for `MothCore` and `MothUI` with articles in English and Russian, built by
+  Swift Package Index.

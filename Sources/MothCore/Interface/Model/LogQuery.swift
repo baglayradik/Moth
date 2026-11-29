@@ -1,40 +1,41 @@
 import Foundation
 
-/// Фильтр, порядок и страница выборки записей лога
+/// Filters, order and page of a log entry query
 public struct LogQuery: Hashable, Sendable {
-    /// Категории, записи которых попадут в выборку, nil – все категории
+    /// Categories to include
     public var categories: Set<LogCategory>?
 
-    /// Уровни, записи которых попадут в выборку, nil – все уровни
+    /// Levels to include
     public var levels: Set<LogLevel>?
 
-    /// Только предупреждения и ошибки
+    /// Whether to include only warnings and errors
     public var problemsOnly: Bool
 
-    /// Текст для поиска без учёта регистра по сообщению, метаданным и полезной нагрузке
+    /// Text to find in the message, metadata or payload, ignoring case
     public var text: String?
 
-    /// Запуск приложения, записи которого попадут в выборку, nil – все запуски
+    /// App launch to include entries from
     public var launchID: UUID?
 
-    /// Наименьшая длительность сетевого запроса в секундах включительно, записи без неё не проходят
+    /// Minimum network request duration in seconds, inclusive
     public var minDuration: TimeInterval?
 
-    /// Нижняя граница даты включительно
+    /// Earliest entry date, inclusive
     public var since: Date?
 
-    /// Верхняя граница даты не включительно
+    /// Latest entry date, exclusive
     public var until: Date?
 
-    /// Порядок записей в выборке
+    /// Order of the returned entries
     public var order: LogOrder
 
-    /// Наибольшее число записей в выборке
+    /// Maximum number of entries to return
     public var limit: Int?
 
-    /// Сколько записей пропустить с начала выборки
+    /// Number of entries to skip from the start
     public var offset: Int
 
+    /// Creates a query, by default for all entries, newest first
     public init(
         categories: Set<LogCategory>? = nil,
         levels: Set<LogLevel>? = nil,

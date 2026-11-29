@@ -4,45 +4,45 @@ import SwiftUI
 import UIKit
 
 extension MothTheme {
-    /// Цвета темы, светлый и тёмный вариант задаёт сам цвет
+    /// Theme colors, each color carries its own light and dark variant
     public struct Colors: Sendable, Equatable {
-        /// Цвет заливки активных элементов: выбранной капсулы, плашки новых записей, переключателей
+        /// Accent color for selected chips, the new entries pill, toggles and the activity strip
         public var accent: Color
 
-        /// Фон экрана, в системной теме – systemGroupedBackground
+        /// Screen background, systemGroupedBackground in the system theme
         public var background: Color
 
-        /// Фон карточек и строк, в системной теме – secondarySystemGroupedBackground
+        /// Background of cards and rows, secondarySystemGroupedBackground in the system theme
         public var surface: Color
 
-        /// Цвет разделителей
+        /// Separator color
         public var separator: Color
 
-        /// Цвет основного текста
+        /// Primary text color
         public var primaryText: Color
 
-        /// Цвет вторичного текста
+        /// Secondary text color
         public var secondaryText: Color
 
-        /// Фон блоков с кодом на карточке, в системной теме – tertiarySystemGroupedBackground
+        /// Background of code blocks, tertiarySystemGroupedBackground in the system theme
         public var codeBackground: Color
 
-        /// Цвет текста в блоках с кодом
+        /// Text color in code blocks
         public var codeText: Color
 
-        /// Цвет успешного результата, например кода ответа 2xx
+        /// Color of a successful result, such as a 2xx response code
         public var success: Color
 
-        /// Цвета уровней
+        /// Level colors
         public var levels: LevelColors
 
-        /// Цвет текста и значков на заливке акцентом
+        /// Color of text and icons on an accent fill
         public var onAccent: Color
 
-        /// Цвета категорий, у категории не из словаря цвет считается по её оттенку
+        /// Category colors, other categories get a color from their hue
         public var categories: [LogCategory: Color]
 
-        /// Системные динамические цвета: сгруппированные фоны экрана и карточек
+        /// System dynamic colors with grouped screen and card backgrounds
         public static let system = Colors(
             accent: Color.accentColor,
             background: Color(UIColor.systemGroupedBackground),
@@ -97,21 +97,21 @@ private extension MothTheme.Colors {
 }
 
 extension MothTheme.Colors {
-    /// Цвета уровней записей
+    /// Colors of entry levels
     public struct LevelColors: Sendable, Equatable {
-        /// Цвет уровня debug
+        /// Color of the debug level
         public var debug: Color
 
-        /// Цвет уровня info
+        /// Color of the info level
         public var info: Color
 
-        /// Цвет уровня warning
+        /// Color of the warning level
         public var warning: Color
 
-        /// Цвет уровня error
+        /// Color of the error level
         public var error: Color
 
-        /// Системные цвета уровней, debug и info серые, как вторичный текст
+        /// System level colors, debug and info are grey like secondary text
         public static let system = LevelColors(
             debug: Color(UIColor.secondaryLabel),
             info: Color(UIColor.secondaryLabel),

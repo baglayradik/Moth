@@ -1,20 +1,20 @@
 import Foundation
 
-/// Лимиты, которые определяют, как долго хранятся записи лога
+/// Limits on how long log entries are kept
 public struct LogRetention: Hashable, Sendable {
-    /// Лимиты по умолчанию: записи не старше 7 дней и база не больше 50 МБ
+    /// Default limits: entries up to 7 days old and a database up to 50 MB
     public static let defaultLimits = LogRetention(
         maxAge: Constants.defaultMaxAge,
         maxSize: Constants.defaultMaxSize
     )
 
-    /// Максимальный возраст записи в секундах
+    /// Maximum age of an entry in seconds
     public let maxAge: TimeInterval?
 
-    /// Максимальный размер сохранённого лога в байтах
+    /// Maximum size of the stored log in bytes
     public let maxSize: Int?
 
-    /// Создаёт лимиты хранения, nil значит без ограничения
+    /// Creates retention limits
     public init(maxAge: TimeInterval? = nil, maxSize: Int? = nil) {
         self.maxAge = maxAge
         self.maxSize = maxSize

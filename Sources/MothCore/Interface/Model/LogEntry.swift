@@ -1,48 +1,48 @@
 import Foundation
 
-/// Одна запись лога
+/// Single log entry
 public struct LogEntry: Identifiable, Hashable, Sendable {
-    /// Идентификатор записи
+    /// Identifier of the entry
     public var id: UUID
 
-    /// Время создания записи
+    /// Time the entry was created
     public var date: Date
 
-    /// Идентификатор запуска приложения, в котором создана запись
+    /// Identifier of the app launch the entry was created in
     public var launchID: UUID
 
-    /// Важность записи
+    /// Importance of the entry
     public var level: LogLevel
 
-    /// Категория записи
+    /// Category of the entry, shown as its color in the viewer
     public var category: LogCategory
 
-    /// Текст записи
+    /// Text of the entry
     public var message: String
 
-    /// Дополнительные пары ключ-значение
+    /// Extra key-value pairs
     public var metadata: [String: String]
 
-    /// Место в коде, где создана запись
+    /// Place in code where the entry was created
     public var source: LogSource
 
-    /// Прикреплённая модель приложения
+    /// Attached app model
     public var payload: AnyLogPayload?
 
     /// Версия формата записи при сохранении
     static let formatVersion = 1
 
-    /// Сетевая запись, если полезная нагрузка – `NetworkRecord`
+    /// Network record when the payload is a `NetworkRecord`
     public var network: NetworkRecord? {
         return self.payload?.decoded(as: NetworkRecord.self)
     }
 
-    /// Запись – предупреждение или ошибка
+    /// Whether the entry is a warning or an error
     public var isProblem: Bool {
         return self.level >= .warning
     }
 
-    /// Создаёт запись лога, дата и идентификатор по умолчанию текущие
+    /// Creates a log entry
     public init(
         id: UUID = UUID(),
         date: Date = Date(),
@@ -83,7 +83,7 @@ extension LogEntry: Codable {
         case payload
     }
 
-    /// Декодирует запись и отклоняет версию формата новее поддерживаемой
+    /// Decodes an entry and rejects a format version newer than supported
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let version = try container.decode(Int.self, forKey: .version)
@@ -107,7 +107,7 @@ extension LogEntry: Codable {
         self.payload = try container.decodeIfPresent(AnyLogPayload.self, forKey: .payload)
     }
 
-    /// Кодирует запись вместе с версией формата
+    /// Encodes the entry along with its format version
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
 

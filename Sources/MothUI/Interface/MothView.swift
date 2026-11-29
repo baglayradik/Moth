@@ -2,7 +2,7 @@
 import MothCore
 import SwiftUI
 
-/// Просмотрщик журнала Moth для SwiftUI: лента, запись, настройки и «Поделиться»
+/// Presents the journal viewer in SwiftUI
 public struct MothView: View {
     /// Замыкание закрытия, nil – кнопки закрытия нет
     let onDismiss: (() -> Void)?
@@ -13,7 +13,7 @@ public struct MothView: View {
     /// Модель ленты, живёт столько же, сколько вью
     @StateObject private var model: FeedModel
 
-    /// Создаёт просмотрщик журнала заданного логгера
+    /// Creates the journal viewer for the given logger, with a close button that calls onDismiss
     public init(moth: Moth, theme: MothTheme = MothTheme.system, onDismiss: (() -> Void)? = nil) {
         self.init(store: moth, theme: theme, onDismiss: onDismiss)
     }
@@ -25,7 +25,7 @@ public struct MothView: View {
         self.onDismiss = onDismiss
     }
 
-    /// Содержимое просмотрщика
+    /// Content of the viewer
     public var body: some View {
         return self.navigation
             .mothTheme(self.theme)

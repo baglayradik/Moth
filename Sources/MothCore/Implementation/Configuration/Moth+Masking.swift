@@ -1,19 +1,19 @@
 extension Moth {
-    /// Правила скрытия персональных данных в записях перед сохранением
+    /// Rules for hiding personal data in entries
     public struct Masking: Hashable, Sendable {
-        /// Заголовки авторизации, которые маскируются по умолчанию
+        /// Authorization headers masked by default
         public static let defaultHeaders: Set<String> = ["authorization", "cookie", "set-cookie"]
 
-        /// Ключи метаданных, query, форм и JSON, значения которых маскируются, без учёта регистра
+        /// Keys of metadata, query, form and JSON fields whose values are masked, case-insensitive
         public let keys: Set<String>
 
-        /// Заголовки, значения которых маскируются, без учёта регистра
+        /// Headers whose values are masked, case-insensitive
         public let headers: Set<String>
 
-        /// Хранить ли записи без маскирования
+        /// Whether storage keeps entries unmasked, sinks and export still mask them
         public let storesUnmasked: Bool
 
-        /// Создаёт правила маскирования, по умолчанию скрыты заголовки авторизации
+        /// Creates masking rules, by default only authorization headers are hidden
         public init(
             keys: Set<String> = [],
             headers: Set<String> = Masking.defaultHeaders,

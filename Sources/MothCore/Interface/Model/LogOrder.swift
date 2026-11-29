@@ -1,8 +1,8 @@
-/// Порядок, в котором запрос возвращает записи
+/// Order in which a query returns entries
 public enum LogOrder: Hashable, Sendable {
-    /// Сначала новые записи
+    /// Newest entries first
     case newestFirst
 
-    /// Сначала старые записи
+    /// Oldest entries first
     case oldestFirst
 }

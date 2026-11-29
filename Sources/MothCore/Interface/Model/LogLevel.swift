@@ -1,15 +1,15 @@
-/// Важность записи лога, от наименее к наиболее важной
+/// Importance of a log entry, from least to most important
 public enum LogLevel: String, CaseIterable, Codable, Sendable {
-    /// Подробности для отладки
+    /// Details for debugging
     case debug
     
-    /// Обычное событие
+    /// Regular event
     case info
     
-    /// Что-то пошло не так, но работа продолжается
+    /// Something went wrong, but work goes on
     case warning
     
-    /// Ошибка
+    /// Something failed
     case error
 
     /// Порядковый номер уровня, он же хранится в базе, поэтому задан явно
@@ -33,7 +33,7 @@ public enum LogLevel: String, CaseIterable, Codable, Sendable {
 // MARK: - Comparable
 
 extension LogLevel: Comparable {
-    /// Сравнивает уровни по важности
+    /// Compares levels by importance
     public static func < (lhs: LogLevel, rhs: LogLevel) -> Bool {
         return lhs.ordinal < rhs.ordinal
     }

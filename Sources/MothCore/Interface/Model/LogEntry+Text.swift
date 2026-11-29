@@ -1,7 +1,7 @@
 import Foundation
 
 extension LogEntry {
-    /// Описание записи в одну строку, у сетевой записи – метод, путь и статус
+    /// One-line summary of the entry, for a network exchange its method, path, status and duration
     public var summary: String {
         return self.summary(network: self.network)
     }
@@ -13,7 +13,7 @@ extension LogEntry {
         return String(milliseconds) + Constants.millisecondsSuffix
     }
 
-    /// Текст для консоли: категория и описание, затем метаданные и сетевые детали по строке
+    /// Console text: category and summary, then metadata and network details line by line
     public var consoleText: String {
         return self.consoleText(network: self.network)
     }

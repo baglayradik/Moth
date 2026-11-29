@@ -1,21 +1,21 @@
 import Foundation
 
 extension NetworkRecord {
-    /// Отправленный запрос
+    /// Sent request
     public struct Request: Hashable, Codable, Sendable {
-        /// Полный адрес запроса
+        /// Full URL of the request
         public let url: String
 
-        /// HTTP-метод
+        /// HTTP method
         public let method: String
 
-        /// Заголовки запроса
+        /// Request headers
         public let headers: [String: String]
 
-        /// Тело запроса текстом
+        /// Request body as text
         public let body: String?
 
-        /// Создаёт модель из готовых значений
+        /// Creates a request
         public init(
             url: String,
             method: String,

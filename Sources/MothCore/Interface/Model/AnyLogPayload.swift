@@ -1,14 +1,14 @@
 import Foundation
 
-/// Полезная нагрузка записи в виде вида и JSON-значения, не зависящая от типа модели
+/// Payload of an entry as its kind and JSON value, independent of the model type
 public struct AnyLogPayload: Hashable, Sendable, Codable {
-    /// Идентификатор вида нагрузки
+    /// Name of the payload kind
     public let kind: String
 
-    /// Модель в виде JSON-значения
+    /// Model as a JSON value
     public let value: JSONValue
 
-    /// Упаковывает модель в JSON-значение
+    /// Wraps a model into a JSON value
     public init<P: LogPayload>(_ payload: P) {
         self.kind = P.kind
         self.value = AnyLogPayload.jsonValue(of: payload)
@@ -20,7 +20,7 @@ public struct AnyLogPayload: Hashable, Sendable, Codable {
         self.value = value
     }
 
-    /// Восстанавливает модель указанного типа из JSON, у записи другого вида результат nil
+    /// Decodes the payload back into a model of the given type
     public func decoded<P: LogPayload>(as type: P.Type) -> P? {
         guard self.kind == P.kind else {
             return nil

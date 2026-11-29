@@ -22,7 +22,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - `MothUI` (iOS 15+): `MothView(moth:)` for SwiftUI and `MothViewController(moth:)` for UIKit.
 - Viewer: stable list with a "↑ N new" pill, launch problems banner, search in the bottom bar,
   activity strip, Liquid Glass on iOS 26 with a material fallback on iOS 15–25.
-- `MothTheme` with colors (grey screen, white cards, `success`, category colours) and fonts
+- `MothTheme` with colors (grey screen, white cards, `success`, category colors) and fonts
   (`subheadline`).
 - Localization: English and Russian, the viewer and the HTML export follow the app language.
 - HTML export shows a summary without JavaScript, for example in the iOS Files preview.

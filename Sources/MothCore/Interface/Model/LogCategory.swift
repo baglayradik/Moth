@@ -1,14 +1,14 @@
-/// Произвольная категория, которая группирует записи лога, есть набор встроенных
+/// Category that groups log entries, with a set of built-in ones
 public struct LogCategory: RawRepresentable, Hashable, Sendable {
-    /// Имя категории
+    /// Name of the category
     public let rawValue: String
 
-    /// Создаёт категорию из имени
+    /// Creates a category with the given name
     public init(rawValue: String) {
         self.rawValue = rawValue
     }
 
-    /// Создаёт категорию из имени без метки
+    /// Creates a category with the given name, without an argument label
     public init(_ rawValue: String) {
         self.rawValue = rawValue
     }
@@ -17,7 +17,7 @@ public struct LogCategory: RawRepresentable, Hashable, Sendable {
 // MARK: - Оттенок
 
 extension LogCategory {
-    /// Оттенок цвета категории в градусах, считается как catColor в шаблоне HTML
+    /// Hue of the category color in degrees, derived from its name
     public var hue: Double {
         let hash = self.rawValue.unicodeScalars.reduce(Constants.hashSeed) { hash, scalar in
             return hash &* Constants.hashFactor &+ scalar.value
@@ -30,28 +30,28 @@ extension LogCategory {
 // MARK: - Встроенные категории
 
 extension LogCategory {
-    /// Общая категория
+    /// General entries
     public static let general = LogCategory("general")
 
-    /// Сетевые обмены
+    /// Network exchanges
     public static let network = LogCategory("network")
 
-    /// События аналитики
+    /// Analytics events
     public static let analytics = LogCategory("analytics")
 
-    /// Переходы между экранами
+    /// Screen transitions
     public static let navigation = LogCategory("navigation")
 
-    /// Push-уведомления
+    /// Push notifications
     public static let push = LogCategory("push")
 
-    /// Диплинки
+    /// Deep links
     public static let deeplink = LogCategory("deeplink")
 
-    /// Жизненный цикл приложения
+    /// App lifecycle
     public static let lifecycle = LogCategory("lifecycle")
 
-    /// Категории, поставляемые с библиотекой
+    /// Categories that ship with the library
     public static let builtIn: [LogCategory] = [
         .general,
         .network,
@@ -66,7 +66,7 @@ extension LogCategory {
 // MARK: - ExpressibleByStringLiteral
 
 extension LogCategory: ExpressibleByStringLiteral {
-    /// Создаёт категорию из строкового литерала
+    /// Creates a category from a string literal
     public init(stringLiteral value: String) {
         self.rawValue = value
     }
@@ -75,7 +75,7 @@ extension LogCategory: ExpressibleByStringLiteral {
 // MARK: - CustomStringConvertible
 
 extension LogCategory: CustomStringConvertible {
-    /// Имя категории как текстовое описание
+    /// Name of the category
     public var description: String {
         return self.rawValue
     }
@@ -84,12 +84,12 @@ extension LogCategory: CustomStringConvertible {
 // MARK: - Codable
 
 extension LogCategory: Codable {
-    /// Декодирует категорию из строки
+    /// Decodes the category from a string
     public init(from decoder: any Decoder) throws {
         self.rawValue = try decoder.singleValueContainer().decode(String.self)
     }
 
-    /// Кодирует категорию в строку
+    /// Encodes the category as a string
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
 

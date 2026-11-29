@@ -1,5 +1,5 @@
 extension NetworkRecord {
-    /// Запрос в виде cURL-команды
+    /// Request as a cURL command
     public var cURL: String {
         let request = self.request
         let headers = request.headers.sorted { lhs, rhs in return lhs.key < rhs.key }

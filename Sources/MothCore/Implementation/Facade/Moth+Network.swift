@@ -1,7 +1,7 @@
 import Foundation
 
 extension Moth {
-    /// Ставит в очередь сетевой обмен, уровень записи выводится из статуса
+    /// Queues a network exchange, the entry level comes from the response status
     public func network(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -36,7 +36,7 @@ extension Moth {
         }
     }
 
-    /// Ставит в очередь ответ, который не разобрался в модель, без ответа – обмен без ответа
+    /// Queues a response that failed to decode into a model
     public func networkDecodingFailed(
         request: URLRequest,
         response: HTTPURLResponse?,

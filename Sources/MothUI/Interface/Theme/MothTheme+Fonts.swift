@@ -2,27 +2,27 @@
 import SwiftUI
 
 extension MothTheme {
-    /// Шрифты темы
+    /// Theme fonts
     public struct Fonts: Sendable {
-        /// Шрифт заголовков экранов
+        /// Font of launch section headers in the feed
         public var title: Font
 
-        /// Шрифт заголовков строк и секций
+        /// Font of sheet titles and the entry title on the detail screen
         public var headline: Font
 
-        /// Шрифт основного текста
+        /// Body text font
         public var body: Font
 
-        /// Шрифт заголовков карточек и капсул
+        /// Font of entry rows, chips, segments and key-value rows
         public var subheadline: Font
 
-        /// Шрифт мелкого текста
+        /// Small text font
         public var caption: Font
 
-        /// Моноширинный шрифт мелкого текста
+        /// Monospaced small text font
         public var monospacedCaption: Font
 
-        /// Системные шрифты с поддержкой Dynamic Type
+        /// System fonts that support Dynamic Type
         public static let system = Fonts(
             title: Font.title3.weight(Font.Weight.semibold),
             headline: Font.headline,
@@ -32,7 +32,7 @@ extension MothTheme {
             monospacedCaption: Font.system(Font.TextStyle.caption, design: Font.Design.monospaced)
         )
 
-        /// Шрифты приложения по именам, размеры совпадают с системными стилями и масштабируются
+        /// App fonts by name, sized like the system styles and scaled with Dynamic Type
         public static func custom(regular: String, semibold: String, monospaced: String) -> Fonts {
             let title = Constants.titleSize
             let body = Constants.bodySize

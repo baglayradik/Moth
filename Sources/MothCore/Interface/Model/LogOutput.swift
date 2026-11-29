@@ -1,15 +1,15 @@
-/// Назначение записей категории, значения хранятся в UserDefaults и заданы явно
+/// Destination of entries, enabled or disabled per category
 public struct LogOutput: RawRepresentable, Hashable, Sendable {
-    /// Хранилище записей и получатели вроде Crashlytics
+    /// Log storage and sinks such as Crashlytics
     public static let storage = LogOutput(rawValue: "storage")
 
-    /// Консоль Xcode и Console.app через os.Logger
+    /// Xcode console and Console.app through os.Logger
     public static let console = LogOutput(rawValue: "console")
 
-    /// Имя назначения, под ним сохраняется настройка категории
+    /// Name of the destination, the category setting is saved under it
     public let rawValue: String
 
-    /// Создаёт назначение по имени
+    /// Creates a destination with the given name
     public init(rawValue: String) {
         self.rawValue = rawValue
     }

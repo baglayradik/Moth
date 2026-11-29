@@ -1,17 +1,17 @@
 import Foundation
 
 extension Moth {
-    /// Где хранятся записи лога
+    /// Where log entries are stored
     public struct Storage: Sendable {
         /// Вид хранилища с его параметрами
         let kind: Kind
 
-        /// База SQLite в каталоге, по умолчанию в Application Support
+        /// SQLite database in the directory, Application Support by default
         public static func sqlite(directory: URL? = nil) -> Moth.Storage {
             return Moth.Storage(kind: Kind.sqlite(directory: directory))
         }
 
-        /// Массив в памяти с самыми новыми записями, не больше лимита
+        /// In-memory array that keeps the newest entries up to the limit
         public static func inMemory(limit: Int) -> Moth.Storage {
             return Moth.Storage(kind: Kind.inMemory(limit: limit))
         }

@@ -1,26 +1,26 @@
 import Foundation
 
-/// Полезная нагрузка сетевой записи: запрос, ответ, ошибка и длительности
+/// Payload of a network entry: request, response, failure and durations
 public struct NetworkRecord: LogPayload {
-    /// Идентификатор вида нагрузки
+    /// Name of the payload kind
     public static let kind = "network"
 
-    /// Отправленный запрос
+    /// Sent request
     public let request: Request
 
-    /// Полученный ответ
+    /// Received response
     public let response: Response?
 
-    /// Транспортная ошибка, которая завершила обмен
+    /// Error that ended the exchange
     public let failure: Failure?
 
-    /// Длительность обмена в сети в секундах
+    /// Network exchange duration in seconds
     public let duration: TimeInterval?
 
-    /// Длительность разбора ответа в секундах
+    /// Response parsing duration in seconds
     public let serializationDuration: TimeInterval?
 
-    /// Создаёт запись из готовых моделей
+    /// Creates a network record
     public init(
         request: Request,
         response: Response?,
@@ -54,7 +54,7 @@ public struct NetworkRecord: LogPayload {
         self.serializationDuration = serializationDuration
     }
 
-    /// Статус обмена по ошибке разбора и коду ответа
+    /// Status of the exchange, derived from the response
     public var status: NetworkStatus {
         return NetworkRecord.status(
             statusCode: self.response?.statusCode,

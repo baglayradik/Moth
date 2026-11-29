@@ -1,8 +1,8 @@
 import Foundation
 
-/// Запись в журнал: обычные записи и сетевые обмены, его получают модули фич
+/// Writes entries and network exchanges to the log
 public protocol LogWriter: Sendable {
-    /// Ставит запись в очередь, если уровень и настройки категории её пропускают
+    /// Writes an entry if its level and category settings let it through
     func log(
         _ level: LogLevel,
         _ message: String,
@@ -12,7 +12,7 @@ public protocol LogWriter: Sendable {
         source: LogSource
     )
 
-    /// Ставит в очередь сетевой обмен, уровень записи выводится из статуса
+    /// Writes a network exchange with the level derived from its status
     func network(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -23,7 +23,7 @@ public protocol LogWriter: Sendable {
         source: LogSource
     )
 
-    /// Ставит в очередь ответ, который не разобрался в модель, без ответа – обмен без ответа
+    /// Writes a response that failed to decode into a model
     func networkDecodingFailed(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -37,7 +37,7 @@ public protocol LogWriter: Sendable {
 // MARK: - Записи по уровням
 
 extension LogWriter {
-    /// Ставит запись в очередь с местом вызова, если уровень и настройки категории её пропускают
+    /// Writes an entry from the call site if its level and category settings let it through
     public func log(
         _ level: LogLevel,
         _ message: String,
@@ -58,7 +58,7 @@ extension LogWriter {
         )
     }
 
-    /// Ставит в очередь отладочную запись
+    /// Writes a debug entry
     public func debug(
         _ message: String,
         category: LogCategory = .general,
@@ -78,7 +78,7 @@ extension LogWriter {
         )
     }
 
-    /// Ставит в очередь информационную запись
+    /// Writes an info entry
     public func info(
         _ message: String,
         category: LogCategory = .general,
@@ -98,7 +98,7 @@ extension LogWriter {
         )
     }
 
-    /// Ставит в очередь предупреждение
+    /// Writes a warning
     public func warning(
         _ message: String,
         category: LogCategory = .general,
@@ -118,7 +118,7 @@ extension LogWriter {
         )
     }
 
-    /// Ставит в очередь ошибку
+    /// Writes an error
     public func error(
         _ message: String,
         category: LogCategory = .general,
@@ -142,7 +142,7 @@ extension LogWriter {
 // MARK: - Сетевые записи
 
 extension LogWriter {
-    /// Ставит в очередь сетевой обмен с местом вызова, уровень записи выводится из статуса
+    /// Writes a network exchange from the call site with the level derived from its status
     public func network(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -165,7 +165,7 @@ extension LogWriter {
         )
     }
 
-    /// Ставит в очередь неразобранный ответ с местом вызова, без ответа – обмен без ответа
+    /// Writes a response from the call site that failed to decode into a model
     public func networkDecodingFailed(
         request: URLRequest,
         response: HTTPURLResponse?,

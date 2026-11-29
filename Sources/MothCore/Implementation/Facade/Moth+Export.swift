@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Экспорт
 
 extension Moth {
-    /// Выгружает записи под запрос от старых к новым, читая их страницами
+    /// Exports entries matching the query from oldest to newest
     public func export(
         _ format: LogExportFormat,
         matching query: LogQuery

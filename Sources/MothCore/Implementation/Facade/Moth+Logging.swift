@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Запись
 
 extension Moth: LogWriter {
-    /// Ставит запись в очередь, если уровень и настройки категории её пропускают
+    /// Queues an entry if its level and category settings let it through
     public func log(
         _ level: LogLevel,
         _ message: String,

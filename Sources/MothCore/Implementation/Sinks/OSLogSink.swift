@@ -1,22 +1,22 @@
 import Foundation
 import os
 
-/// Получатель, который выводит записи в единый журнал системы
+/// Sink that writes entries to the unified system log
 public struct OSLogSink: LogSink {
     /// Подсистема журнала
     private let subsystem: String
 
-    /// Создаёт получатель, по умолчанию подсистема – bundle id приложения
+    /// Creates a sink, the subsystem defaults to the app bundle ID
     public init(subsystem: String? = nil) {
         self.subsystem = subsystem ?? Bundle.main.bundleIdentifier ?? Constants.defaultSubsystem
     }
 
-    /// Получатель следует настройке вывода в консоль
+    /// Follows the console setting
     public var output: LogOutput {
         return .console
     }
 
-    /// Выводит текст записи в журнал категории записи
+    /// Writes the entry text to the system log under the entry category
     public func receive(_ entry: LogEntry) {
         let logger = Logger(subsystem: self.subsystem, category: entry.category.rawValue)
         let type = OSLogSink.logType(for: entry.level)

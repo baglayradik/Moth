@@ -1,48 +1,48 @@
 import Foundation
 
 extension Moth {
-    /// Настройки библиотеки, задаются один раз при создании `Moth`
+    /// Logger settings, passed once when creating `Moth`
     public struct Configuration: Sendable {
-        /// Наибольший размер текстового поля по умолчанию, 32 КБ
+        /// Default size limit of a text field, 32 KB
         public static let defaultMaxFieldSize = 32 * 1024
 
-        /// Порог медленного сетевого запроса по умолчанию, 1 секунда
+        /// Default threshold of a slow network request, 1 second
         public static let defaultSlowRequestThreshold: TimeInterval = 1
 
-        /// Где хранятся записи
+        /// Where entries are stored
         public var storage: Moth.Storage
 
-        /// Лимиты хранения
+        /// Storage limits for entries
         public var retention: LogRetention
 
-        /// Наименьший уровень записи, которая попадает в лог
+        /// Lowest level of an entry that gets into the log
         public var minimumLevel: LogLevel
 
-        /// Правила маскирования, nil выключает маскирование
+        /// Rules for hiding personal data
         public var masking: Moth.Masking?
 
-        /// Получатели записей
+        /// Sinks that receive entries
         public var sinks: [any LogSink]
 
-        /// Категории приложения, которые показываются в настройках
+        /// App categories shown in the settings screen
         public var categories: [LogCategory]
 
-        /// Метаданные приложения для записи о запуске
+        /// App metadata added to the launch entry
         public var launchMetadata: [String: String]
 
-        /// Наибольший размер одного текстового поля записи в байтах UTF-8
+        /// Size limit of a single text field of an entry, in UTF-8 bytes
         public var maxFieldSize: Int
 
-        /// Набор UserDefaults для настроек категорий, nil – стандартный
+        /// UserDefaults suite for category settings
         public var settingsSuiteName: String?
 
-        /// Порог медленного запроса в секундах, неверное значение заменяется умолчанием
+        /// Slow request threshold in seconds
         public var slowRequestThreshold: TimeInterval
 
-        /// Часовой пояс времени записей в просмотрщике и выгрузке, на устройстве его можно сменить
+        /// Default time zone of entry times in the viewer and export
         public var timeZone: TimeZone
 
-        /// Создаёт настройки, по умолчанию SQLite на 7 дней и 50 МБ, уровень info и единый журнал
+        /// Creates settings, by default SQLite for 7 days and 50 MB, info level and the system log
         public init(
             storage: Moth.Storage = Moth.Storage.sqlite(),
             retention: LogRetention = LogRetention.defaultLimits,

@@ -1,15 +1,15 @@
-/// Место в коде, где создана запись лога
+/// Place in code where a log entry was created
 public struct LogSource: Hashable, Codable, Sendable {
-    /// Путь к файлу в формате #fileID, например MyApp/PaymentView.swift
+    /// File path in #fileID format, such as MyApp/PaymentView.swift
     public let file: String
 
-    /// Имя функции, из которой сделана запись
+    /// Name of the function that created the entry
     public let function: String
 
-    /// Номер строки в файле
+    /// Line number in the file
     public let line: Int
 
-    /// Создаёт место в коде из файла, функции и строки
+    /// Creates a source location
     public init(file: String, function: String, line: Int) {
         self.file = file
         self.function = function

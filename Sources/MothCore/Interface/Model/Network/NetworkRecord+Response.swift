@@ -1,21 +1,21 @@
 import Foundation
 
 extension NetworkRecord {
-    /// Полученный ответ
+    /// Received response
     public struct Response: Hashable, Codable, Sendable {
-        /// HTTP-код ответа
+        /// HTTP status code
         public let statusCode: Int
 
-        /// Заголовки ответа
+        /// Response headers
         public let headers: [String: String]
 
-        /// Тело ответа текстом
+        /// Response body as text
         public let body: String?
 
-        /// Почему ответ не разобрался в модель
+        /// Why the response failed to decode into a model
         public let decodingError: String?
 
-        /// Создаёт модель из готовых значений
+        /// Creates a response
         public init(
             statusCode: Int,
             headers: [String: String],

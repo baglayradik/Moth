@@ -1,8 +1,8 @@
-/// Формат, в который журнал выгружается из `Moth`
+/// Format the log is exported to
 public enum LogExportFormat: Sendable {
-    /// Самодостаточная HTML-страница с фильтрами и поиском проблем
+    /// Self-contained HTML page with filters and search
     case html
 
-    /// Запись на строку в формате JSON, подходит для обработки скриптами
+    /// One JSON entry per line, handy for scripts
     case jsonl
 }

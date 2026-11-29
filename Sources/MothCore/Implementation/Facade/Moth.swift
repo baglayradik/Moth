@@ -3,9 +3,9 @@ import Foundation
 import UIKit
 #endif
 
-/// Точка входа библиотеки: запись, чтение и настройки лога
+/// Library entry point for writing, reading and configuring the log
 public final class Moth: Sendable {
-    /// Идентификатор текущего запуска приложения
+    /// ID of the current app launch
     public let launchID: UUID
 
     /// Порог медленного запроса в секундах, уже проверен: всегда конечный и больше нуля
@@ -43,7 +43,7 @@ public final class Moth: Sendable {
     nonisolated(unsafe) private let protectedDataObserver: any NSObjectProtocol
     #endif
 
-    /// Создаёт логгер и ставит в очередь запись о запуске
+    /// Creates a logger and writes the launch entry
     public convenience init(configuration: Moth.Configuration = Moth.Configuration()) {
         self.init(configuration: configuration, now: { return Date() })
     }

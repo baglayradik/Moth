@@ -1,0 +1,31 @@
+# Presenting the Viewer
+
+Show the journal from SwiftUI or UIKit.
+
+Русская версия: <doc:PresentingTheViewer-ru>
+
+## SwiftUI
+
+```swift
+import MothCore
+import MothUI
+
+.sheet(isPresented: $isLogPresented) {
+    MothView(moth: moth, onDismiss: { isLogPresented = false })
+}
+```
+
+Without `onDismiss` the viewer has no close button, which fits a navigation push.
+
+## UIKit
+
+```swift
+present(MothViewController(moth: moth), animated: true)
+```
+
+The × button dismisses the controller.
+
+## Where to Open It
+
+Put the viewer behind a debug menu, a hidden gesture or a shake, and keep it out of release builds
+if testers should not see it there.

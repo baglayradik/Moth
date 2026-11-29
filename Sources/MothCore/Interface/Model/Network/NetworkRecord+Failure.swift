@@ -1,18 +1,18 @@
 import Foundation
 
 extension NetworkRecord {
-    /// Транспортная ошибка, которая завершила обмен
+    /// Error that ended the exchange
     public struct Failure: Hashable, Codable, Sendable {
-        /// Домен ошибки, например NSURLErrorDomain
+        /// Error domain, such as NSURLErrorDomain
         public let domain: String
 
-        /// Код ошибки внутри домена
+        /// Error code within the domain
         public let code: Int
 
-        /// Описание ошибки для человека
+        /// Human-readable description of the error
         public let message: String
 
-        /// Создаёт модель из готовых значений
+        /// Creates a failure
         public init(domain: String, code: Int, message: String) {
             self.domain = domain
             self.code = code

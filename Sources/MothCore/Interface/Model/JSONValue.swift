@@ -1,31 +1,31 @@
-/// Произвольное JSON-значение, в которое сводится любая полезная нагрузка
+/// Any JSON value, the form every payload is stored in
 public enum JSONValue: Hashable, Sendable {
-    /// Пустое значение null
+    /// JSON null
     case null
 
-    /// Логическое значение
+    /// Boolean value
     case bool(Bool)
 
-    /// Целое число без потери точности
+    /// Integer kept without loss of precision
     case int(Int64)
 
-    /// Дробное число
+    /// Floating-point number
     case double(Double)
 
-    /// Строка
+    /// String value
     case string(String)
 
-    /// Массив значений
+    /// Array of values
     case array([JSONValue])
 
-    /// Объект с ключами-строками
+    /// Object with string keys
     case object([String: JSONValue])
 }
 
 // MARK: - Codable
 
 extension JSONValue: Codable {
-    /// Декодирует значение, подбирая первый подходящий тип
+    /// Decodes the value as the first type that fits
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
 
@@ -42,7 +42,7 @@ extension JSONValue: Codable {
         self = try value ?? JSONValue.object(container.decode([String: JSONValue].self))
     }
 
-    /// Кодирует значение в том виде, в каком оно хранится
+    /// Encodes the value as plain JSON
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
 

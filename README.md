@@ -174,14 +174,14 @@ theme.fonts = .custom(regular: "Inter-Regular", semibold: "Inter-SemiBold", mono
 MothView(moth: moth, theme: theme)
 ```
 
-The default colours are a grey screen with white cards. Besides `accent`, `background` and
+The default colors are a grey screen with white cards. Besides `accent`, `background` and
 `surface`, `MothTheme.Colors` has `success` and `onAccent`, and `MothTheme.Fonts` has `subheadline`.
 
 `accent` fills the active elements: the selected filter, the "↑ N new" pill, toggles and the
 activity bars. Navigation bar buttons, alerts and menus keep your app's tint.
 
-Each row has a stripe and a subtitle in its category colour. Built-in categories have system
-colours, others get a colour from `LogCategory.hue`, the same as in the HTML export:
+Each row has a stripe and a subtitle in its category color. Built-in categories have system
+colors, others get a color from `LogCategory.hue`, the same as in the HTML export:
 
 ```swift
 var colors = MothTheme.Colors.system
@@ -202,7 +202,7 @@ colors.categories[LogCategory("payments")] = .purple
 
 ## Compatibility
 
-New cases in public enums (`LogChange`, `NetworkStatus`, `LogExportFormat`) are not a major
+New cases in public enums (`NetworkStatus`, `LogExportFormat`) are not a major
 change. Add `@unknown default` to every `switch` over them.
 
 ## Demo

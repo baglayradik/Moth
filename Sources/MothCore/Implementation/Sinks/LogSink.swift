@@ -1,16 +1,16 @@
-/// Получатель записей лога после маскирования и обрезки
+/// Receiver of log entries after masking and truncation
 public protocol LogSink: Sendable {
-    /// Назначение, по настройке которого у категории решается, отдавать ли запись получателю
+    /// Output whose category setting decides whether the sink gets an entry
     var output: LogOutput { get }
 
-    /// Получает запись в потоке очереди, поэтому тяжёлую работу получатель уводит к себе
+    /// Receives an entry on the logging queue, so move heavy work elsewhere
     func receive(_ entry: LogEntry)
 }
 
 // MARK: - Реализация по умолчанию
 
 extension LogSink {
-    /// По умолчанию получатель следует настройке записи в хранилище
+    /// Follows the storage setting by default
     public var output: LogOutput {
         return .storage
     }

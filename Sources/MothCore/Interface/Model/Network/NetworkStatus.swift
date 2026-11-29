@@ -1,25 +1,25 @@
-/// Статус сетевого обмена
+/// Status of a network exchange
 public enum NetworkStatus: Hashable, Sendable {
-    /// Ответ 2xx
+    /// 2xx response
     case success(code: Int)
 
-    /// Ответ 3xx или 4xx
+    /// 3xx or 4xx response
     case warning(code: Int)
 
-    /// Ответ 5xx
+    /// 5xx or any other unexpected response code
     case serverError(code: Int)
 
-    /// Сервер не ответил
+    /// No response from the server
     case noResponse
 
-    /// Ответ не разобрался в модель
+    /// Response failed to decode into a model
     case decodingFailure
 }
 
 // MARK: - Уровень лога
 
 extension NetworkStatus {
-    /// Уровень лога, который соответствует статусу
+    /// Log level that matches the status
     public var level: LogLevel {
         switch self {
         case .success:

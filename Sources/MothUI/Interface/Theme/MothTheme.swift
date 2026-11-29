@@ -1,21 +1,21 @@
 #if os(iOS)
 import SwiftUI
 
-/// Тема MothUI, задаёт цвета и шрифты всех экранов и компонентов
+/// MothUI theme with the colors and fonts of all screens and components
 public struct MothTheme: Sendable {
-    /// Цвета темы
+    /// Theme colors
     public var colors: Colors
 
-    /// Шрифты темы
+    /// Theme fonts
     public var fonts: Fonts
 
-    /// Создаёт тему из цветов и шрифтов
+    /// Creates a theme from colors and fonts
     public init(colors: Colors = Colors.system, fonts: Fonts = Fonts.system) {
         self.colors = colors
         self.fonts = fonts
     }
 
-    /// Тема на системных динамических цветах и шрифтах
+    /// Theme built on system dynamic colors and fonts
     public static let system = MothTheme()
 }
 #endif

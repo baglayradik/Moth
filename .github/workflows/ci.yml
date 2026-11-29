@@ -23,3 +23,9 @@ jobs:
             | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
           [ -n "$ID" ] || { echo "No iPhone simulator found"; exit 1; }
           xcodebuild test -scheme Moth-Package -destination "id=$ID" -quiet
+      - name: Check public doc comments
+        run: python3 scripts/check-public-docs.py
+      - name: Build documentation
+        run: |
+          xcodebuild docbuild -scheme Moth-Package -destination 'generic/platform=iOS' -quiet \
+            OTHER_DOCC_FLAGS="--warnings-as-errors"

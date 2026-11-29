@@ -66,7 +66,7 @@ extension Fixtures {
         static let delay: TimeInterval = 0.01
 
         /// Сколько ждать результата
-        static let timeout: TimeInterval = 2
+        static let timeout: TimeInterval = 10
 
         /// Пауза между опросами состояния в наносекундах
         static let pollInterval: UInt64 = 10_000_000

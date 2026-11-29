@@ -60,6 +60,8 @@ private extension MothView {
     /// Лента журнала, корень стека переходов
     var feed: some View {
         return FeedScreen(model: self.model, onDone: self.onDismiss)
+            // Навбар просмотрщика не берёт оформление у UIAppearance приложения
+            .background(NavigationBarReset())
     }
 }
 

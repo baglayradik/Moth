@@ -10,30 +10,33 @@ struct JSONViewPropsTests {
         "items": JSONValue.array([JSONValue.object(["id": JSONValue.int(1)])]),
     ])
 
-    /// Пути вложенных значений собираются через точки и индексы
-    @Test("Раскрытое дерево → пути через точки и индексы")
-    func jsonTreePathsUseDotsAndIndexes() {
+    /// Раскрытое дерево показывает скобки корня и контейнеров, пути через точки и индексы
+    @Test("Раскрытое дерево → скобки, пути через точки и индексы, отступы по глубине")
+    func expandedTreeShowsBracketsAndPaths() {
         let expanded: Set<[Int]> = [[0], [0, 0]]
         let nodes = JSONView.nodes(of: self.value, expanded: expanded)
 
-        #expect(nodes.map(\.path) == ["items", "items[0]", "items[0].id"])
-        #expect(nodes.map(\.id) == [[0], [0, 0], [0, 0, 0]])
-        #expect(nodes.map(\.depth) == [0, 1, 2])
-        #expect(nodes.map(\.preview) == ["[1]", "{1}", "1"])
+        #expect(nodes.map(\.preview) == ["{", "[", "{", "1", "}", "]", "}"])
+        #expect(
+            nodes.map(\.path) == ["", "items", "items[0]", "items[0].id", "items[0]", "items", ""]
+        )
+        #expect(nodes.map(\.depth) == [0, 1, 2, 3, 2, 1, 0])
+        #expect(nodes.map(\.id) == [[], [0], [0, 0], [0, 0, 0], [0, 0, -1], [0, -1], [-1]])
+        #expect(nodes.map(\.isContainer) == [false, true, true, false, false, false, false])
     }
 
-    /// Свёрнутый контейнер скрывает потомков
-    @Test("Свёрнутый контейнер → потомки скрыты")
-    func collapsedContainerHidesChildren() {
+    /// Свёрнутый контейнер показан одной строкой со скобками и числом элементов
+    @Test("Свёрнутый массив → «[…] 1» между скобками корня")
+    func collapsedContainerIsOneLine() {
         let nodes = JSONView.nodes(of: self.value, expanded: [])
 
-        #expect(nodes.map(\.path) == ["items"])
-        #expect(nodes.first?.isContainer == true)
+        #expect(nodes.map(\.preview) == ["{", "[…] 1", "}"])
+        #expect(nodes.map(\.isContainer) == [false, true, false])
     }
 
-    /// Строки в превью в кавычках, остальные скаляры как в JSON
-    @Test("Скаляры → превью как JSON-текст, строки в кавычках")
-    func scalarPreviewsAreJSONText() {
+    /// Скаляры как в JSON, запятые после всех элементов, кроме последнего
+    @Test("Массив скаляров → JSON-текст значений, запятые кроме последнего")
+    func scalarsAreJSONTextWithCommas() {
         let nodes = JSONView.nodes(
             of: JSONValue.array([
                 JSONValue.string("a"),
@@ -44,12 +47,13 @@ struct JSONViewPropsTests {
             expanded: []
         )
 
-        #expect(nodes.map(\.path) == ["[0]", "[1]", "[2]", "[3]"])
-        #expect(nodes.map(\.preview) == ["\"a\"", "null", "true", "1.5"])
+        #expect(nodes.map(\.preview) == ["[", "\"a\"", "null", "true", "1.5", "]"])
+        #expect(nodes.map(\.hasComma) == [false, true, true, true, false, false])
+        #expect(nodes.map(\.path) == ["", "[0]", "[1]", "[2]", "[3]", ""])
     }
 
     /// Ключ с точкой и вложенный путь с тем же текстом не делят идентификатор
-    @Test("Ключ «a.b» и вложенный a → b → идентификаторы узлов различны")
+    @Test("Ключ «a.b» и вложенный a → b → идентификаторы строк различны")
     func dottedKeyDoesNotCollideWithNestedPath() {
         let value = JSONValue.object([
             "a.b": JSONValue.int(1),
@@ -57,8 +61,8 @@ struct JSONViewPropsTests {
         ])
         let nodes = JSONView.nodes(of: value, expanded: [[0]])
 
-        #expect(nodes.map(\.path) == ["a", "a.b", "a.b"])
-        #expect(Set(nodes.map(\.id)).count == 3)
+        #expect(nodes.map(\.path) == ["", "a", "a.b", "a", "a.b", ""])
+        #expect(Set(nodes.map(\.id)).count == 6)
     }
 
     /// Скалярный корень – один узел с пустым путём

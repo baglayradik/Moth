@@ -56,6 +56,12 @@ private extension JSONView {
             MaskedText(node.preview)
                 .lineLimit(Constants.lineLimit)
                 .foregroundColor(self.valueColor(for: node))
+
+            if node.hasComma {
+                Text(verbatim: Constants.comma)
+                    .foregroundColor(colors.secondaryText)
+                    .padding(.leading, -Constants.gap)
+            }
         }
         .font(self.theme.fonts.monospacedCaption)
         .padding(.leading, CGFloat(node.depth) * Constants.indent)
@@ -74,7 +80,7 @@ private extension JSONView {
         }
     }
 
-    /// Цвет значения: счётчик контейнера серым, значения основным цветом без раскраски темой
+    /// Цвет значения: скобки и счётчик контейнера серым, значения основным цветом без раскраски темой
     func valueColor(for node: Node) -> Color {
         let colors = self.theme.colors
 
@@ -87,14 +93,10 @@ private extension JSONView {
         }
     }
 
-    /// Подпись узла: ключ объекта или индекс элемента массива, у скалярного корня нет
+    /// Подпись строки: ключ объекта в кавычках, у элементов массива и скобок подписи нет
     func label(for node: Node) -> String? {
-        if let key = node.key {
-            return key + Constants.colon
-        }
-
-        return node.index.map { index in
-            return Constants.indexOpen + String(index) + Constants.indexClose + Constants.colon
+        return node.key.map { key in
+            return Constants.quote + key + Constants.quote + Constants.colon
         }
     }
 
@@ -139,11 +141,11 @@ private extension JSONView {
         /// Ключ пункта «Скопировать путь»
         static let copyPathKey = "json.copyPath"
 
-        /// Начало номера элемента массива
-        static let indexOpen = "["
+        /// Кавычка вокруг ключа
+        static let quote = "\""
 
-        /// Конец номера элемента массива
-        static let indexClose = "]"
+        /// Запятая после элемента контейнера
+        static let comma = ","
 
         /// Сколько строк занимает значение, полный текст доступен через копирование
         static let lineLimit = 3

@@ -140,30 +140,64 @@ final class SettingsModelTests {
     }
 
     /// Пояс из конфигурации первым, затем системный и UTC, повторы убираются
-    @Test("Москва в конфигурации, выбран UTC → Москва, системный, UTC без повтора")
+    @Test("Москва в конфигурации, системный Токио, выбран UTC → Москва, Токио, UTC без повтора")
     func timeZoneOptionsAreUnique() throws {
         let moscow = try #require(TimeZone(identifier: "Europe/Moscow"))
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
         let utc = try #require(TimeZone(secondsFromGMT: .zero))
-        let options = SettingsModel.timeZoneOptions(configured: moscow, selected: utc)
+        let options = SettingsModel.timeZoneOptions(
+            configured: moscow,
+            selected: utc,
+            system: tokyo
+        )
 
-        #expect(options == ["Europe/Moscow", TimeZone.current.identifier, utc.identifier])
+        #expect(options == ["Europe/Moscow", "Asia/Tokyo", utc.identifier])
         #expect(
-            SettingsModel.timeZoneOptions(configured: TimeZone.current, selected: utc)
-                == [TimeZone.current.identifier, utc.identifier]
+            SettingsModel.timeZoneOptions(configured: tokyo, selected: utc, system: tokyo)
+                == ["Asia/Tokyo", utc.identifier]
+        )
+    }
+
+    /// Системный пояс UTC не повторяется в меню отдельным пунктом
+    @Test("Системный пояс UTC → Москва и один пункт UTC")
+    func systemUTCIsListedOnce() throws {
+        let moscow = try #require(TimeZone(identifier: "Europe/Moscow"))
+        let utc = try #require(TimeZone(secondsFromGMT: .zero))
+
+        #expect(
+            SettingsModel.timeZoneOptions(configured: moscow, selected: utc, system: utc)
+                == ["Europe/Moscow", utc.identifier]
         )
     }
 
     /// Системный и UTC подписаны словами, остальные – идентификатором
-    @Test("Системный, GMT, Europe/Moscow → «Системный», «UTC», «Europe/Moscow»")
+    @Test("Системный Токио, GMT, Europe/Moscow → «Системный», «UTC», «Europe/Moscow»")
     func timeZoneTitlesAreReadable() throws {
+        let russian = Locale(identifier: "ru_RU")
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let utc = try #require(TimeZone(secondsFromGMT: .zero))
+
+        #expect(
+            SettingsModel.timeZoneTitle("Asia/Tokyo", locale: russian, system: tokyo) == "Системный"
+        )
+        #expect(
+            SettingsModel.timeZoneTitle(utc.identifier, locale: russian, system: tokyo) == "UTC"
+        )
+        #expect(
+            SettingsModel.timeZoneTitle("Europe/Moscow", locale: russian, system: tokyo)
+                == "Europe/Moscow"
+        )
+    }
+
+    /// Системный пояс UTC подписан как системный
+    @Test("Системный пояс UTC → пункт UTC подписан «Системный»")
+    func systemUTCIsTitledSystem() throws {
         let russian = Locale(identifier: "ru_RU")
         let utc = try #require(TimeZone(secondsFromGMT: .zero))
 
         #expect(
-            SettingsModel.timeZoneTitle(TimeZone.current.identifier, locale: russian) == "Системный"
+            SettingsModel.timeZoneTitle(utc.identifier, locale: russian, system: utc) == "Системный"
         )
-        #expect(SettingsModel.timeZoneTitle(utc.identifier, locale: russian) == "UTC")
-        #expect(SettingsModel.timeZoneTitle("Europe/Moscow", locale: russian) == "Europe/Moscow")
     }
 
     /// Новый лимит сразу сохраняется и попадает в модель

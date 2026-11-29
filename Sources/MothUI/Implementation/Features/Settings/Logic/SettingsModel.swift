@@ -163,8 +163,12 @@ extension SettingsModel {
     }
 
     /// Идентификаторы поясов меню без повторов, порядок – конфигурация, система, UTC, выбранный
-    nonisolated static func timeZoneOptions(configured: TimeZone, selected: TimeZone) -> [String] {
-        let identifiers = [configured, TimeZone.current, SettingsModel.utc, selected].map { zone in
+    nonisolated static func timeZoneOptions(
+        configured: TimeZone,
+        selected: TimeZone,
+        system: TimeZone = TimeZone.current
+    ) -> [String] {
+        let identifiers = [configured, system, SettingsModel.utc, selected].map { zone in
             return zone.identifier
         }
         var seen = Set<String>()
@@ -173,8 +177,12 @@ extension SettingsModel {
     }
 
     /// Название пояса в меню: «Системный», «UTC» или идентификатор, `Europe/Moscow`
-    nonisolated static func timeZoneTitle(_ identifier: String, locale: Locale? = nil) -> String {
-        if identifier == TimeZone.current.identifier {
+    nonisolated static func timeZoneTitle(
+        _ identifier: String,
+        locale: Locale? = nil,
+        system: TimeZone = TimeZone.current
+    ) -> String {
+        if identifier == system.identifier {
             return Strings.text(Constants.deviceTimeZoneKey, locale: locale)
         }
 

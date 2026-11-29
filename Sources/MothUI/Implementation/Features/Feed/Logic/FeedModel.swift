@@ -534,13 +534,17 @@ private extension FeedModel {
         return nil
     }
 
-    /// Копит новые записи над прежними отложенными до нажатия на плашку
+    /// Копит новые записи над прежними отложенными до нажатия на плашку, уже известные пропускает
     func addPending(_ fresh: [LogEntry]) {
-        guard fresh.isEmpty == false else {
+        // Обновление после stop() и новое после start() могут прочитать одни и те же записи
+        let known = Set((self.pending + self.items).map { entry in return entry.id })
+        let unknown = fresh.filter { entry in return known.contains(entry.id) == false }
+
+        guard unknown.isEmpty == false else {
             return
         }
 
-        self.pending = fresh + self.pending
+        self.pending = unknown + self.pending
     }
 
     /// Перечитывает ленту после задержки поиска, новая правка отменяет прошлую

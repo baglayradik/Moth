@@ -1,11 +1,23 @@
 # Moth
 
+[![CI](https://github.com/baglayradik/Moth/actions/workflows/ci.yml/badge.svg)](https://github.com/baglayradik/Moth/actions/workflows/ci.yml)
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fbaglayradik%2FMoth%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/baglayradik/Moth)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fbaglayradik%2FMoth%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/baglayradik/Moth)
+[![License](https://img.shields.io/github/license/baglayradik/Moth)](LICENSE)
+
 Moth is a logging library for Swift apps. It stores a structured journal on the device (SQLite or
 memory), masks sensitive data, forwards entries to your own sinks, exports to HTML and JSONL, and
 ships a SwiftUI viewer so testers can read and share the log inside the app.
 
 - iOS 15+ and macOS 12+ (`MothUI` is iOS only), Swift 6 tools.
 - Two products: `MothCore` (logging) and `MothUI` (ready-made viewer screens).
+
+<p align="center">
+  <img src=".github/images/feed.png" width="200" alt="Log feed with a problems banner and level badges">
+  <img src=".github/images/detail.png" width="200" alt="Network request with masked values">
+  <img src=".github/images/filters.png" width="200" alt="Category filter with entry counts">
+  <img src=".github/images/settings.png" width="200" alt="Viewer settings">
+</p>
 
 ## Installation
 

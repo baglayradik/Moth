@@ -134,7 +134,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Новые записи вдали от начала копятся и встают сверху по showPending, хвост сохраняется
+    /// Новые записи копятся и встают сверху по showPending, загруженный хвост сохраняется
     @Test("Три страницы, пять новых записей и показ новых → новые сверху, 300 прежних на месте")
     func newEntriesWhileScrolledKeepLoadedTail() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -142,7 +142,6 @@ final class FeedModelTests {
         Fixtures.log(1_000, into: moth)
         await model.start()
         try await self.loadPages(2, into: model)
-        model.setAtTop(false)
 
         let loaded = model.items
         #expect(loaded.count == 300)
@@ -163,14 +162,13 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Вдали от начала новые записи только считаются, лента не меняется
-    @Test("Не у начала и пять новых записей → пять отложенных, лента прежняя")
-    func newEntriesWhileAwayFromTopArePendingNotInserted() async throws {
+    /// Новые записи только считаются, лента не меняется до нажатия на плашку
+    @Test("Пять новых записей → пять отложенных, лента прежняя")
+    func newEntriesArePendingNotInserted() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
         Fixtures.log(10, into: moth)
         await model.start()
-        model.setAtTop(false)
         let loaded = model.items
 
         Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
@@ -184,94 +182,37 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// У начала ленты новые записи встают сверху сразу
-    @Test("У начала и пять новых записей → новые сверху сразу, отложенных нет")
-    func newEntriesAtTopAreInsertedImmediately() async throws {
+    /// Отложенные записи не встают в ленту сами, даже после следующих обновлений
+    @Test("Пять отложенных и ещё одно обновление → лента прежняя, отложенных шесть")
+    func pendingEntriesStayUntilPillIsTapped() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
         Fixtures.log(10, into: moth)
         await model.start()
-        model.setAtTop(true)
-
-        Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
-
-        let isInserted = try await Fixtures.waitUntil {
-            return model.items.count == 16
-        }
-        let messages = model.items.prefix(5).map { entry in return entry.message }
-
-        #expect(isInserted)
-        #expect(messages == self.newMessages(5))
-        #expect(model.pendingCount == .zero)
-        model.stop()
-    }
-
-    /// Пока палец на ленте у начала, новые записи копятся и после паузы, лента не сдвигается
-    @Test("У начала, палец на ленте и пять новых записей → пять отложенных и после паузы")
-    func entriesAtTopWhileTouchingArePending() async throws {
-        let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = self.makeModel(moth: moth, interactionGrace: Constants.grace)
-        Fixtures.log(10, into: moth)
-        await model.start()
-        model.setAtTop(true)
-        model.setTouching(true)
         let loaded = model.items
 
         Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
-
-        let isCounted = try await Fixtures.waitUntil {
-            return model.pendingCount == 5 && model.isRefreshing == false
-        }
-        let graceEnd = Date().addingTimeInterval(Constants.grace * 2)
-        let isGraceOver = try await Fixtures.waitUntil {
-            return Date() > graceEnd
-        }
-
-        #expect(isCounted)
-        #expect(isGraceOver)
-        #expect(model.items == loaded)
-        #expect(model.pendingCount == 5)
-        model.stop()
-    }
-
-    /// После отпускания пальца и паузы отложенные записи у начала встают сверху сами
-    @Test("У начала, палец отпущен и пять отложенных → сразу отложены, после паузы сверху")
-    func entriesAtTopAfterGraceMergeAutomatically() async throws {
-        let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = self.makeModel(moth: moth, interactionGrace: Constants.grace)
-        Fixtures.log(10, into: moth)
-        await model.start()
-        model.setAtTop(true)
-        model.setTouching(true)
-        Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
-        let isCounted = try await Fixtures.waitUntil {
+        let isFirstCounted = try await Fixtures.waitUntil {
             return model.pendingCount == 5
         }
-
-        model.setTouching(false)
-        #expect(model.pendingCount == 5)
-
-        let isMerged = try await Fixtures.waitUntil {
-            return model.items.count == 16 && model.pendingCount == .zero
+        Fixtures.log(1, into: moth, prefix: Constants.otherText)
+        let isSecondCounted = try await Fixtures.waitUntil {
+            return model.pendingCount == 6 && model.isRefreshing == false
         }
-        let messages = model.items.prefix(5).map { entry in return entry.message }
 
-        #expect(isCounted)
-        #expect(isMerged)
-        #expect(messages == self.newMessages(5))
+        #expect(isFirstCounted)
+        #expect(isSecondCounted)
+        #expect(model.items == loaded)
         model.stop()
     }
 
-    /// Нажатие на плашку показывает отложенные записи сразу, не дожидаясь конца паузы
-    @Test("У начала, касание и пять отложенных, нажатие на плашку → новые сверху сразу")
-    func pillShowsPendingImmediatelyDespiteGrace() async throws {
+    /// Нажатие на плашку ставит отложенные записи сверху
+    @Test("Пять отложенных и нажатие на плашку → новые сверху, отложенных нет")
+    func pillShowsPendingOnTop() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = self.makeModel(moth: moth, interactionGrace: Constants.longGrace)
+        let model = self.makeModel(moth: moth)
         Fixtures.log(10, into: moth)
         await model.start()
-        model.setAtTop(true)
-        model.setTouching(true)
-        model.setTouching(false)
         Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
         let isCounted = try await Fixtures.waitUntil {
             return model.pendingCount == 5 && model.isRefreshing == false
@@ -288,37 +229,13 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Возврат к началу ленты сразу показывает отложенные записи
-    @Test("Пять отложенных и возврат к началу → новые сверху, отложенных нет")
-    func returningToTopShowsPending() async throws {
+    /// Возврат к ленте после карточки записи не показывает отложенные сам
+    @Test("Лента скрыта и пять новых записей, возврат → отложены до нажатия на плашку")
+    func returningToFeedKeepsEntriesPending() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
         Fixtures.log(10, into: moth)
         await model.start()
-        model.setAtTop(false)
-        Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
-        let isCounted = try await Fixtures.waitUntil {
-            return model.pendingCount == 5
-        }
-
-        model.setAtTop(true)
-        let messages = model.items.prefix(5).map { entry in return entry.message }
-
-        #expect(isCounted)
-        #expect(messages == self.newMessages(5))
-        #expect(model.items.count == 16)
-        #expect(model.pendingCount == .zero)
-        model.stop()
-    }
-
-    /// Скрытая лента у начала копит новые записи и показывает их только при возврате
-    @Test("Лента скрыта у начала и пять новых записей → отложены, после возврата сверху")
-    func hiddenFeedAtTopKeepsEntriesPendingUntilShown() async throws {
-        let moth = Fixtures.makeMoth(suite: self.suite)
-        let model = self.makeModel(moth: moth)
-        Fixtures.log(10, into: moth)
-        await model.start()
-        model.setAtTop(true)
         model.setVisible(false)
         let loaded = model.items
 
@@ -327,15 +244,11 @@ final class FeedModelTests {
         let isCounted = try await Fixtures.waitUntil {
             return model.pendingCount == 5 && model.totalCount == 16
         }
+        model.setVisible(true)
+
         #expect(isCounted)
         #expect(model.items == loaded)
-
-        model.setVisible(true)
-        let messages = model.items.prefix(5).map { entry in return entry.message }
-
-        #expect(messages == self.newMessages(5))
-        #expect(model.items.count == 16)
-        #expect(model.pendingCount == .zero)
+        #expect(model.pendingCount == 5)
         model.stop()
     }
 
@@ -346,7 +259,6 @@ final class FeedModelTests {
         let model = self.makeModel(moth: moth)
         Fixtures.log(10, into: moth)
         await model.start()
-        model.setAtTop(false)
 
         Fixtures.log(5, into: moth, prefix: Constants.newPrefix)
         let isFirstCounted = try await Fixtures.waitUntil {
@@ -385,9 +297,11 @@ final class FeedModelTests {
 
         await model.start()
 
-        let isFilled = try await Fixtures.waitUntil {
-            return model.items.count == 450 && model.totalCount == 1_151
+        let isCounted = try await Fixtures.waitUntil {
+            return model.pendingCount == 150 && model.totalCount == 1_151
         }
+        model.showPending()
+        let isFilled = isCounted && model.items.count == 450
         let expected = try await moth.entries().prefix(450).map { entry in return entry.id }
         let ids = model.items.map { entry in return entry.id }
 
@@ -707,16 +621,12 @@ final class FeedModelTests {
 // MARK: - Вспомогательные методы
 
 private extension FeedModelTests {
-    /// Создаёт модель с короткими задержками поиска и обновления и заданной паузой после касания
-    func makeModel(
-        moth: Moth,
-        interactionGrace: TimeInterval = Constants.grace
-    ) -> FeedModel {
+    /// Создаёт модель с короткими задержками поиска и обновления
+    func makeModel(moth: Moth) -> FeedModel {
         return FeedModel(
             store: moth,
             searchDelay: Fixtures.Constants.delay,
-            refreshDelay: Fixtures.Constants.delay,
-            interactionGrace: interactionGrace
+            refreshDelay: Fixtures.Constants.delay
         )
     }
 
@@ -778,12 +688,6 @@ private extension FeedModelTests {
 
         /// Успешный код ответа
         static let okStatus = 200
-
-        /// Короткая пауза после касания ленты в секундах
-        static let grace: TimeInterval = 0.05
-
-        /// Пауза после касания, которая не кончится за время теста
-        static let longGrace: TimeInterval = 60
     }
 }
 #endif

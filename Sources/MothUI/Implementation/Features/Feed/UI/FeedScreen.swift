@@ -35,9 +35,6 @@ struct FeedScreen: View {
     /// Текст алерта выгрузки, nil – только заголовок
     @State var shareAlertMessage: String?
 
-    /// Последнее сообщённое модели положение «у начала», шлётся только при смене
-    @State var isAtTopReported = true
-
     /// Идёт ли прокрутка ленты, включая доводку после отпускания пальца
     @State var isScrolling = false
 
@@ -189,7 +186,6 @@ private extension FeedScreen {
                         }
                         .padding(.bottom, Constants.listBottomPadding)
                     }
-                    .background(self.touchObserver)
                 }
                 .mothDismissesKeyboardOnScroll(),
                 proxy: proxy

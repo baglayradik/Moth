@@ -19,19 +19,11 @@ extension FeedScreen {
             .id(Constants.topID)
     }
 
-    /// Следит за пальцем на ленте, пока он на ней, новые записи у начала копятся в плашке
-    var touchObserver: some View {
-        return TouchObserver { isTouching in
-            self.model.setTouching(isTouching)
-        }
-    }
-
-    /// Прокрутка, которая следит за меткой начала и показывает плашку новых записей
+    /// Прокрутка, которая по сдвигу метки начала замечает движение и показывает плашку новых
     func trackingTop(_ scroll: some View, proxy: ScrollViewProxy) -> some View {
         return scroll
             .coordinateSpace(name: Constants.scrollSpace)
-            .onPreferenceChange(TopOffsetKey.self) { offset in
-                self.reportAtTop(offset)
+            .onPreferenceChange(TopOffsetKey.self) { _ in
                 self.markScrolling()
             }
             .overlay(
@@ -48,18 +40,6 @@ extension FeedScreen {
 // MARK: - Помощники
 
 private extension FeedScreen {
-    /// Сообщает модели, у начала ли лента, только при смене, частично видимая строка – не начало
-    func reportAtTop(_ offset: CGFloat) {
-        let isAtTop = offset >= -Constants.topTolerance
-
-        guard isAtTop != self.isAtTopReported else {
-            return
-        }
-
-        self.isAtTopReported = isAtTop
-        self.model.setAtTop(isAtTop)
-    }
-
     /// Отмечает прокрутку и сбрасывает отметку, когда лента простояла без сдвига
     func markScrolling() {
         if self.isScrolling == false {
@@ -133,9 +113,6 @@ private extension FeedScreen {
 
         /// Имя пространства координат прокрутки
         static let scrollSpace = "moth.feed.scroll"
-
-        /// На сколько пунктов метка может уйти под край и лента ещё у начала
-        static let topTolerance: CGFloat = 2
 
         /// Горизонтальный отступ плашки новых записей
         static let pillHorizontalPadding: CGFloat = 14

@@ -80,9 +80,6 @@ final class FeedModel: ObservableObject {
     /// Задержка обновления после изменения журнала в секундах
     private let refreshDelay: TimeInterval
 
-    /// Пауза после касания, пока новые записи у начала копятся, в секундах
-    private let interactionGrace: TimeInterval
-
     /// Запрос, которым загружены записи и курсоры
     private var loadedQuery = LogQuery()
 
@@ -107,25 +104,13 @@ final class FeedModel: ObservableObject {
     /// Подписка на изменения журнала
     private var changesTask: Task<Void, Never>?
 
-    /// Ожидание конца паузы после касания, затем отложенные записи встают у начала
-    private var holdTask: Task<Void, Never>?
-
-    /// Время последнего касания ленты
-    private var lastInteraction = Date.distantPast
-
-    /// Лежит ли палец на ленте
-    private var isTouching = false
-
     /// Пришли ли изменения журнала, пока обновление уже читало данные
     private var isRefreshPending = false
 
-    /// Новые записи над лентой в её порядке, ждут показа, пока лента не у начала
+    /// Новые записи над лентой в её порядке, ждут нажатия на плашку
     private var pending: [LogEntry] = [] {
         didSet { self.pendingCount = self.pending.count }
     }
-
-    /// У начала ли лента, там новые записи встают сразу
-    private(set) var isAtTop = true
 
     /// Видна ли лента, а не карточка записи или настройки поверх неё
     private var isVisible = true
@@ -133,18 +118,16 @@ final class FeedModel: ObservableObject {
     /// Очищен ли журнал, пока лента была скрыта, при возврате она перечитывается
     private(set) var isClearedWhileHidden = false
 
-    /// Создаёт модель ленты с задержками поиска и обновления и паузой после касания
+    /// Создаёт модель ленты с задержками поиска и обновления
     init(
         store: any LogStore,
         searchDelay: TimeInterval = 0.25,
-        refreshDelay: TimeInterval = 0.3,
-        interactionGrace: TimeInterval = Constants.interactionGrace
+        refreshDelay: TimeInterval = 0.3
     ) {
         self.store = store
         self.timeZone = store.timeZone
         self.searchDelay = searchDelay
         self.refreshDelay = refreshDelay
-        self.interactionGrace = interactionGrace
     }
 
     /// Сохраняет часовой пояс в логгере и показывает в нём время всех экранов
@@ -172,7 +155,6 @@ final class FeedModel: ObservableObject {
         self.refreshTask?.cancel()
         self.refreshTask = nil
         self.isRefreshPending = false
-        self.cancelHold()
     }
 
     /// Идёт ли обновление по изменениям журнала, вместе с задержкой перед ним
@@ -207,19 +189,6 @@ final class FeedModel: ObservableObject {
         await self.loadTask?.value
     }
 
-    /// Запоминает, у начала ли лента, у начала показывает отложенные записи, если ленту не трогают
-    func setAtTop(_ isAtTop: Bool) {
-        self.isAtTop = isAtTop
-        self.showPendingIfIdle()
-    }
-
-    /// Запоминает, лежит ли палец на ленте, отпускание тоже касание и запускает паузу
-    func setTouching(_ isTouching: Bool) {
-        self.isTouching = isTouching
-        self.lastInteraction = Date()
-        self.showPendingIfIdle()
-    }
-
     /// Вставляет отложенные новые записи сверху ленты без повторов
     func showPending() {
         let known = Set(self.items.map { item in return item.id })
@@ -230,20 +199,15 @@ final class FeedModel: ObservableObject {
         self.pending = []
     }
 
-    /// Запоминает, видна ли лента, при возврате перечитывает её после очистки или показывает новые
+    /// Запоминает, видна ли лента, при возврате перечитывает её, если журнал очистили
     func setVisible(_ visible: Bool) {
         self.isVisible = visible
 
-        guard visible else {
+        guard visible, self.isClearedWhileHidden else {
             return
         }
 
-        guard self.isClearedWhileHidden == false else {
-            self.restart()
-            return
-        }
-
-        self.showPendingIfIdle()
+        self.restart()
     }
 }
 
@@ -260,7 +224,6 @@ private extension FeedModel {
         self.isRefreshPending = false
         self.isClearedWhileHidden = false
         self.pending = []
-        self.cancelHold()
         self.isLoading = true
 
         let generation = self.generation
@@ -571,14 +534,13 @@ private extension FeedModel {
         return nil
     }
 
-    /// Копит новые записи над прежними отложенными, у начала видимой ленты показывает их
+    /// Копит новые записи над прежними отложенными до нажатия на плашку
     func addPending(_ fresh: [LogEntry]) {
         guard fresh.isEmpty == false else {
             return
         }
 
         self.pending = fresh + self.pending
-        self.showPendingIfIdle()
     }
 
     /// Перечитывает ленту после задержки поиска, новая правка отменяет прошлую
@@ -596,60 +558,6 @@ private extension FeedModel {
 
             self?.restart()
         }
-    }
-}
-
-// MARK: - Пауза после касания
-
-private extension FeedModel {
-    /// Сколько секунд ещё длится пауза после последнего касания
-    var graceRemaining: TimeInterval {
-        return self.interactionGrace - Date().timeIntervalSince(self.lastInteraction)
-    }
-
-    /// Показывает отложенные у начала видимой ленты, пока её трогают – ждёт конца паузы
-    func showPendingIfIdle() {
-        guard self.isAtTop, self.isVisible, self.pending.isEmpty == false else {
-            return
-        }
-
-        guard self.isTouching == false, self.graceRemaining <= .zero else {
-            self.scheduleHoldEnd()
-            return
-        }
-
-        self.showPending()
-    }
-
-    /// Ждёт конца паузы одной задачей, пока палец на ленте – ждёт отпускания
-    func scheduleHoldEnd() {
-        guard self.holdTask == nil, self.isTouching == false else {
-            return
-        }
-
-        self.holdTask = Task { [weak self] in
-            // Новые касания во время ожидания продлевают паузу
-            while let remaining = self?.graceRemaining, remaining > .zero {
-                do {
-                    try await Task.sleep(nanoseconds: FeedModel.nanoseconds(remaining))
-                } catch {
-                    return
-                }
-            }
-
-            guard Task.isCancelled == false, let self = self else {
-                return
-            }
-
-            self.holdTask = nil
-            self.showPendingIfIdle()
-        }
-    }
-
-    /// Отменяет ожидание конца паузы
-    func cancelHold() {
-        self.holdTask?.cancel()
-        self.holdTask = nil
     }
 }
 
@@ -725,9 +633,6 @@ private extension FeedModel {
 
         /// За сколько последних строк начинается подгрузка
         static let prefetchDistance = 5
-
-        /// Пауза после касания по умолчанию, пока новые записи у начала копятся
-        static let interactionGrace: TimeInterval = 5
 
         /// Наносекунд в секунде
         static let nanosecondsInSecond: TimeInterval = 1_000_000_000

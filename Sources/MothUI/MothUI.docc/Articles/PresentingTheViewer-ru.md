@@ -29,6 +29,13 @@ present(MothViewController(moth: moth), animated: true)
 MothViewController(moth: moth, onDismiss: { coordinator.finish() })
 ```
 
+Модуль на Swift 5, который создаёт контроллер вне `@MainActor`, импортирует MothUI с
+`@preconcurrency`:
+
+```swift
+@preconcurrency import MothUI
+```
+
 ## Где открывать
 
 Спрячьте просмотрщик в отладочное меню, скрытый жест или встряхивание и уберите его из релизной

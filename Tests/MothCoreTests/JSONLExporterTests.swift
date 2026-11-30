@@ -113,7 +113,7 @@ extension JSONLExporterTests {
     @Test("Filtered HTML export still shows app version")
     func filteredExportStillShowsAppVersion() async throws {
         let moth = self.makeMoth(launchMetadata: [LaunchInfo.appVersionKey: Constants.version])
-        moth.log(.info, "Request", category: .network)
+        moth.log(level: .info, message: "Request", category: .network)
 
         let data = try await moth.export(.html, matching: LogQuery(categories: [.network]))
         let page = try HTMLExporterTests.embeddedPage(in: String(decoding: data, as: UTF8.self))

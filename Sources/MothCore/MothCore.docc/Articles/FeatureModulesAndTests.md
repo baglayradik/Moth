@@ -47,8 +47,8 @@ final class FakeLogWriter: LogWriter, @unchecked Sendable {
     var messages: [String] = []
 
     func log(
-        _ level: LogLevel,
-        _ message: String,
+        level: LogLevel,
+        message: String,
         category: LogCategory,
         metadata: [String: String],
         payload: (any LogPayload)?,

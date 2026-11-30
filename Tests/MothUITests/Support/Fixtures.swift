@@ -28,7 +28,7 @@ enum Fixtures {
         prefix: String = Constants.messagePrefix
     ) {
         for index in 0..<count {
-            moth.log(level, "\(prefix) \(index)")
+            moth.log(level: level, message: "\(prefix) \(index)")
         }
     }
 

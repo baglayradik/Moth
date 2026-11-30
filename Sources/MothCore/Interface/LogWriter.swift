@@ -4,8 +4,8 @@ import Foundation
 public protocol LogWriter: Sendable {
     /// Writes an entry if its level and category settings let it through
     func log(
-        _ level: LogLevel,
-        _ message: String,
+        level: LogLevel,
+        message: String,
         category: LogCategory,
         metadata: [String: String],
         payload: (any LogPayload)?,
@@ -39,8 +39,8 @@ public protocol LogWriter: Sendable {
 extension LogWriter {
     /// Writes an entry from the call site if its level and category settings let it through
     public func log(
-        _ level: LogLevel,
-        _ message: String,
+        level: LogLevel,
+        message: String,
         category: LogCategory = .general,
         metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
@@ -49,8 +49,8 @@ extension LogWriter {
         line: Int = #line
     ) {
         self.log(
-            level,
-            message,
+            level: level,
+            message: message,
             category: category,
             metadata: metadata,
             payload: payload,
@@ -69,8 +69,8 @@ extension LogWriter {
         line: Int = #line
     ) {
         self.log(
-            .debug,
-            message,
+            level: .debug,
+            message: message,
             category: category,
             metadata: metadata,
             payload: payload,
@@ -89,8 +89,8 @@ extension LogWriter {
         line: Int = #line
     ) {
         self.log(
-            .info,
-            message,
+            level: .info,
+            message: message,
             category: category,
             metadata: metadata,
             payload: payload,
@@ -109,8 +109,8 @@ extension LogWriter {
         line: Int = #line
     ) {
         self.log(
-            .warning,
-            message,
+            level: .warning,
+            message: message,
             category: category,
             metadata: metadata,
             payload: payload,
@@ -129,8 +129,8 @@ extension LogWriter {
         line: Int = #line
     ) {
         self.log(
-            .error,
-            message,
+            level: .error,
+            message: message,
             category: category,
             metadata: metadata,
             payload: payload,

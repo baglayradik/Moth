@@ -2,23 +2,23 @@
 import Foundation
 import MothCore
 
-/// Тексты ленты с числами
+/// Feed texts with numbers
 enum FeedText {
-    /// Ссылка-кнопка в тексте баннера
+    /// Link button in the banner text
     enum Link: String {
-        /// Ошибки текущего запуска
+        /// Current launch errors
         case errors = "moth-banner:errors"
 
-        /// Медленные запросы текущего запуска
+        /// Current launch slow requests
         case slow = "moth-banner:slow"
 
-        /// Ссылка по адресу из текста, nil – адрес не из баннера
+        /// Link from a URL in the text, nil if the URL isn't from the banner
         init?(url: URL) {
             self.init(rawValue: url.absoluteString)
         }
     }
 
-    /// Текст баннера с числами-ссылками, часть с нулевым счётчиком опущена, nil-локаль – системная
+    /// Banner text with number links, zero-count parts omitted, nil locale means the system one
     nonisolated static func banner(
         errors: Int,
         slow: Int,
@@ -57,21 +57,21 @@ enum FeedText {
         return text
     }
 
-    /// Текст плашки новых записей со стрелкой и склонённым числом
+    /// New entries pill text with an arrow and an inflected number
     nonisolated static func pending(_ count: Int, locale: Locale? = nil) -> String {
         return FeedText.format(Constants.pendingKey, count, locale: locale)
     }
 
-    /// Подпись над списком шторки фильтра: склонённое число записей в выборке
+    /// Filter sheet list caption: inflected number of entries in the selection
     nonisolated static func filterTotal(_ count: Int, locale: Locale? = nil) -> String {
         return FeedText.format(Constants.filterTotalKey, count, locale: locale)
     }
 }
 
-// MARK: - Капсулы фильтров
+// MARK: - Filter chips
 
 extension FeedText {
-    /// Капсула уровня: «Уровень: все» или выбранные уровни от серьёзных к простым
+    /// Level chip: "Level: all" or the selected levels from most to least severe
     nonisolated static func levelChip(_ levels: Set<LogLevel>, locale: Locale? = nil) -> String {
         let selected = LogLevel.allCases.reversed().filter { level in
             return levels.contains(level)
@@ -84,7 +84,7 @@ extension FeedText {
         return String(format: FeedText.text(Constants.levelKey, locale: locale), value)
     }
 
-    /// Капсула категории: «Категория» или «Категория: выбранные» в порядке списка шторки
+    /// Category chip: "Category" or "Category: selected" in the sheet list order
     nonisolated static func categoryChip(
         _ categories: Set<LogCategory>,
         choices: [LogCategory],
@@ -103,10 +103,10 @@ extension FeedText {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension FeedText {
-    /// Часть текста со ссылкой-кнопкой
+    /// Text part with a link button
     nonisolated static func link(_ text: String, to link: Link) -> AttributedString {
         var part = AttributedString(text)
         part.link = URL(string: link.rawValue)
@@ -114,7 +114,7 @@ private extension FeedText {
         return part
     }
 
-    /// Строка с числом по правилам множественного числа языка локали
+    /// String with a number following the plural rules of the locale's language
     nonisolated static func format(_ key: String, _ count: Int, locale: Locale?) -> String {
         return String(
             format: FeedText.text(key, locale: locale),
@@ -123,7 +123,7 @@ private extension FeedText {
         )
     }
 
-    /// Строка на языке локали, nil – язык системы
+    /// String in the locale's language, nil means the system language
     nonisolated static func text(_ key: String, locale: Locale?) -> String {
         return locale.map { locale in
             return Strings.text(key, locale: locale)
@@ -131,44 +131,44 @@ private extension FeedText {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedText {
     enum Constants {
-        /// Ключ начала баннера
+        /// Banner opening key
         static let prefixKey = "feed.banner.prefix"
 
-        /// Ключ союза между частями баннера
+        /// Conjunction key between banner parts
         static let andKey = "feed.banner.and"
 
-        /// Ключ числа ошибок, склоняется
+        /// Error count key, inflected
         static let errorsKey = "feed.banner.errors"
 
-        /// Ключ числа медленных запросов, склоняется
+        /// Slow request count key, inflected
         static let slowKey = "feed.banner.slow"
 
-        /// Ключ плашки новых записей, склоняется
+        /// New entries pill key, inflected
         static let pendingKey = "feed.pending"
 
-        /// Ключ подписи шторки фильтра, склоняется
+        /// Filter sheet caption key, inflected
         static let filterTotalKey = "feed.filter.total"
 
-        /// Ключ капсулы уровня с выбранным значением
+        /// Level chip key with a selected value
         static let levelKey = "feed.level"
 
-        /// Ключ значения «все» в капсуле уровня
+        /// "All" value key in the level chip
         static let anyLevelKey = "feed.level.any"
 
-        /// Ключ капсулы категории без выбора
+        /// Category chip key without a selection
         static let categoryKey = "feed.category"
 
-        /// Ключ капсулы категории с выбранными
+        /// Category chip key with selections
         static let categoryValueKey = "feed.category.value"
 
-        /// Разделитель выбранных значений в капсуле
+        /// Separator between selected values in a chip
         static let listSeparator = ", "
 
-        /// Пробел между словами
+        /// Space between words
         static let space = " "
     }
 }

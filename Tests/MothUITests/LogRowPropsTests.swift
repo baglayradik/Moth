@@ -4,9 +4,9 @@ import MothCore
 import Testing
 @testable import MothUI
 
-/// Тесты содержимого строки ленты
+/// Feed row content tests
 struct LogRowPropsTests {
-    /// Успешный запрос показывает код, метод и длительность, подзаголовок – хост
+    /// Successful request shows code, method and duration, subtitle is the host
     @Test("Успешный запрос → код success, метод, длительность, хост в подзаголовке")
     func networkSuccessHasStatusMethodDuration() {
         let entry = LogRowPropsTests.entry(
@@ -36,7 +36,7 @@ struct LogRowPropsTests {
         ])
     }
 
-    /// Запрос без ответа показывает бейдж «Нет ответа» цвета ошибки
+    /// Request without a response shows a "No response" badge in the error color
     @Test("Запрос без ответа → бейдж «Нет ответа» с тоном error")
     func noResponseIsErrorBadge() {
         let entry = LogRowPropsTests.entry(
@@ -50,7 +50,7 @@ struct LogRowPropsTests {
         #expect(content.badges.count == 2)
     }
 
-    /// Тон итога следует уровню статуса: 3xx предупреждение, 5xx ошибка
+    /// Result tone follows the status level: 3xx warning, 5xx error
     @Test("Ответ 301 → warning, 503 → error")
     func outcomeToneFollowsStatusLevel() {
         func badge(_ code: Int) -> LogRow.Badges.Item? {
@@ -73,7 +73,7 @@ struct LogRowPropsTests {
         ))
     }
 
-    /// Ошибка разбора показывает название статуса, а не код ответа
+    /// Parsing error shows the status name, not the response code
     @Test("Ошибка разбора → бейдж «Ошибка разбора» с тоном error")
     func decodingFailureShowsReasonInErrorTone() {
         let entry = LogRowPropsTests.entry(
@@ -86,7 +86,7 @@ struct LogRowPropsTests {
         #expect(badge?.tone == LogRow.Badges.Tone.error)
     }
 
-    /// Длительность от порога – предупреждение, от трёх порогов – ошибка
+    /// Duration from the threshold is a warning, from three thresholds an error
     @Test("Длительность >= порога → warning, >= 3 порогов → error, меньше → neutral")
     func slowDurationTones() {
         func tone(_ duration: TimeInterval) -> LogRow.Badges.Tone? {
@@ -103,7 +103,7 @@ struct LogRowPropsTests {
         #expect(tone(3) == LogRow.Badges.Tone.error)
     }
 
-    /// Обычная запись показывает сообщение, категорию и бейдж уровня под временем
+    /// Regular entry shows message, category and level badge under the time
     @Test("Ошибка → сообщение в заголовке, только категория, бейдж уровня, ряд бейджей пуст")
     func logEntryHasLevelBadgeAndCategorySubtitle() {
         let entry = LogRowPropsTests.entry(network: nil)
@@ -123,7 +123,7 @@ struct LogRowPropsTests {
         )
     }
 
-    /// Бейдж уровня только у предупреждений и ошибок, у запроса тоже
+    /// Level badge only on warnings and errors, requests included
     @Test("Отладка и инфо → без бейджа, предупреждение → бейдж, запрос с ошибкой → бейдж")
     func levelBadgeOnlyForWarningsAndErrors() {
         func level(_ level: LogLevel) -> LogRow.Badges.Item? {
@@ -147,7 +147,7 @@ struct LogRowPropsTests {
         #expect(LogRowPropsTests.make(succeeded).level == nil)
     }
 
-    /// Адрес без пути даёт заголовок «/», а с query – «/?q=1»
+    /// Address without a path gives the title "/", with query "/?q=1"
     @Test("URL без пути → заголовок «/», с query → «/?q=1»")
     func urlWithoutPathTitleIsSlash() {
         func title(_ url: String) -> String {
@@ -162,7 +162,7 @@ struct LogRowPropsTests {
         #expect(title("https://api.example.com?q=1") == "/?q=1")
     }
 
-    /// Адрес без схемы и хоста показывается целиком и в заголовке, и в подзаголовке
+    /// Address without scheme and host is shown in full in both title and subtitle
     @Test("Адрес без хоста → подзаголовок и заголовок – весь адрес")
     func urlWithoutHostShowsWholeAddress() {
         let entry = LogRowPropsTests.entry(
@@ -175,7 +175,7 @@ struct LogRowPropsTests {
         #expect(content.title == "not a url")
     }
 
-    /// Пустой метод не даёт бейджа метода
+    /// Empty method gives no method badge
     @Test("Пустой метод → бейджа метода нет")
     func emptyMethodHasNoMethodBadge() {
         let entry = LogRowPropsTests.entry(
@@ -187,7 +187,7 @@ struct LogRowPropsTests {
         #expect(content.badges.map { badge in return badge.text } == ["200", "80 мс"])
     }
 
-    /// Длительность округляется до выбора единицы и форматируется по локали
+    /// Duration is rounded before the unit is chosen and formatted per locale
     @Test("Длительность → «80 мс», «0 мс», «1,50 с», «1,00 с» для 0,9996 с, en – «1.00 s»")
     func durationFormatsAndRoundsBeforeChoosingUnit() {
         let russian = Locale(identifier: "ru_RU")
@@ -202,10 +202,10 @@ struct LogRowPropsTests {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension LogRowPropsTests {
-    /// Содержимое строки с русской локалью и порогом одна секунда
+    /// Row content with Russian locale and a one-second threshold
     static func make(_ entry: LogEntry) -> LogRow.Props {
         return LogRow.Props.make(
             entry: entry,
@@ -214,7 +214,7 @@ private extension LogRowPropsTests {
         )
     }
 
-    /// Сетевая запись POST, код nil означает отсутствие ответа
+    /// POST network entry, nil code means no response
     static func record(
         url: String = "https://api.example.com/v1/items?page=2",
         code: Int?,
@@ -238,7 +238,7 @@ private extension LogRowPropsTests {
         )
     }
 
-    /// Запись лога с категорией payments и уровнем, с сетевой нагрузкой или без неё
+    /// Log entry with category payments and a level, with or without network payload
     static func entry(network: NetworkRecord?, level: LogLevel = LogLevel.error) -> LogEntry {
         return LogEntry(
             launchID: UUID(),

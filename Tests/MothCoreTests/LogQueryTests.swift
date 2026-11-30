@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 @Suite struct LogQueryTests {
-    // MARK: - Текст запроса
+    // MARK: - Query text
 
     @Test("Blank text normalizes to nil")
     func blankTextNormalizesToNil() {
@@ -28,7 +28,7 @@ import Testing
         }
     }
 
-    // MARK: - Порядок
+    // MARK: - Order
 
     @Test("Applying a query with equal dates is stable")
     func applyingIsStableForEqualDates() {
@@ -42,11 +42,11 @@ import Testing
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogQueryTests {
     enum Constants {
-        /// Сколько записей с одинаковой датой проверяется на устойчивость порядка
+        /// Number of entries with the same date checked for stable order
         static let entryCount = 20
     }
 }

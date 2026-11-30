@@ -2,18 +2,18 @@
 import SwiftUI
 import UIKit
 
-/// Строка «ключ – значение»: ключ мелко сверху, значение моноширинным на всю ширину
+/// Key-value row: small key on top, monospaced value at full width
 struct KeyValueRow: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Название значения
+    /// Value name
     let key: String
 
-    /// Значение, замаскированные части показаны с замком
+    /// Value, masked parts are shown with a lock
     let value: String
 
-    /// Содержимое строки
+    /// Row content
     var body: some View {
         let fonts = self.theme.fonts
 
@@ -22,7 +22,7 @@ struct KeyValueRow: View {
                 .font(fonts.caption)
                 .foregroundColor(self.theme.colors.secondaryText)
 
-            // Перенос в любом месте: длинные идентификаторы и токены не рвутся дефисами по слогам
+            // Breaks anywhere so long identifiers and tokens are not hyphenated by syllables
             MaskedText(self.value, breaksAnywhere: true)
                 .font(fonts.monospacedCaption)
                 .foregroundColor(self.theme.colors.primaryText)
@@ -31,7 +31,7 @@ struct KeyValueRow: View {
         .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
         .padding(.vertical, Constants.verticalPadding)
         .contentShape(Rectangle())
-        // Выделение скопировало бы невидимые разрывы переноса, поэтому копируется исходное значение
+        // Selection would copy the invisible line breaks, so the original value is copied
         .contextMenu {
             Button(Strings.text(Constants.copyKey)) {
                 UIPasteboard.general.string = self.value
@@ -40,17 +40,17 @@ struct KeyValueRow: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension KeyValueRow {
     enum Constants {
-        /// Вертикальный отступ строки
+        /// Vertical row padding
         static let verticalPadding: CGFloat = 8
 
-        /// Расстояние между ключом и значением
+        /// Spacing between the key and the value
         static let keySpacing: CGFloat = 3
 
-        /// Ключ пункта «Скопировать»
+        /// Key of the Copy menu item
         static let copyKey = "codeBlock.copy"
     }
 }

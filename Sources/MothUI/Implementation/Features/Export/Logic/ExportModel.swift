@@ -2,28 +2,28 @@
 import MothCore
 import SwiftUI
 
-/// Модель выгрузки журнала в файл для «Поделиться»
+/// Model that exports the log to a file for sharing
 @MainActor
 final class ExportModel: ObservableObject {
-    /// Ошибка выгрузки
+    /// Export error
     enum ExportError: Error {
-        /// Под запрос нет ни одной записи
+        /// No entries match the query
         case empty
     }
 
-    /// Выгружается ли сейчас файл
+    /// Whether a file is being exported right now
     @Published private(set) var isPreparing = false
 
-    /// Логгер, из которого выгружается журнал
+    /// Logger the log is exported from
     private let store: any LogStore
 
-    /// Папка, куда пишется файл
+    /// Folder the file is written to
     private let directory: URL
 
-    /// Источник текущего времени для имени файла
+    /// Current time source for the file name
     private let now: () -> Date
 
-    /// Создаёт модель, файл пишется во временную папку, если не задана другая
+    /// Creates the model, writing the file to the temporary folder unless another one is given
     init(
         store: any LogStore,
         directory: URL = FileManager.default.temporaryDirectory,
@@ -34,7 +34,7 @@ final class ExportModel: ObservableObject {
         self.now = now
     }
 
-    /// Выгружает записи под запрос в файл и возвращает его адрес, nil в запросе – весь журнал
+    /// Exports matching entries to a file and returns its URL, a nil query means the whole log
     func makeFile(format: LogExportFormat, query: LogQuery?) async throws -> URL {
         self.isPreparing = true
         defer { self.isPreparing = false }
@@ -59,10 +59,10 @@ final class ExportModel: ObservableObject {
     }
 }
 
-// MARK: - Прежние файлы
+// MARK: - Old files
 
 private extension ExportModel {
-    /// Удаляет выгрузки прежних запусков, чтобы они не копились в папке
+    /// Removes exports of previous launches so they do not pile up in the folder
     func removeEarlierFiles() throws {
         let names = try FileManager.default.contentsOfDirectory(atPath: self.directory.path)
 
@@ -72,10 +72,10 @@ private extension ExportModel {
     }
 }
 
-// MARK: - Имя файла
+// MARK: - File name
 
 private extension ExportModel {
-    /// Имя файла по формату и текущему времени
+    /// File name from the format and the current time
     func fileName(for format: LogExportFormat) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: Constants.locale)
@@ -91,23 +91,23 @@ private extension ExportModel {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension ExportModel {
     enum Constants {
-        /// Начало имени файла
+        /// File name prefix
         static let prefix = "moth-logs-"
 
-        /// Расширение HTML-файла
+        /// HTML file extension
         static let htmlExtension = ".html"
 
-        /// Расширение JSONL-файла
+        /// JSONL file extension
         static let jsonlExtension = ".jsonl"
 
-        /// Локаль форматтера, чтобы цифры не зависели от настроек
+        /// Formatter locale so digits do not depend on user settings
         static let locale = "en_US_POSIX"
 
-        /// Формат даты в имени файла
+        /// Date format in the file name
         static let dateFormat = "yyyy-MM-dd-HHmmss"
     }
 }

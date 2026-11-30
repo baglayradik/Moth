@@ -1,20 +1,20 @@
 #if os(iOS)
 import SwiftUI
 
-// MARK: - Список
+// MARK: - List
 
-/// Подпись «N записей в выборке» и карточка строк с разделителями после галочки
+/// "N entries in selection" caption and a row card with separators after the checkmark
 struct FilterList<Row: View>: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Счётчики строк, nil – сводка ещё не загружена
+    /// Row counters, nil means the summary isn't loaded yet
     let counts: [Int?]
 
-    /// Строка по номеру
+    /// Row by index
     @ViewBuilder let row: (Int) -> Row
 
-    /// Подпись и карточка
+    /// Caption and card
     var body: some View {
         let total = self.counts.compactMap { count in return count }.reduce(Int.zero, +)
         let isLoaded = self.counts.contains { count in return count != nil }
@@ -23,7 +23,7 @@ struct FilterList<Row: View>: View {
             alignment: HorizontalAlignment.leading,
             spacing: FilterListConstants.spacing
         ) {
-            // До сводки подпись прозрачна, но место держит, чтобы список не прыгал
+            // Before the summary the caption is clear but holds space so the list doesn't jump
             Text(verbatim: FeedText.filterTotal(total))
                 .font(self.theme.fonts.caption)
                 .foregroundColor(self.theme.colors.secondaryText)
@@ -46,35 +46,35 @@ struct FilterList<Row: View>: View {
     }
 }
 
-// MARK: - Строка
+// MARK: - Row
 
-/// Строка шторки фильтра: круглая галочка, название и счётчик, полоса доли записей
+/// Filter sheet row: round checkmark, name and counter, entry share bar
 struct FilterRow<Title: View>: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Название для VoiceOver
+    /// Name for VoiceOver
     let label: String
 
-    /// Счётчик, nil – сводка ещё не загружена, без числа и с пустой полосой
+    /// Counter, nil means the summary isn't loaded yet, with no number and an empty bar
     let count: Int?
 
-    /// Наибольший счётчик среди строк, к нему считается доля
+    /// Largest counter among rows, the share is relative to it
     let maxCount: Int?
 
-    /// Цвет строки: галочки и полосы
+    /// Row color for the checkmark and the bar
     let color: Color
 
-    /// Выбрана ли строка
+    /// Whether the row is selected
     let isSelected: Bool
 
-    /// Действие по нажатию
+    /// Tap action
     let action: () -> Void
 
-    /// Название строки
+    /// Row name
     @ViewBuilder let title: () -> Title
 
-    /// Содержимое строки
+    /// Row content
     var body: some View {
         let countText = self.count.map { count in return count.formatted() }
         let spoken = [self.label, countText].compactMap { part in return part }
@@ -115,7 +115,7 @@ struct FilterRow<Title: View>: View {
 }
 
 private extension FilterRow {
-    /// Круглая галочка: залита цветом строки или тонкое кольцо
+    /// Round checkmark filled with the row color or a thin ring
     @ViewBuilder var check: some View {
         let side = FilterRowConstants.checkSide
 
@@ -135,7 +135,7 @@ private extension FilterRow {
         }
     }
 
-    /// Дорожка с полосой доли записей, полоса растёт при появлении счётчиков
+    /// Track with the entry share bar, the bar grows when counters appear
     var track: some View {
         return GeometryReader { proxy in
             ZStack(alignment: Alignment.leading) {
@@ -154,7 +154,7 @@ private extension FilterRow {
         )
     }
 
-    /// Доля записей строки от наибольшей, не меньше минимальной, без записей или счётчиков – ноль
+    /// Row share of the largest counter, at least the minimum, zero without entries or counters
     var share: CGFloat {
         guard let count = self.count, count > .zero, let maxCount = self.maxCount else {
             return .zero
@@ -164,59 +164,59 @@ private extension FilterRow {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
-/// Константы списка шторки фильтра, у обобщённого типа своих статических свойств быть не может
+/// Filter sheet list constants, a generic type can't have its own static stored properties
 private enum FilterListConstants {
-    /// Расстояние между подписью и карточкой
+    /// Spacing between the caption and the card
     static let spacing: CGFloat = 8
 
-    /// Отступ подписи от краёв карточки
+    /// Caption inset from the card edges
     static let captionInset: CGFloat = 4
 
-    /// Непрозрачность видимой подписи
+    /// Opacity of the visible caption
     static let visible: Double = 1
 
-    /// Скругление карточки строк
+    /// Row card corner radius
     static let cornerRadius: CGFloat = 18
 }
 
-/// Константы строки шторки фильтра, у обобщённого типа своих статических свойств быть не может
+/// Filter sheet row constants, a generic type can't have its own static stored properties
 private enum FilterRowConstants {
-    /// Символ галочки выбранной строки
+    /// Checkmark symbol of a selected row
     static let checkmarkIcon = "checkmark"
 
-    /// Разделитель названия и счётчика для VoiceOver
+    /// Separator between the name and counter for VoiceOver
     static let spokenSeparator = ", "
 
-    /// Сторона круглой галочки
+    /// Round checkmark side length
     static let checkSide: CGFloat = 22
 
-    /// Толщина кольца невыбранной галочки
+    /// Ring width of an unselected checkmark
     static let ringWidth: CGFloat = 1.5
 
-    /// Прозрачность кольца невыбранной галочки от вторичного текста
+    /// Unselected checkmark ring opacity relative to the secondary text
     static let ringOpacity = 0.5
 
-    /// Расстояние между галочкой, текстом и счётчиком
+    /// Spacing between the checkmark, text and counter
     static let spacing: CGFloat = 12
 
-    /// Расстояние между строкой текста и полосой
+    /// Spacing between the text line and the bar
     static let trackSpacing: CGFloat = 6
 
-    /// Высота дорожки полосы
+    /// Bar track height
     static let trackHeight: CGFloat = 5
 
-    /// Длительность роста полосы в секундах
+    /// Bar growth duration in seconds
     static let trackAnimationDuration = 0.3
 
-    /// Наименьшая доля полосы, чтобы цвет строки был виден и у малых счётчиков
+    /// Minimum bar share so the row color stays visible for small counters
     static let minimumShare: CGFloat = 0.03
 
-    /// Отступы строки
+    /// Row padding
     static let padding = EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
 
-    /// Отступ разделителя слева – за галочкой
+    /// Separator leading inset past the checkmark
     static let separatorInset: CGFloat = 48
 }
 #endif

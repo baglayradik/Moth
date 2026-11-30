@@ -1,10 +1,10 @@
 #if os(iOS)
 import SwiftUI
 
-// MARK: - Начало ленты
+// MARK: - Feed top
 
 extension FeedScreen {
-    /// Метка нулевой высоты в самом верху ленты, сообщает своё смещение в координатах прокрутки
+    /// Zero-height marker at the top of the feed that reports its offset in scroll coordinates
     var topMarker: some View {
         return Color.clear
             .frame(height: .zero)
@@ -19,7 +19,7 @@ extension FeedScreen {
             .id(Constants.topID)
     }
 
-    /// Прокрутка, которая по сдвигу метки начала замечает движение и показывает плашку новых
+    /// Scroll view that tracks the top marker to detect movement and show the new entries pill
     func trackingTop(_ scroll: some View, proxy: ScrollViewProxy) -> some View {
         return scroll
             .coordinateSpace(name: Constants.scrollSpace)
@@ -37,10 +37,10 @@ extension FeedScreen {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension FeedScreen {
-    /// Отмечает прокрутку и сбрасывает отметку, когда лента простояла без сдвига
+    /// Marks scrolling and clears the mark once the feed has stayed still
     func markScrolling() {
         if self.isScrolling == false {
             self.isScrolling = true
@@ -58,12 +58,12 @@ private extension FeedScreen {
         }
     }
 
-    /// Плашка видна, когда есть новые записи и лента остановилась, во время доводки тап не дойдёт
+    /// Pill is visible with new entries once the feed stops, a tap won't land mid-deceleration
     var isPillVisible: Bool {
         return self.model.pendingCount > .zero && self.isScrolling == false
     }
 
-    /// Плашка «↑ N новых» над нижней панелью: показывает новые записи сразу и идёт к началу
+    /// "↑ N new" pill above the bottom bar that shows new entries at once and scrolls to the top
     @ViewBuilder func pendingPill(_ proxy: ScrollViewProxy) -> some View {
         if self.isPillVisible {
             Button {
@@ -93,49 +93,49 @@ private extension FeedScreen {
     }
 }
 
-/// Смещение метки начала ленты, без метки – далеко от начала
+/// Offset of the feed top marker, no marker means far from the top
 private struct TopOffsetKey: PreferenceKey {
-    /// Метки нет на экране – лента не у начала
+    /// No marker on screen means the feed is not at the top
     static let defaultValue = -CGFloat.infinity
 
-    /// Берёт наибольшее смещение, метка одна
+    /// Takes the largest offset since there is only one marker
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedScreen {
     enum Constants {
-        /// Идентификатор метки начала ленты для прокрутки
+        /// Scroll identifier of the feed top marker
         static let topID = "moth.feed.top"
 
-        /// Имя пространства координат прокрутки
+        /// Name of the scroll coordinate space
         static let scrollSpace = "moth.feed.scroll"
 
-        /// Горизонтальный отступ плашки новых записей
+        /// Horizontal padding of the new entries pill
         static let pillHorizontalPadding: CGFloat = 14
 
-        /// Вертикальный отступ плашки новых записей
+        /// Vertical padding of the new entries pill
         static let pillVerticalPadding: CGFloat = 7
 
-        /// Прозрачность тени плашки
+        /// Pill shadow opacity
         static let pillShadowOpacity = 0.25
 
-        /// Радиус тени плашки
+        /// Pill shadow radius
         static let pillShadowRadius: CGFloat = 7
 
-        /// Сдвиг тени плашки вниз
+        /// Pill shadow downward offset
         static let pillShadowOffset: CGFloat = 4
 
-        /// Отступ плашки от нижней панели
+        /// Pill spacing above the bottom bar
         static let pillBottomPadding: CGFloat = 8
 
-        /// Длительность появления и исчезновения плашки в секундах
+        /// Pill appear and disappear duration in seconds
         static let pillAnimationDuration = 0.2
 
-        /// Сколько лента стоит без сдвига до конца прокрутки, в наносекундах
+        /// How long the feed must stay still before scrolling ends, in nanoseconds
         static let scrollIdleDelay: UInt64 = 250_000_000
     }
 }

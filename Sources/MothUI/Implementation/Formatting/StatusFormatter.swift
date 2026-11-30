@@ -2,21 +2,21 @@
 import Foundation
 import MothCore
 
-/// Форматтер статуса сетевого обмена
+/// Formatter of the network exchange status
 struct StatusFormatter {
-    /// Статус обмена
+    /// Exchange status
     private let status: NetworkStatus
 
-    /// Язык текста, nil – язык приложения
+    /// Text language, nil means the app language
     private let locale: Locale?
 
-    /// Создаёт форматтер статуса
+    /// Creates a status formatter
     init(status: NetworkStatus, locale: Locale? = nil) {
         self.status = status
         self.locale = locale
     }
 
-    /// Код ответа или описание: `200`, `Нет ответа`, `Ошибка разбора`
+    /// Response code or description: `200`, `No response`, `Decoding failed`
     var title: String {
         switch self.status {
         case let .success(code),
@@ -33,10 +33,10 @@ struct StatusFormatter {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension StatusFormatter {
-    /// Строка на языке форматтера
+    /// String in the formatter's language
     func text(_ key: String) -> String {
         guard let locale = self.locale else {
             return Strings.text(key)
@@ -46,14 +46,14 @@ private extension StatusFormatter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension StatusFormatter {
     enum Constants {
-        /// Ключ текста «Нет ответа»
+        /// Key of the "No response" text
         static let noResponseKey = "network.noResponse"
 
-        /// Ключ текста «Ошибка разбора»
+        /// Key of the "Decoding failed" text
         static let decodingFailureKey = "network.decodingFailure"
     }
 }

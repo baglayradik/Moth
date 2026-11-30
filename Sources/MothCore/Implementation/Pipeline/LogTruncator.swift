@@ -9,11 +9,6 @@ struct LogTruncator: Sendable {
         self.maxTextSize = maxTextSize
     }
 
-    /// Checks whether the entry has text over the limit
-    func isOversized(_ entry: LogEntry) -> Bool {
-        return self.texts(of: entry).contains { return self.isOversized($0) }
-    }
-
     /// Returns a copy of the entry with truncated texts, keys are unchanged
     func truncated(_ entry: LogEntry) -> LogEntry {
         var entry = entry
@@ -29,13 +24,6 @@ struct LogTruncator: Sendable {
 // MARK: - Truncation
 
 private extension LogTruncator {
-    /// All entry texts checked for size
-    func texts(of entry: LogEntry) -> [String] {
-        let payloadTexts = entry.payload?.value.stringLeaves ?? []
-
-        return [entry.message] + payloadTexts
-    }
-
     /// Checks that the text is over the limit
     func isOversized(_ text: String) -> Bool {
         return text.utf8.count > self.maxTextSize
@@ -58,8 +46,51 @@ private extension LogTruncator {
         }
     }
 
-    /// Keeps the text start within the limit by whole characters and appends the dropped size
+    /// Truncates long values of JSON text one by one, other text by its start
     func truncatedText(_ text: String) -> String {
+        guard self.isOversized(text) else {
+            return text
+        }
+
+        return self.truncatedJSON(text) ?? self.truncatedPlainText(text)
+    }
+
+    /// JSON text with each long string value truncated so it stays valid, nil for other text
+    func truncatedJSON(_ text: String) -> String? {
+        guard
+            let start = text.first(where: { character in return character.isWhitespace == false }),
+            Constants.jsonStarts.contains(start),
+            let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)),
+            let data = try? JSONSerialization.data(
+                withJSONObject: self.truncatedJSONValue(object),
+                options: Constants.jsonWritingOptions
+            )
+        else {
+            return nil
+        }
+
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// Recursively truncates string values of a parsed JSON object
+    func truncatedJSONValue(_ value: Any) -> Any {
+        switch value {
+        case let text as String:
+            return self.truncatedPlainText(text)
+
+        case let array as [Any]:
+            return array.map(self.truncatedJSONValue)
+
+        case let object as [String: Any]:
+            return object.mapValues(self.truncatedJSONValue)
+
+        default:
+            return value
+        }
+    }
+
+    /// Keeps the text start within the limit by whole characters and appends the dropped size
+    func truncatedPlainText(_ text: String) -> String {
         guard self.isOversized(text) else {
             return text
         }
@@ -90,5 +121,14 @@ private extension LogTruncator {
     enum Constants {
         /// Mark at the end of truncated text with the number of dropped bytes
         static let truncationMarkFormat = "… [truncated %d bytes]"
+
+        /// First characters of a JSON object or array
+        static let jsonStarts: Set<Character> = ["{", "["]
+
+        /// Same output format as masked bodies: sorted keys, slashes kept
+        static let jsonWritingOptions: JSONSerialization.WritingOptions = [
+            .sortedKeys,
+            .withoutEscapingSlashes,
+        ]
     }
 }

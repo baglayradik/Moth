@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Тесты лимитов хранения и часового пояса, выбранных на устройстве
+/// Tests of retention limits and time zone chosen on the device
 final class LogPreferencesTests: Sendable {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique for each test
     private let suite = "moth.tests.\(UUID())"
 
     deinit {
@@ -33,7 +33,7 @@ final class LogPreferencesTests: Sendable {
 
     @Test("Set retention removes entries over the new limit right away")
     func setRetentionRemovesOldEntries() async throws {
-        let clock = FakeClock(start: Fixtures.Constants.baseDate)
+        let clock = StubClock(start: Fixtures.Constants.baseDate)
         let moth = self.makeMoth(now: { return clock.now })
         moth.info(Constants.oldMessage)
         _ = try await moth.entries()
@@ -98,10 +98,10 @@ final class LogPreferencesTests: Sendable {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension LogPreferencesTests {
-    /// Создаёт логгер в памяти с отдельным набором настроек, часовым поясом и заданными часами
+    /// Creates an in-memory logger with a separate settings suite, time zone and given clock
     func makeMoth(
         timeZone: TimeZone = TimeZone.current,
         now: @escaping @Sendable () -> Date
@@ -117,23 +117,23 @@ private extension LogPreferencesTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogPreferencesTests {
     enum Constants {
-        /// Сутки в секундах
+        /// One day in seconds
         static let day: TimeInterval = 86_400
 
-        /// Лимит размера журнала в тестах
+        /// Log size limit in tests
         static let size = 10 * 1024 * 1024
 
-        /// Лимит записей в памяти
+        /// In-memory entry limit
         static let storageLimit = 100
 
-        /// Сообщение записи старше лимита
+        /// Message of an entry older than the limit
         static let oldMessage = "old"
 
-        /// Сообщение свежей записи
+        /// Message of a fresh entry
         static let newMessage = "new"
     }
 }

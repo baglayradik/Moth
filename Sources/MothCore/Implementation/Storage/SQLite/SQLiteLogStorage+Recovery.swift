@@ -6,22 +6,29 @@ extension SQLiteLogStorage {
     /// Unavailable database error that makes the storage use the buffer
     struct UnavailableError: Error {}
 
+    /// When a call may open the database or write to it after a failure
+    enum Access {
+        /// Uses an open connection, opens the database only until the first failure
+        case read
+
+        /// Retries opening and writing retryInterval after the last failure
+        case write
+
+        /// Opens the database right away
+        case reopen
+    }
+
     /// Writes the buffer and entries in one transaction, keeping them buffered if unavailable
-    func store(_ entries: [LogEntry], retryingOpenAfter interval: TimeInterval) throws {
+    func store(_ entries: [LogEntry], access: SQLiteLogStorage.Access) throws {
         let encoder = JSONEncoder.moth()
         // New entries are encoded upfront so an encoding error reaches the caller
         let newRows = try self.encodedRows(of: entries, with: encoder)
 
-        guard self.isWriteDue(retryingAfter: interval) else {
-            self.buffer(entries)
-
-            return
-        }
-
         do {
-            try self.withDatabase(retryingOpenAfter: interval) { connection in
+            try self.withDatabase(access) { connection in
                 // The buffer is encoded only once the database is open and goes first to keep order
-                let rows = try self.encodedRows(of: self.pending, with: encoder) + newRows
+                let buffered = self.pending.map { stored in return stored.entry }
+                let rows = try self.encodedRows(of: buffered, with: encoder) + newRows
 
                 try connection.transaction { () throws(SQLiteError) in
                     for row in rows {
@@ -32,7 +39,7 @@ extension SQLiteLogStorage {
         } catch {
             // Without a pause after a disk error every new append would rewrite the whole buffer
             if error is SQLiteLogStorage.UnavailableError == false {
-                self.lastWriteFailure = self.now()
+                self.lastFailure = self.now()
             }
 
             // Entries are not lost on an unavailable database or a disk error
@@ -42,24 +49,29 @@ extension SQLiteLogStorage {
         }
 
         self.pending.removeAll()
-        self.lastWriteFailure = nil
+        self.lastFailure = nil
     }
 
-    /// Runs the action on the database, recreating it and retrying once on corruption
+    /// Runs the action on the database, recreating a corrupted database and retrying once
     func withDatabase<T>(
-        retryingOpenAfter interval: TimeInterval?,
+        _ access: SQLiteLogStorage.Access,
         _ body: (SQLiteConnection) throws -> T
     ) throws -> T {
-        let connection = try self.availableConnection(retryingOpenAfter: interval)
-
         do {
-            return try body(connection)
-        } catch {
-            guard (error as? SQLiteError)?.isCorruption == true else {
-                throw error
-            }
+            return try body(try self.connection(for: access))
+        } catch let error as SQLiteError where error.isCorruption {
+            do {
+                self.setAsideCorruptedDatabase()
 
-            return try self.retriedOnFreshDatabase(body)
+                return try body(try self.openedConnection())
+            } catch {
+                // A second error does not recover again so corruption cannot loop the write
+                self.connection?.close()
+                self.connection = nil
+                self.lastFailure = self.now()
+
+                throw SQLiteLogStorage.UnavailableError()
+            }
         }
     }
 
@@ -69,92 +81,52 @@ extension SQLiteLogStorage {
         buffer: () -> T
     ) throws -> T {
         do {
-            // Only writes retry opening after a pause, other calls use the buffer meanwhile
-            return try self.withDatabase(retryingOpenAfter: nil, database)
+            return try self.withDatabase(SQLiteLogStorage.Access.read, database)
         } catch is SQLiteLogStorage.UnavailableError {
             return buffer()
         }
     }
 }
 
-// MARK: - Reopening
+// MARK: - Connection
 
 private extension SQLiteLogStorage {
-    /// Open connection, or a new one if interval has passed since the last open attempt
-    func availableConnection(
-        retryingOpenAfter interval: TimeInterval?
-    ) throws(SQLiteLogStorage.UnavailableError) -> SQLiteConnection {
-        if let connection = self.connection {
-            return connection
-        }
-
-        if let lastOpenAttempt = self.lastOpenAttempt {
-            guard
-                let interval,
-                self.isOpenAttemptDue(after: lastOpenAttempt, interval: interval)
-            else {
-                throw SQLiteLogStorage.UnavailableError()
-            }
-        }
-
-        do throws(SQLiteError) {
-            return try self.openDatabase()
-        } catch {
+    /// Open connection, opening the database if the access allows it, corruption is rethrown
+    func connection(for access: SQLiteLogStorage.Access) throws -> SQLiteConnection {
+        guard self.isAllowed(access) else {
             throw SQLiteLogStorage.UnavailableError()
         }
-    }
-
-    /// Checks whether it is time to write to the database again after a failed write
-    func isWriteDue(retryingAfter interval: TimeInterval) -> Bool {
-        guard let lastWriteFailure = self.lastWriteFailure else {
-            return true
-        }
-
-        return self.isOpenAttemptDue(after: lastWriteFailure, interval: interval)
-    }
-
-    /// Checks whether it is time to try opening the database again after lastOpenAttempt
-    func isOpenAttemptDue(after lastOpenAttempt: Date, interval: TimeInterval) -> Bool {
-        let elapsed = self.now().timeIntervalSince(lastOpenAttempt)
-
-        // A clock set backwards must not disable retries forever
-        return elapsed < .zero || elapsed >= interval
-    }
-
-    /// Opens the database, records the attempt time and recreates a corrupted database
-    func openDatabase() throws(SQLiteError) -> SQLiteConnection {
-        self.lastOpenAttempt = self.now()
 
         do throws(SQLiteError) {
             return try self.openedConnection()
+        } catch where error.isCorruption {
+            throw error
         } catch {
-            guard error.isCorruption else {
-                throw error
-            }
-
-            return try self.openFreshDatabase()
-        }
-    }
-
-    /// Retries the action on a fresh database and closes it until the next attempt on failure
-    func retriedOnFreshDatabase<T>(
-        _ body: (SQLiteConnection) throws -> T
-    ) throws(SQLiteLogStorage.UnavailableError) -> T {
-        do {
-            return try body(try self.openFreshDatabase())
-        } catch {
-            // A second error does not recover again so corruption cannot loop the write
-            self.closeConnection()
+            self.lastFailure = self.now()
 
             throw SQLiteLogStorage.UnavailableError()
         }
     }
 
-    /// Closes the connection and records the time the retry pause counts from
-    func closeConnection() {
-        self.connection?.close()
-        self.connection = nil
-        self.lastOpenAttempt = self.now()
+    /// Checks whether the access may use the database after the last failure
+    func isAllowed(_ access: SQLiteLogStorage.Access) -> Bool {
+        guard let lastFailure = self.lastFailure else {
+            return true
+        }
+
+        switch access {
+        case .read:
+            return self.connection != nil
+
+        case .write:
+            let elapsed = self.now().timeIntervalSince(lastFailure)
+
+            // A clock set backwards must not disable retries forever
+            return elapsed < .zero || elapsed >= SQLiteLogStorage.retryInterval
+
+        case .reopen:
+            return true
+        }
     }
 
     /// Entries with their JSON for inserting into the database
@@ -169,29 +141,18 @@ private extension SQLiteLogStorage {
 
     /// Appends entries to the buffer and evicts the oldest ones over the limit
     func buffer(_ entries: [LogEntry]) {
-        self.pending.append(contentsOf: entries)
-
-        let overflow = self.pending.count - SQLiteLogStorage.pendingLimit
-
-        guard overflow > .zero else {
-            return
-        }
-
-        self.pending.removeFirst(overflow)
+        self.pending.append(
+            entries,
+            firstSeq: self.nextPendingSeq,
+            limit: SQLiteLogStorage.pendingLimit
+        )
+        self.nextPendingSeq += Int64(entries.count)
     }
 }
 
 // MARK: - Corrupted Database
 
 private extension SQLiteLogStorage {
-    /// Sets the corrupted database aside and opens a new one instead
-    func openFreshDatabase() throws(SQLiteError) -> SQLiteConnection {
-        self.setAsideCorruptedDatabase()
-        self.lastOpenAttempt = self.now()
-
-        return try self.openedConnection()
-    }
-
     /// Closes the database, renames its file to corruptedFileName and deletes the journal files
     func setAsideCorruptedDatabase() {
         // The connection closes before the rename, otherwise closing it would touch the new files

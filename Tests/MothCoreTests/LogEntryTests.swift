@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 struct LogEntryTests {
-    // MARK: - Уровни и категории
+    // MARK: - Levels and categories
 
     @Test("Levels are ordered from debug to error")
     func levelsAreOrdered() {
@@ -32,7 +32,7 @@ struct LogEntryTests {
         #expect(LogCategory(rawValue: "🐛").hue == 320)
     }
 
-    // MARK: - Формат JSON
+    // MARK: - JSON format
 
     @Test("Entry encodes to the v1 fixture")
     func entryEncodesToFixture() throws {
@@ -62,14 +62,14 @@ struct LogEntryTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogEntryTests {
     enum Constants {
-        /// Файл с записью формата первой версии
+        /// File with an entry in the first format version
         static let entryFixture = "entry-v1.json"
 
-        /// Запись с версией формата новее поддерживаемой
+        /// Entry with a format version newer than supported
         static let newerVersionJSON = #"{"version":2}"#
     }
 }

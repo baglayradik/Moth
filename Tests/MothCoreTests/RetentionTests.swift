@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 final class RetentionTests: Sendable {
-    /// Временный каталог базы, удаляется после теста
+    /// Temporary database directory, removed after the test
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
@@ -11,7 +11,7 @@ final class RetentionTests: Sendable {
         try? FileManager.default.removeItem(at: self.directory)
     }
 
-    // MARK: - Размер
+    // MARK: - Size
 
     @Test("Max size shrinks database below limit and keeps newest entries")
     func maxSizeShrinksDatabaseBelowLimit() async throws {
@@ -89,7 +89,7 @@ final class RetentionTests: Sendable {
         #expect(try await storage.count(matching: LogQuery()) == .zero)
     }
 
-    // MARK: - Без лимитов
+    // MARK: - No limits
 
     @Test("No limits keep everything")
     func noLimitsKeepEverything() async throws {
@@ -143,10 +143,10 @@ final class RetentionTests: Sendable {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension RetentionTests {
-    /// Записи с большими сообщениями и возрастающими датами, самая старая первая
+    /// Entries with large messages and ascending dates, oldest first
     static func makeEntries(count: Int = Constants.entryCount) -> [LogEntry] {
         let body = String(repeating: "x", count: Constants.messageLength)
 
@@ -158,7 +158,7 @@ private extension RetentionTests {
         }
     }
 
-    /// Размер базы по числу и размеру страниц
+    /// Database size from page count and page size
     func databaseSize() throws -> Int {
         let connection = try SQLiteConnection(
             url: self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
@@ -174,29 +174,29 @@ private extension RetentionTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension RetentionTests {
     enum Constants {
-        /// Количество записей в тестовой базе
+        /// Number of entries in the test database
         static let entryCount = 300
 
-        /// Количество записей в базе для проверки малого лимита
+        /// Number of entries in the database for the small limit check
         static let smallEntryCount = 50
 
-        /// Длина сообщения записи в символах
+        /// Entry message length in characters
         static let messageLength = 1_500
 
-        /// Лимит размера базы в байтах
+        /// Database size limit in bytes
         static let maxSize = 1_000_000
 
-        /// Лимит, который тестовая база не превышает
+        /// Limit the test database does not exceed
         static let hugeSize = 100_000_000
 
-        /// Максимальный возраст записей в секундах
+        /// Maximum entry age in seconds
         static let maxAge: TimeInterval = 100
 
-        /// Уникальное начало сообщения самой старой записи
+        /// Unique message prefix of the oldest entry
         static let firstMessage = "oldest-marker "
     }
 }

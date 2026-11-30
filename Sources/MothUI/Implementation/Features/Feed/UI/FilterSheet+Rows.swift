@@ -2,20 +2,20 @@
 import MothCore
 import SwiftUI
 
-// MARK: - Строки уровней
+// MARK: - Level rows
 
-/// Строки шторки «Уровень»: бейджи уровней от простых к серьёзным с долей записей
+/// "Level" sheet rows: level badges from least to most severe with the entry share
 struct LevelRows: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Модель ленты, из её сводки берутся счётчики
+    /// Feed model whose summary provides the counters
     @ObservedObject var model: FeedModel
 
-    /// Уровни, выбранные в шторке, пустой набор – все уровни
+    /// Levels picked in the sheet, an empty set means all levels
     @Binding var selection: Set<LogLevel>
 
-    /// Подпись и карточка строк
+    /// Caption and row card
     var body: some View {
         let levels = LogLevel.allCases
         let counts = levels.map { level in return self.model.count(of: level) }
@@ -40,20 +40,20 @@ struct LevelRows: View {
     }
 }
 
-// MARK: - Строки категорий
+// MARK: - Category rows
 
-/// Строки шторки «Категория»: названия в цвете категории с долей записей
+/// "Category" sheet rows: names in the category color with the entry share
 struct CategoryRows: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Модель ленты, из её сводки берутся категории и счётчики
+    /// Feed model whose summary provides categories and counters
     @ObservedObject var model: FeedModel
 
-    /// Категории, выбранные в шторке, пустой набор – все категории
+    /// Categories picked in the sheet, an empty set means all categories
     @Binding var selection: Set<LogCategory>
 
-    /// Подпись и карточка строк
+    /// Caption and row card
     var body: some View {
         let categories = self.model.categoryChoices
         let counts = categories.map { category in return self.model.count(of: category) }
@@ -78,10 +78,10 @@ struct CategoryRows: View {
     }
 }
 
-// MARK: - Наибольший счётчик
+// MARK: - Largest counter
 
 private extension Array where Element == Int? {
-    /// Наибольший счётчик строк, без сводки – nil
+    /// Largest row counter, nil without a summary
     var maxCount: Int? {
         return self.compactMap { count in return count }.max()
     }

@@ -1,21 +1,21 @@
 #if os(iOS)
 import Foundation
 
-/// Форматтер длительности запроса
+/// Request duration formatter
 struct DurationFormatter {
-    /// Длительность в секундах
+    /// Duration in seconds
     private let duration: TimeInterval
 
-    /// Язык и формат чисел, nil – язык приложения и регион устройства
+    /// Language and number format, nil means the app language and the device region
     private let locale: Locale?
 
-    /// Создаёт форматтер длительности
+    /// Creates a duration formatter
     init(duration: TimeInterval, locale: Locale? = nil) {
         self.duration = duration
         self.locale = locale
     }
 
-    /// До секунды миллисекунды, дальше секунды, единица после округления: `80 мс`, `1,50 с`
+    /// Milliseconds below a second, then seconds, unit picked after rounding: `80 ms`, `1.50 s`
     var short: String {
         let milliseconds = (self.duration * Constants.millisecondsInSecond).rounded()
 
@@ -35,10 +35,10 @@ struct DurationFormatter {
     }
 }
 
-// MARK: - Длинные периоды
+// MARK: - Long periods
 
 extension DurationFormatter {
-    /// Период в часах, минутах и секундах, не больше двух единиц: `45 с`, `5 мин`, `1 ч 20 мин`
+    /// Period in hours, minutes and seconds, at most two units: `45 sec`, `1 hr, 20 min`
     var span: String {
         let formatter = DateComponentsFormatter()
         var calendar = Calendar(identifier: Calendar.Identifier.gregorian)
@@ -56,7 +56,7 @@ extension DurationFormatter {
         return formatter.string(from: self.duration) ?? String()
     }
 
-    /// Период полными словами в днях и часах, не больше двух единиц: `7 дней`, `1 день 12 часов`
+    /// Period in full words in days and hours, at most two units: `7 days`, `1 day, 12 hours`
     var full: String {
         let formatter = DateComponentsFormatter()
         var calendar = Calendar(identifier: Calendar.Identifier.gregorian)
@@ -70,15 +70,15 @@ extension DurationFormatter {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension DurationFormatter {
-    /// Формат чисел: локаль форматтера или текущая
+    /// Number format: the formatter's locale or the current one
     var numbers: Locale {
         return self.locale ?? Locale.current
     }
 
-    /// Строка на языке форматтера
+    /// String in the formatter's language
     func text(_ key: String) -> String {
         guard let locale = self.locale else {
             return Strings.text(key)
@@ -88,20 +88,20 @@ private extension DurationFormatter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DurationFormatter {
     enum Constants {
-        /// Миллисекунд в секунде
+        /// Milliseconds in a second
         static let millisecondsInSecond = 1000.0
 
-        /// Ключ формата миллисекунд
+        /// Milliseconds format key
         static let millisecondsKey = "duration.milliseconds"
 
-        /// Ключ формата секунд
+        /// Seconds format key
         static let secondsKey = "duration.seconds"
 
-        /// Сколько единиц времени показывает длинный период
+        /// How many time units a long period shows
         static let spanUnitCount = 2
     }
 }

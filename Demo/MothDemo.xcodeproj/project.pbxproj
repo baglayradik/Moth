@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		2CC83A9FE296BCA0587939CE /* DemoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F949016A5E91343311E87C /* DemoTheme.swift */; };
 		74A321AFB4E49D1677986735 /* MothDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 242056250FC2090AFD1E40FD /* MothDemoApp.swift */; };
 		85288B4B2CC9AD38BBC292A9 /* DemoSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48BA021AB14582FF8312B1B8 /* DemoSeed.swift */; };
 		8A790B5FD81B5F14D4F955D5 /* MothCore in Frameworks */ = {isa = PBXBuildFile; productRef = F7EF4C9C58717A689C17F0FB /* MothCore */; };
@@ -20,7 +19,6 @@
 		463EDC5701BB0867E1F853E5 /* Moth */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Moth; path = ..; sourceTree = SOURCE_ROOT; };
 		48BA021AB14582FF8312B1B8 /* DemoSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSeed.swift; sourceTree = "<group>"; };
 		5D1E0C3A9B7F4A2E8C6D1F03 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		84F949016A5E91343311E87C /* DemoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoTheme.swift; sourceTree = "<group>"; };
 		C0ACE404E5BEB0D2E0951E5E /* MothDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MothDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -58,7 +56,6 @@
 			isa = PBXGroup;
 			children = (
 				48BA021AB14582FF8312B1B8 /* DemoSeed.swift */,
-				84F949016A5E91343311E87C /* DemoTheme.swift */,
 				5D1E0C3A9B7F4A2E8C6D1F03 /* Localizable.xcstrings */,
 				242056250FC2090AFD1E40FD /* MothDemoApp.swift */,
 			);
@@ -152,7 +149,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				85288B4B2CC9AD38BBC292A9 /* DemoSeed.swift in Sources */,
-				2CC83A9FE296BCA0587939CE /* DemoTheme.swift in Sources */,
 				74A321AFB4E49D1677986735 /* MothDemoApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

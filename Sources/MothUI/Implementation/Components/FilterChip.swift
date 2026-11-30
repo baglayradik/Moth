@@ -1,24 +1,24 @@
 #if os(iOS)
 import SwiftUI
 
-/// Капсула фильтра
+/// Filter capsule
 struct FilterChip: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Локализованный заголовок
+    /// Localized title
     private let title: String
 
-    /// Выбран ли чип
+    /// Whether the chip is selected
     private let isSelected: Bool
 
-    /// Показывается ли шеврон после заголовка
+    /// Whether a chevron is shown after the title
     private let showsChevron: Bool
 
-    /// Действие по нажатию
+    /// Tap action
     private let action: () -> Void
 
-    /// Создаёт капсулу фильтра
+    /// Creates a filter capsule
     init(
         title: String,
         isSelected: Bool,
@@ -31,7 +31,7 @@ struct FilterChip: View {
         self.action = action
     }
 
-    /// Содержимое капсулы
+    /// Capsule content
     var body: some View {
         return Button(action: self.action) {
             self.capsule
@@ -41,10 +41,10 @@ struct FilterChip: View {
     }
 }
 
-// MARK: - Капсула
+// MARK: - Capsule
 
 private extension FilterChip {
-    /// Заголовок с шевроном на подложке капсулы
+    /// Title with a chevron on the capsule background
     @ViewBuilder
     var capsule: some View {
         let colors = self.theme.colors
@@ -69,25 +69,25 @@ private extension FilterChip {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FilterChip {
     enum Constants {
-        /// Название символа шеврона
+        /// Chevron symbol name
         static let chevronName = "chevron.down"
 
-        /// Расстояние между заголовком и шевроном
+        /// Spacing between the title and the chevron
         static let spacing = 5.0
 
-        /// Горизонтальный отступ
+        /// Horizontal padding
         static let horizontalPadding = 13.0
 
-        /// Высота капсулы
+        /// Capsule height
         static let height = 32.0
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct FilterChip_Previews: PreviewProvider {

@@ -4,17 +4,17 @@ import Testing
 @testable import MothCore
 @testable import MothUI
 
-/// Тесты модели настроек на хранилище в памяти
+/// Settings model tests on in-memory storage
 @MainActor
 final class SettingsModelTests {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique per test
     private let suite = "\(Fixtures.Constants.suitePrefix)\(UUID())"
 
     deinit {
         UserDefaults.standard.removePersistentDomain(forName: self.suite)
     }
 
-    /// Переключатель пишет значение в настройки логгера и переживает новую модель
+    /// Toggle writes the value to logger settings and survives a new model
     @Test("Вывод категории выключен → значение сохранено и видно новой модели")
     func settingsToggleIsPersisted() {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -28,7 +28,7 @@ final class SettingsModelTests {
         #expect(reopened.isEnabled(LogOutput.storage, for: LogCategory.network))
     }
 
-    /// Очистка категории не трогает записи других категорий
+    /// Clearing a category leaves entries of other categories intact
     @Test("Очистка категории → удалены только её записи")
     func clearCategoryRemovesOnlyItsEntries() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -47,7 +47,7 @@ final class SettingsModelTests {
         #expect(networkCount == 1)
     }
 
-    /// Загрузка считает записи каждой категории, очистка обнуляет счётчик своей
+    /// Loading counts entries per category, clearing resets its own counter
     @Test("Записи двух категорий → счётчики по категориям, после очистки push – ноль")
     func reloadCountsEntriesPerCategory() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -70,7 +70,7 @@ final class SettingsModelTests {
         #expect(model.counts[LogCategory.network] == 1)
     }
 
-    /// Заголовок карточки склоняет число записей, до загрузки – только имя категории
+    /// Card title declines the entry count, before loading only the category name
     @Test("842, 1, 5 и нет счётчика → «network · 842 записи», «1 запись», «5 записей», имя")
     func titleUsesPluralForms() {
         let russian = Locale(identifier: "ru_RU")
@@ -95,9 +95,9 @@ final class SettingsModelTests {
         #expect(SettingsModel.title(for: network, count: nil, locale: russian) == "network")
     }
 
-    // MARK: - Хранение
+    // MARK: - Storage
 
-    /// Возраст из конфигурации вне готовых вариантов встаёт в список по порядку
+    /// Configured age outside the presets is inserted into the list in order
     @Test("Возраст 12 часов → 12 ч, 1, 3, 7, 30 дней, без ограничения")
     func ageOptionsIncludeConfiguredValue() {
         let day: TimeInterval = 86_400
@@ -107,7 +107,7 @@ final class SettingsModelTests {
         #expect(SettingsModel.ageOptions(including: 7 * day).count == 5)
     }
 
-    /// «Без ограничения» размера предлагается, только если он уже выбран
+    /// "No limit" size is offered only when already selected
     @Test("Размер 50 МБ → четыре варианта, без лимита → пятый «без ограничения»")
     func sizeOptionsOfferUnlimitedOnlyWhenCurrent() {
         let megabyte = 1024 * 1024
@@ -120,7 +120,7 @@ final class SettingsModelTests {
         #expect(SettingsModel.sizeOptions(including: nil).count == 5)
     }
 
-    /// Подписи лимитов и занятого места на русском
+    /// Limit and used space labels in Russian
     @Test("7 дней, 50 МБ, без лимита, 1,5 МБ из 50 МБ → тексты по-русски")
     func storageTextsAreLocalized() {
         let russian = Locale(identifier: "ru_RU")
@@ -139,7 +139,7 @@ final class SettingsModelTests {
         )
     }
 
-    /// Пояс из конфигурации первым, затем системный и UTC, повторы убираются
+    /// Configured time zone first, then system and UTC, duplicates removed
     @Test("Москва в конфигурации, системный Токио, выбран UTC → Москва, Токио, UTC без повтора")
     func timeZoneOptionsAreUnique() throws {
         let moscow = try #require(TimeZone(identifier: "Europe/Moscow"))
@@ -158,7 +158,7 @@ final class SettingsModelTests {
         )
     }
 
-    /// Системный пояс UTC не повторяется в меню отдельным пунктом
+    /// System UTC zone is not repeated as a separate menu item
     @Test("Системный пояс UTC → Москва и один пункт UTC")
     func systemUTCIsListedOnce() throws {
         let moscow = try #require(TimeZone(identifier: "Europe/Moscow"))
@@ -170,7 +170,7 @@ final class SettingsModelTests {
         )
     }
 
-    /// Системный и UTC подписаны словами, остальные – идентификатором
+    /// System and UTC are labeled in words, others by identifier
     @Test("Системный Токио, GMT, Europe/Moscow → «Системный», «UTC», «Europe/Moscow»")
     func timeZoneTitlesAreReadable() throws {
         let russian = Locale(identifier: "ru_RU")
@@ -189,7 +189,7 @@ final class SettingsModelTests {
         )
     }
 
-    /// Системный пояс UTC подписан как системный
+    /// System UTC zone is labeled as system
     @Test("Системный пояс UTC → пункт UTC подписан «Системный»")
     func systemUTCIsTitledSystem() throws {
         let russian = Locale(identifier: "ru_RU")
@@ -200,7 +200,7 @@ final class SettingsModelTests {
         )
     }
 
-    /// Новый лимит сразу сохраняется и попадает в модель
+    /// New limit is saved immediately and reaches the model
     @Test("Возраст 1 день выбран → лимит в модели и у новой модели того же набора")
     func maxAgeIsSavedAndApplied() async throws {
         let model = SettingsModel(store: Fixtures.makeMoth(suite: self.suite))

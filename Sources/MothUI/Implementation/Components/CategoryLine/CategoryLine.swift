@@ -2,21 +2,21 @@
 import MothCore
 import SwiftUI
 
-/// Подзаголовок карточки
+/// Card subtitle
 struct CategoryLine: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Категория записи
+    /// Entry category
     let category: LogCategory
 
-    /// Текст после категории
+    /// Text after the category
     let detail: String?
 
-    /// Число строк текста после категории
+    /// Number of lines of the text after the category
     let lineLimit: Int?
 
-    /// Категория и текст после неё в одну строку по базовой линии
+    /// Category and the text after it on one line, aligned by baseline
     var body: some View {
         return HStack(alignment: VerticalAlignment.firstTextBaseline, spacing: 0) {
             Text(verbatim: self.category.rawValue)
@@ -36,14 +36,14 @@ struct CategoryLine: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension CategoryLine {
     enum Constants {
-        /// Категория всегда в одну строку
+        /// The category always takes one line
         static let categoryLineLimit = 1
 
-        /// Разделитель категории и текста после неё
+        /// Separator between the category and the text after it
         static let separator = " · "
     }
 }

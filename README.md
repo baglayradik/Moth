@@ -94,7 +94,7 @@ final class SupportService {
 }
 ```
 
-In tests pass fakes that implement the protocol requirements (three for `LogWriter`, four for
+In tests pass stubs that implement the protocol requirements (three for `LogWriter`, four for
 `LogReader`), or a real `Moth` with `.inMemory` storage and read its entries back.
 
 ## Configuration
@@ -220,7 +220,7 @@ change. Add `@unknown default` to every `switch` over them.
 
 ## Demo
 
-`Demo/` holds a ready-to-run iOS app with a seeded journal, live entries and a custom theme. Open
+`Demo/` holds a ready-to-run iOS app with a seeded journal and live entries. Open
 `Demo/MothDemo.xcodeproj` in Xcode, pick a simulator and run the `MothDemo` scheme.
 
 ## License

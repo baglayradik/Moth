@@ -3,9 +3,9 @@ import Foundation
 import Testing
 @testable import MothUI
 
-/// Тесты быстрых диапазонов шторки «Время»
+/// "Time" sheet quick range tests
 struct QuickRangeTests {
-    /// Минуты и час отсчитываются назад от новейшей записи
+    /// Minutes and hour count back from the newest entry
     @Test("5 мин, 15 мин, 1 час → диапазон длиной в столько, кончается на новейшей записи")
     func durationRangesEndAtLatestEntry() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
@@ -25,7 +25,7 @@ struct QuickRangeTests {
         )
     }
 
-    /// «Весь запуск» идёт от начала текущего запуска до новейшей записи
+    /// "Whole launch" runs from the current launch start to the newest entry
     @Test("Весь запуск → от начала запуска до новейшей записи")
     func launchRangeStartsAtLaunch() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
@@ -34,7 +34,7 @@ struct QuickRangeTests {
         #expect(QuickRange.launch.range(latest: latest, launchStart: start) == start..<latest)
     }
 
-    /// Новейшая запись старше начала запуска – диапазон пуст, а не перевёрнут
+    /// Newest entry older than the launch start → empty range, not inverted
     @Test("Новейшая запись до начала запуска → пустой диапазон от начала запуска")
     func launchRangeAfterLatestIsEmpty() {
         let latest = Date(timeIntervalSince1970: Constants.launchStart)
@@ -43,7 +43,7 @@ struct QuickRangeTests {
         #expect(QuickRange.launch.range(latest: latest, launchStart: start) == start..<start)
     }
 
-    /// Без записей или без начала запуска диапазона нет
+    /// No entries or no launch start → no range
     @Test("Пустой журнал или неизвестное начало запуска → nil")
     func missingDatesGiveNoRange() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
@@ -56,14 +56,14 @@ struct QuickRangeTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension QuickRangeTests {
     enum Constants {
-        /// Дата новейшей записи в секундах от 1970 года
+        /// Newest entry date in seconds since 1970
         static let latest: TimeInterval = 10_000
 
-        /// Дата начала запуска в секундах от 1970 года
+        /// Launch start date in seconds since 1970
         static let launchStart: TimeInterval = 9_000
     }
 }

@@ -2,30 +2,30 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Подделка записи, которая запоминает вызовы требований протокола
-private final class FakeLogWriter: LogWriter {
-    /// Запись из вызова log
+/// Writer stub that records calls to the protocol requirements
+private final class StubLogWriter: LogWriter {
+    /// Entry from a log call
     struct Entry: Equatable {
-        /// Уровень записи
+        /// Entry level
         let level: LogLevel
 
-        /// Текст записи
+        /// Entry text
         let message: String
 
-        /// Категория записи
+        /// Entry category
         let category: LogCategory
 
-        /// Место вызова
+        /// Call site
         let source: LogSource
     }
 
-    /// Записи из вызовов log
+    /// Entries from log calls
     let entries = Locked<[Entry]>([])
 
-    /// Адреса запросов из вызовов network и networkDecodingFailed
+    /// Request URLs from network and networkDecodingFailed calls
     let requests = Locked<[URL?]>([])
 
-    /// Запоминает запись
+    /// Records the entry
     func log(
         level: LogLevel,
         message: String,
@@ -40,7 +40,7 @@ private final class FakeLogWriter: LogWriter {
         }
     }
 
-    /// Запоминает адрес запроса
+    /// Records the request URL
     func network(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -55,7 +55,7 @@ private final class FakeLogWriter: LogWriter {
         }
     }
 
-    /// Запоминает адрес запроса
+    /// Records the request URL
     func networkDecodingFailed(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -70,21 +70,21 @@ private final class FakeLogWriter: LogWriter {
     }
 }
 
-/// Тесты удобных методов LogWriter на подделке
+/// Tests of LogWriter convenience methods on a stub
 struct LogWriterTests {
-    /// Удобный метод передаёт уровень, текст, категорию и место вызова пользователя
-    @Test("info на подделке → запись инфо с местом вызова в тесте")
+    /// Convenience method passes the level, text, category and user call site
+    @Test("info на заглушке → запись инфо с местом вызова в тесте")
     func infoForwardsCallerSource() {
-        let writer: any LogWriter = FakeLogWriter()
+        let writer: any LogWriter = StubLogWriter()
         let line = #line + 1
         writer.info("Paid", category: Constants.payments)
 
-        let entries = (writer as? FakeLogWriter)?.entries.withLock { entries in
+        let entries = (writer as? StubLogWriter)?.entries.withLock { entries in
             return entries
         }
 
         #expect(entries == [
-            FakeLogWriter.Entry(
+            StubLogWriter.Entry(
                 level: LogLevel.info,
                 message: "Paid",
                 category: Constants.payments,
@@ -97,28 +97,28 @@ struct LogWriterTests {
         ])
     }
 
-    /// Уровни удобных методов совпадают с их названием
+    /// Convenience method levels match their names
     @Test("debug, warning, error → записи своих уровней")
     func levelMethodsUseTheirLevels() {
-        let fake = FakeLogWriter()
-        let writer: any LogWriter = fake
+        let stub = StubLogWriter()
+        let writer: any LogWriter = stub
 
         writer.debug("d")
         writer.warning("w")
         writer.error("e")
 
-        let levels = fake.entries.withLock { entries in
+        let levels = stub.entries.withLock { entries in
             return entries.map(\.level)
         }
 
         #expect(levels == [LogLevel.debug, LogLevel.warning, LogLevel.error])
     }
 
-    /// Сетевые удобные методы доходят до требований протокола
-    @Test("network и networkDecodingFailed → два запроса в подделке")
+    /// Network convenience methods reach the protocol requirements
+    @Test("network и networkDecodingFailed → два запроса в заглушке")
     func networkMethodsReachRequirements() throws {
-        let fake = FakeLogWriter()
-        let writer: any LogWriter = fake
+        let stub = StubLogWriter()
+        let writer: any LogWriter = stub
         let url = try #require(URL(string: "https://api.test/v1/pay"))
         let request = URLRequest(url: url)
 
@@ -130,7 +130,7 @@ struct LogWriterTests {
             error: URLError(URLError.Code.cannotDecodeContentData)
         )
 
-        let requests = fake.requests.withLock { requests in
+        let requests = stub.requests.withLock { requests in
             return requests
         }
 
@@ -138,11 +138,11 @@ struct LogWriterTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogWriterTests {
     enum Constants {
-        /// Категория оплаты
+        /// Payments category
         static let payments: LogCategory = "payments"
     }
 }

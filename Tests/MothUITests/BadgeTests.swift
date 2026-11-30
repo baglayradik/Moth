@@ -4,9 +4,9 @@ import SwiftUI
 import Testing
 @testable import MothUI
 
-/// Тесты цветов бейджа уровня
+/// Level badge color tests
 struct BadgeTests {
-    /// В системной теме info и debug серые, как нейтральный бейдж, warning и error – свои цвета
+    /// System theme shows info and debug gray like the neutral badge, warning and error own colors
     @Test("Системная тема → info и debug цветом вторичного текста, warning и error своими")
     func systemLevelColorsKeepInfoAndDebugNeutral() {
         let levels = MothTheme.Colors.LevelColors.system

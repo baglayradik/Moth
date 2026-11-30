@@ -2,14 +2,14 @@ import Foundation
 @testable import MothCore
 
 extension HTMLExporter {
-    /// Текст страницы из записей от старых к новым
-    /// - parameter launchEntries: Записи о запуске вне выборки с метаданными запуска
-    /// - parameter slowThreshold: Порог медленного запроса в секундах
-    /// - parameter timeZone: Часовой пояс времени записей
+    /// Page text from entries ordered oldest to newest
+    /// - parameter launchEntries: Launch entries outside the selection with launch metadata
+    /// - parameter slowThreshold: Slow request threshold in seconds
+    /// - parameter timeZone: Time zone of the entry times
     static func page(
         _ entries: [LogEntry],
         launchEntries: [LogEntry] = [],
-        slowThreshold: TimeInterval = Moth.Configuration.defaultSlowRequestThreshold,
+        slowThreshold: TimeInterval = Moth.Configuration.Constants.slowRequestThreshold,
         timeZone: TimeZone = TimeZone.current
     ) throws -> String {
         var builder = try HTMLExporter.Builder(slowThreshold: slowThreshold, timeZone: timeZone)

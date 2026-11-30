@@ -137,7 +137,7 @@ struct HTMLExporterTests {
     func staticSummaryIsNotInsideNoscript() throws {
         let page = try HTMLExporter.page([Fixtures.entry(level: .info)])
 
-        // Просмотр файлов iOS не выполняет скрипты и не показывает noscript
+        // iOS file preview does not run scripts and does not show noscript
         #expect(page.contains("<noscript>") == false)
         #expect(try HTMLExporterTests.summary(in: page).isEmpty == false)
         #expect(page.contains(Constants.summaryHiddenWithScript))
@@ -199,28 +199,28 @@ struct HTMLExporterTests {
     }
 }
 
-// MARK: - Данные страницы
+// MARK: - Page data
 
 extension HTMLExporterTests {
-    /// Данные страницы в виде моделей
+    /// Page data as models
     struct EmbeddedPage: Decodable {
-        /// Записи страницы
+        /// Page entries
         let entries: [LogEntry]
 
-        /// Запуски страницы
+        /// Page launches
         let launches: [EmbeddedLaunch]
     }
 
-    /// Запуск в данных страницы
+    /// Launch in the page data
     struct EmbeddedLaunch: Decodable {
-        /// Идентификатор запуска
+        /// Launch identifier
         let id: UUID
 
-        /// Метаданные записи о запуске
+        /// Launch entry metadata
         let info: [String: String]?
     }
 
-    /// JSON из блока moth-data
+    /// JSON from the moth-data block
     static func embeddedData(in page: String) throws -> Data {
         let start = try #require(page.range(of: Constants.dataOpening))
         let end = try #require(
@@ -230,14 +230,14 @@ extension HTMLExporterTests {
         return Data(page[start.upperBound..<end.lowerBound].utf8)
     }
 
-    /// Данные страницы, разобранные в модели
+    /// Page data decoded into models
     static func embeddedPage(in page: String) throws -> EmbeddedPage {
         let data = try HTMLExporterTests.embeddedData(in: page)
 
         return try JSONDecoder.moth().decode(EmbeddedPage.self, from: data)
     }
 
-    /// Данные страницы, разобранные JSONSerialization
+    /// Page data parsed by JSONSerialization
     static func embeddedObject(in page: String) throws -> [String: Any] {
         let data = try HTMLExporterTests.embeddedData(in: page)
         let object = try JSONSerialization.jsonObject(with: data)
@@ -245,7 +245,7 @@ extension HTMLExporterTests {
         return try #require(object as? [String: Any])
     }
 
-    /// Содержимое сводки без JavaScript
+    /// Content of the summary without JavaScript
     static func summary(in page: String) throws -> String {
         let start = try #require(page.range(of: Constants.summaryOpening))
         let end = try #require(page.range(of: Constants.summaryClosing, range: start.upperBound..<page.endIndex))
@@ -254,23 +254,23 @@ extension HTMLExporterTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension HTMLExporterTests {
     enum Constants {
-        /// Начало блока данных
+        /// Start of the data block
         static let dataOpening = "<script type=\"application/json\" id=\"moth-data\">"
 
-        /// Конец блока script
+        /// End of the script block
         static let scriptClosing = "</script>"
 
-        /// Начало сводки без JavaScript
+        /// Start of the summary without JavaScript
         static let summaryOpening = "<div class=\"nojs\">"
 
-        /// Конец сводки без JavaScript
+        /// End of the summary without JavaScript
         static let summaryClosing = "</p></div>"
 
-        /// Правило, которое прячет сводку, когда скрипт страницы запустился
+        /// Rule that hides the summary once the page script has started
         static let summaryHiddenWithScript = ".js .nojs"
     }
 }

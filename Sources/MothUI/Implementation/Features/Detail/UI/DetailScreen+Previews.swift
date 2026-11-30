@@ -2,9 +2,9 @@
 import MothCore
 import SwiftUI
 
-/// Превью карточки
+/// Entry card previews
 struct DetailScreen_Previews: PreviewProvider {
-    /// Обычная запись с нагрузкой, одно значение замаскировано
+    /// Regular entry with a payload and one masked value
     private static let plain = LogEntry(
         launchID: UUID(),
         level: LogLevel.error,
@@ -17,7 +17,7 @@ struct DetailScreen_Previews: PreviewProvider {
         ]))
     )
 
-    /// Медленный запрос входа с замаскированным заголовком и JSON-телом
+    /// Slow sign-in request with a masked header and a JSON body
     private static let network = LogEntry(
         launchID: UUID(),
         level: LogLevel.info,
@@ -70,74 +70,74 @@ struct DetailScreen_Previews: PreviewProvider {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DetailScreen_Previews {
     enum Constants {
-        /// Сообщение обычной записи
+        /// Message of the regular entry
         static let message = "Card validation failed"
 
-        /// Ключ причины в метаданных
+        /// Reason key in the metadata
         static let reasonKey = "reason"
 
-        /// Причина в метаданных
+        /// Reason in the metadata
         static let reasonValue = "expired"
 
-        /// Ключ телефона в метаданных
+        /// Phone key in the metadata
         static let phoneKey = "phone"
 
-        /// Замаскированный телефон
+        /// Masked phone number
         static let phoneValue = "***67"
 
-        /// Файл источника обычной записи
+        /// Source file of the regular entry
         static let file = "Payments/PaymentService.swift"
 
-        /// Функция источника обычной записи
+        /// Source function of the regular entry
         static let function = "validate(card:)"
 
-        /// Строка источника обычной записи
+        /// Source line of the regular entry
         static let line = 88
 
-        /// Файл источника запроса
+        /// Source file of the request
         static let apiFile = "Network/AuthAPI.swift"
 
-        /// Функция источника запроса
+        /// Source function of the request
         static let apiFunction = "login()"
 
-        /// Строка источника запроса
+        /// Source line of the request
         static let apiLine = 42
 
-        /// Адрес запроса
+        /// Request URL
         static let url = "https://api.example.com/api/v1/login"
 
-        /// Метод запроса
+        /// Request method
         static let method = "POST"
 
-        /// Имя заголовка авторизации
+        /// Authorization header name
         static let authorizationName = "Authorization"
 
-        /// Замаскированное значение авторизации
+        /// Masked authorization value
         static let authorizationValue = "***et"
 
-        /// Имя заголовка типа содержимого
+        /// Content type header name
         static let contentTypeName = "Content-Type"
 
-        /// Тип содержимого
+        /// Content type
         static let contentTypeValue = "application/json"
 
-        /// Тело запроса с замаскированным паролем
+        /// Request body with a masked password
         static let requestBody = "{\"login\": \"user\", \"password\": \"***r2\"}"
 
-        /// Тело ответа
+        /// Response body
         static let responseBody = "{\"id\": 1, \"name\": \"Ann\", \"ttl\": 3600}"
 
-        /// Код ответа
+        /// Response status code
         static let statusCode = 200
 
-        /// Длительность обмена, больше трёх порогов
+        /// Exchange duration, more than three times the threshold
         static let duration: TimeInterval = 3.4
 
-        /// Порог медленного запроса
+        /// Slow request threshold
         static let slowThreshold: TimeInterval = 1
     }
 }

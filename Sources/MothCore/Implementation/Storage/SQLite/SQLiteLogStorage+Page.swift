@@ -20,8 +20,8 @@ extension SQLiteLogStorage {
 
             return LogPage(entries: entries, next: next)
 
-        case let .buffered(entries):
-            return LogPage(entries: entries, next: nil)
+        case let .buffered(page):
+            return page
         }
     }
 }
@@ -38,15 +38,20 @@ extension SQLiteLogStorage {
         let payload: Data
     }
 
-    /// Page rows without JSON decoding, one buffered page if the database is unavailable
+    /// Page rows without JSON decoding, a buffered page if the database is unavailable
     func pageRows(
         matching query: LogQuery,
         after cursor: LogCursor?,
         limit: Int
-    ) throws -> Rows<PageRow> {
+    ) throws -> Rows<PageRow, LogPage> {
         let statement = SQLiteLogStorage.pageCommand(for: query, after: cursor, limit: limit)
 
+        // Buffer and database seqs differ, so a cursor from the other source ends paging
         return try self.withDatabaseOrBuffer { connection in
+            if cursor?.isBuffered == true {
+                return Rows<PageRow, LogPage>.stored([])
+            }
+
             let rows = try connection.query(statement.sql, statement.values) { row in
                 let cursor = LogCursor(
                     date: row.real(Constants.dateColumn),
@@ -56,19 +61,25 @@ extension SQLiteLogStorage {
                 return PageRow(cursor: cursor, payload: row.blob(Constants.payloadColumn))
             }
 
-            return Rows<PageRow>.stored(rows)
+            return Rows<PageRow, LogPage>.stored(rows)
         } buffer: {
-            // shortcut: a database failure mid-export cuts its tail, give the buffer seq if needed
-            guard cursor == nil else {
-                return Rows<PageRow>.buffered([])
+            if cursor?.isBuffered == false {
+                return Rows<PageRow, LogPage>.buffered(LogPage(entries: [], next: nil))
             }
 
-            var bufferQuery = query
-            bufferQuery.limit = limit
-            bufferQuery.offset = .zero
+            let page = self.pending.page(matching: query, after: cursor, limit: limit)
 
-            return Rows<PageRow>.buffered(self.pending.applying(bufferQuery))
+            return Rows<PageRow, LogPage>.buffered(page)
         }
+    }
+}
+
+// MARK: - Cursor Source
+
+private extension LogCursor {
+    /// Whether the position comes from the buffer, whose seqs start below zero unlike rowids
+    var isBuffered: Bool {
+        return self.seq < .zero
     }
 }
 

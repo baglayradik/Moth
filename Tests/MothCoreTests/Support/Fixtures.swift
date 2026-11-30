@@ -1,9 +1,9 @@
 import Foundation
 @testable import MothCore
 
-/// Общие фабрики и константы тестовых данных
+/// Shared factories and constants for test data
 enum Fixtures {
-    /// Запись с фиксированными идентификаторами и датой, по ней сверяется JSON из файла
+    /// Entry with fixed identifiers and date, used to verify the JSON from the file
     static let fixedEntry = Fixtures.entry(
         level: .warning,
         category: "payments",
@@ -13,7 +13,7 @@ enum Fixtures {
         launchID: Constants.launchID
     )
 
-    /// Ответ сервера со статусом 200 для базового адреса
+    /// Server response with status 200 for the base URL
     static let okResponse = HTTPURLResponse(
         url: Constants.baseURL,
         statusCode: 200,
@@ -21,12 +21,12 @@ enum Fixtures {
         headerFields: nil
     )
 
-    /// Нагрузка с телефоном под ключом phone
+    /// Payload with a phone under the phone key
     static func phonePayload(_ phone: String) -> LogValue {
         return LogValue.object(["phone": LogValue.string(phone)])
     }
 
-    /// Создаёт запись лога, неуказанные поля берутся по умолчанию
+    /// Creates a log entry, unspecified fields use defaults
     static func entry(
         level: LogLevel = .info,
         category: LogCategory = .general,
@@ -49,7 +49,7 @@ enum Fixtures {
         )
     }
 
-    /// Создаёт сетевую запись, nil в коде ответа значит обмен без ответа
+    /// Creates a network entry, nil status code means an exchange without a response
     static func network(
         statusCode: Int? = 200,
         decodingError: String? = nil,
@@ -80,7 +80,7 @@ enum Fixtures {
         )
     }
 
-    /// Создаёт сетевую запись из объектов Foundation
+    /// Creates a network entry from Foundation objects
     static func networkFromFoundation(
         body: Data? = nil,
         response: HTTPURLResponse? = Fixtures.okResponse,
@@ -97,7 +97,7 @@ enum Fixtures {
         )
     }
 
-    /// Читает файл из каталога Fixtures
+    /// Reads a file from the Fixtures directory
     static func data(_ name: String) throws -> Data {
         guard
             let url = Bundle.module.url(
@@ -112,71 +112,71 @@ enum Fixtures {
         return try Data(contentsOf: url)
     }
 
-    /// Читает текстовый файл из каталога Fixtures
+    /// Reads a text file from the Fixtures directory
     static func text(_ name: String) throws -> String {
         return String(decoding: try Fixtures.data(name), as: UTF8.self)
     }
 
-    /// Ключ кодирования с произвольным именем для ошибок декодирования в тестах
+    /// Coding key with an arbitrary name for decoding errors in tests
     struct Key: CodingKey {
-        /// Имя ключа
+        /// Key name
         var stringValue: String
 
-        /// Числового значения у ключа нет
+        /// Key has no integer value
         var intValue: Int? {
             return nil
         }
 
-        /// Создаёт ключ по имени
+        /// Creates a key from a name
         init(stringValue: String) {
             self.stringValue = stringValue
         }
 
-        /// Ключ по числу не поддерживается
+        /// Integer keys are not supported
         init?(intValue: Int) {
             return nil
         }
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 extension Fixtures {
     enum Constants {
-        /// Каталог с файлами фикстур в ресурсах тестов
+        /// Directory with fixture files in the test resources
         static let directory = "Fixtures"
 
-        /// Базовый адрес тестового API
+        /// Base URL of the test API
         static let baseURLString = "https://api.test/"
 
-        /// Базовый адрес тестового API как URL
+        /// Base URL of the test API as a URL
         static let baseURL = URL(string: Constants.baseURLString)!
 
-        /// Адрес оплаты без query
+        /// Payment URL without a query
         static let payURLString = "https://api.test/v1/pay"
 
-        /// Адрес оплаты как URL
+        /// Payment URL as a URL
         static let payURL = URL(string: Constants.payURLString)!
 
-        /// Телефон, который тесты маскируют
+        /// Phone that the tests mask
         static let phone = "79991234567"
 
-        /// Телефон после маскирования
+        /// Phone after masking
         static let maskedPhone = "***67"
 
-        /// Момент времени, от которого считаются даты записей
+        /// Point in time entry dates are counted from
         static let baseTimestamp: TimeInterval = 1_700_000_000
 
-        /// Дата записей по умолчанию
+        /// Default entry date
         static let baseDate = Date(timeIntervalSince1970: Constants.baseTimestamp)
 
-        /// Момент времени фиксированной записи с долями секунды
+        /// Fixed entry point in time with fractional seconds
         static let fixedEntryTimestamp: TimeInterval = 1_700_000_000.123
 
-        /// Идентификатор фиксированной записи
+        /// Fixed entry identifier
         static let entryID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
 
-        /// Идентификатор запуска по умолчанию
+        /// Default launch identifier
         static let launchID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
     }
 }

@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 final class JSONLExporterTests: Sendable {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique for each test
     private let suite = "\(Constants.suitePrefix)\(UUID())"
 
     deinit {
@@ -107,7 +107,7 @@ final class JSONLExporterTests: Sendable {
     }
 }
 
-// MARK: - Версия в HTML
+// MARK: - Version in HTML
 
 extension JSONLExporterTests {
     @Test("Filtered HTML export still shows app version")
@@ -123,10 +123,10 @@ extension JSONLExporterTests {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension JSONLExporterTests {
-    /// Создаёт логгер в памяти с отдельным набором настроек
+    /// Creates an in-memory logger with a separate settings suite
     func makeMoth(
         masking: Moth.Masking? = Moth.Masking(),
         launchInfo: [String: String] = [:]
@@ -144,7 +144,7 @@ private extension JSONLExporterTests {
 }
 
 extension JSONLExporterTests {
-    /// Создаёт логгер с базой SQLite в каталоге и отдельным набором настроек
+    /// Creates a logger with an SQLite database in a directory and a separate settings suite
     fileprivate func makeSQLiteMoth(directory: URL, masking: Moth.Masking) -> Moth {
         let configuration = Moth.Configuration(
             storage: .sqlite(directory: directory),
@@ -157,23 +157,23 @@ extension JSONLExporterTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension JSONLExporterTests {
     enum Constants {
-        /// Префикс имени набора настроек
+        /// Settings suite name prefix
         static let suitePrefix = "moth.tests.export."
 
-        /// Версия приложения в записи о запуске
+        /// App version in the launch entry
         static let version = "9.9.9"
 
-        /// Лимит хранилища в памяти
+        /// In-memory storage limit
         static let storageLimit = 100
 
-        /// Категория, в которой нет записей
+        /// Category with no entries
         static let missing = LogCategory(rawValue: "missing")
 
-        /// Категория платежей
+        /// Payments category
         static let payments = LogCategory(rawValue: "payments")
     }
 }

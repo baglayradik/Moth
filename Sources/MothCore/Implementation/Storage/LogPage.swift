@@ -47,9 +47,24 @@ struct StoredEntry: Sendable {
     }
 }
 
-// MARK: - Page from Array
+// MARK: - Array of Stored Entries
 
 extension Array where Element == StoredEntry {
+    /// Appends entries numbered from firstSeq and drops the oldest ones over the limit
+    mutating func append(_ entries: [LogEntry], firstSeq: Int64, limit: Int) {
+        self.append(contentsOf: entries.enumerated().map { index, entry in
+            return StoredEntry(seq: firstSeq + Int64(index), entry: entry)
+        })
+
+        let overflow = self.count - limit
+
+        guard overflow > .zero else {
+            return
+        }
+
+        self.removeFirst(overflow)
+    }
+
     /// Page of filtered entries after the cursor in query order, ignoring its limit and offset
     func page(matching query: LogQuery, after cursor: LogCursor?, limit: Int) -> LogPage {
         let order = query.order

@@ -1,18 +1,18 @@
 #if os(iOS)
 import SwiftUI
 
-/// Строки карточки с тонким разделителем только между ними
+/// Card rows with a thin divider only between them
 struct SectionRows<Item, Row: View>: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Элементы строк по порядку
+    /// Row items in order
     let items: [Item]
 
-    /// Вид строки по элементу
+    /// Row view for an item
     @ViewBuilder let row: (Item) -> Row
 
-    /// Строки с разделителями
+    /// Rows with dividers
     var body: some View {
         return VStack(alignment: HorizontalAlignment.leading, spacing: CGFloat.zero) {
             ForEach(Array(self.items.enumerated()), id: \.offset) { index, item in
@@ -20,29 +20,29 @@ struct SectionRows<Item, Row: View>: View {
                     Rectangle()
                         .fill(self.theme.colors.separator)
                         .frame(height: Constants.separatorHeight)
-                        // Разделитель доходит до правого края карточки, как в макете
+                        // The divider reaches the right edge of the card, as in the design
                         .padding(.trailing, -Constants.trailingOverhang)
                 }
 
                 self.row(item)
             }
         }
-        // Нижний отступ последней строки заменяет отступ карточки, чтобы зазоры не складывались
+        // The last row's bottom padding replaces the card's so the gaps do not add up
         .padding(.bottom, -Constants.cardBottomPadding)
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SectionRows {
     enum Constants {
-        /// Толщина разделителя строк
+        /// Row divider thickness
         static var separatorHeight: CGFloat { return 0.5 }
 
-        /// На сколько разделитель выходит за содержимое справа, равно отступу карточки
+        /// How far the divider extends past the content on the right, equal to the card inset
         static var trailingOverhang: CGFloat { return 15 }
 
-        /// Нижний отступ карточки, который строки забирают себе
+        /// Card bottom inset that the rows take over
         static var cardBottomPadding: CGFloat { return 12 }
     }
 }

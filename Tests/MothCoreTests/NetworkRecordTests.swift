@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 struct NetworkRecordTests {
-    // MARK: - Статус
+    // MARK: - Status
 
     @Test("Status follows the status code", arguments: [
         (200, NetworkStatus.success(code: 200)),
@@ -39,7 +39,7 @@ struct NetworkRecordTests {
         #expect(statuses.allSatisfy { status in return status.level == .error })
     }
 
-    // MARK: - Тело и ошибка
+    // MARK: - Body and error
 
     @Test("Binary body is stored as placeholder")
     func binaryBodyIsStoredAsPlaceholder() {
@@ -76,7 +76,7 @@ struct NetworkRecordTests {
         ))
     }
 
-    // MARK: - Запрос и cURL
+    // MARK: - Request and cURL
 
     @Test("Request without method defaults to GET")
     func requestWithoutMethodDefaultsToGet() {
@@ -138,14 +138,14 @@ struct NetworkRecordTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension NetworkRecordTests {
     enum Constants {
-        /// Тело, которое не читается как UTF-8
+        /// Body that cannot be read as UTF-8
         static let binaryBody = Data([0xFF, 0xFE, 0x00])
 
-        /// Поле, на котором падает декодирование
+        /// Field where decoding fails
         static let failingField = "amount"
     }
 }

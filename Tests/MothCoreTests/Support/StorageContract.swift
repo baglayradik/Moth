@@ -2,23 +2,23 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Реализации хранилища, которые проверяет общий контракт
+/// Storage implementations checked by the shared contract
 enum StorageKind: CaseIterable, Sendable {
-    /// Хранилище в памяти
+    /// In-memory storage
     case inMemory
 
-    /// База SQLite во временном каталоге
+    /// SQLite database in a temporary directory
     case sqlite
 }
 
-/// Идентификаторы записей в том же порядке
+/// Entry identifiers in the same order
 private func ids(_ entries: [LogEntry]) -> [UUID] {
     return entries.map { entry in return entry.id }
 }
 
-/// Контракт, которому подчиняется каждая реализация хранилища
+/// Contract every storage implementation follows
 @Suite final class StorageContract: Sendable {
-    /// Временный каталог базы SQLite, удаляется после теста
+    /// Temporary SQLite database directory, removed after the test
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
@@ -26,7 +26,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         try? FileManager.default.removeItem(at: self.directory)
     }
 
-    /// Создаёт хранилище указанной реализации для теста
+    /// Creates a storage of the given implementation for the test
     func makeStorage(_ kind: StorageKind) throws -> any LogStorage {
         switch kind {
         case .inMemory:
@@ -37,7 +37,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         }
     }
 
-    // MARK: - Порядок и страницы
+    // MARK: - Order and pages
 
     @Test("Appended entries are returned newest first", arguments: StorageKind.allCases)
     func appendedEntriesAreReturnedNewestFirst(kind: StorageKind) async throws {
@@ -103,7 +103,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(collected) == ids(expected))
     }
 
-    /// Курсор не сбрасывает фильтр запроса: все страницы содержат только подходящие записи
+    /// Cursor keeps the query filter: all pages contain only matching entries
     @Test("Page with filter and cursor keeps the filter", arguments: StorageKind.allCases)
     func pageWithFilterAndCursorKeepsFilter(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -171,7 +171,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(collected) == ids(list.reversed()))
     }
 
-    // MARK: - Фильтры
+    // MARK: - Filters
 
     @Test(
         "Category, level and launch filters each return the expected entries",
@@ -231,7 +231,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(result) == [list[1].id])
     }
 
-    // MARK: - Поиск
+    // MARK: - Search
 
     @Test("Search matches URL substring ignoring case", arguments: StorageKind.allCases)
     func searchMatchesURLSubstringCaseInsensitive(kind: StorageKind) async throws {
@@ -321,9 +321,9 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(all) == [kept.id])
     }
 
-    // MARK: - Сводка
+    // MARK: - Summary
 
-    /// Сводка считает записи по уровням, категориям и медленным запросам
+    /// Summary counts entries by level, category and slow requests
     @Test("Summary counts levels, categories and slow requests", arguments: StorageKind.allCases)
     func summaryCountsLevelsCategoriesAndSlow(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -350,12 +350,12 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(summary.slow == 2)
     }
 
-    /// Запись на границе интервала попадает в один интервал, а последняя запись не выпадает
+    /// Entry on an interval boundary falls into one interval and the last entry is not dropped
     @Test("Summary buckets cover the period half open", arguments: StorageKind.allCases)
     func summaryBucketsCoverPeriodHalfOpen(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
         let baseDate = Fixtures.Constants.baseDate
-        // Период 0...4 с, два интервала: [0, 2.0005) и [2.0005, 4.001)
+        // Period 0...4 s, two intervals: [0, 2.0005) and [2.0005, 4.001)
         let offsets: [TimeInterval] = [0, 2, 2.001, 4]
         let levels: [LogLevel] = [.warning, .error, .info, .error]
         let list = zip(offsets, levels).map { offset, level in
@@ -378,7 +378,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(summary.buckets.map(\.total).reduce(.zero, +) == summary.total)
     }
 
-    /// Запись ровно на внутренней границе интервалов попадает в правый интервал
+    /// Entry exactly on an inner interval boundary falls into the right interval
     @Test(
         "Summary puts an entry exactly on the boundary into the right bucket",
         arguments: StorageKind.allCases
@@ -386,7 +386,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
     func summaryPutsBoundaryEntryIntoRightBucket(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
         let baseDate = Fixtures.Constants.baseDate
-        // Период 0...3.999 с, ширина интервала (3.999 + 0.001) / 2 = 2.0, граница ровно на 2.0
+        // Period 0...3.999 s, interval width (3.999 + 0.001) / 2 = 2.0, boundary exactly at 2.0
         let offsets: [TimeInterval] = [0, 1, 2, 3.999]
         let list = offsets.map { offset in
             return Fixtures.entry(date: baseDate.addingTimeInterval(offset))
@@ -403,7 +403,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(summary.buckets[1].from == list[2].date)
     }
 
-    /// Пустые периоды входят в гистограмму, чтобы на ленте были видны промежутки
+    /// Empty periods are in the histogram so gaps show on the timeline
     @Test("Summary keeps empty buckets as gaps", arguments: StorageKind.allCases)
     func summaryKeepsEmptyBucketsAsGaps(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -422,7 +422,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(summary.buckets.map(\.total) == [1, .zero, .zero, .zero, 1])
     }
 
-    /// Без записей нет ни счётчиков, ни интервалов
+    /// Without entries there are no counters and no intervals
     @Test("Summary of an empty query is empty", arguments: StorageKind.allCases)
     func summaryOfEmptyQueryIsEmpty(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -440,7 +440,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(summary.slow == .zero)
     }
 
-    /// Записи с одной датой дают один интервал в миллисекунду без деления на ноль
+    /// Same-date entries give one millisecond interval without division by zero
     @Test("Summary of a single moment has one bucket", arguments: StorageKind.allCases)
     func summaryOfSingleMomentHasOneBucket(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -459,7 +459,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(abs(bucket.to.timeIntervalSince(bucket.from) - 0.001) < Constants.epsilon)
     }
 
-    /// Короткий период не делится на интервалы мельче миллисекунды
+    /// Short period is not split into intervals finer than a millisecond
     @Test("Short period gets at most one bucket per millisecond", arguments: StorageKind.allCases)
     func shortPeriodGetsAtMostOneBucketPerMillisecond(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -481,7 +481,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
             == summary.total)
     }
 
-    /// Фильтры запроса, включая текст, длительность и даты, сужают сводку
+    /// Query filters, including text, duration and dates, narrow the summary
     @Test("Summary respects every filter", arguments: StorageKind.allCases)
     func summaryRespectsFilters(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
@@ -530,7 +530,7 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(byDates.categories == [.general: 1, .network: 1])
     }
 
-    // MARK: - Подсчёт, удаление и хранение
+    // MARK: - Counting, deletion and retention
 
     @Test(
         "Count returns the number of entries matching the filter",
@@ -578,10 +578,10 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension StorageContract {
-    /// Записи, из которых шесть с одной датой лежат на границе второй и третьей страницы
+    /// Entries where six with the same date sit on the boundary of the second and third pages
     static func entriesWithTiedDates() -> [LogEntry] {
         let tiedDate = Fixtures.Constants.baseDate.addingTimeInterval(Constants.tiedDateOffset)
 
@@ -593,7 +593,7 @@ private extension StorageContract {
         }
     }
 
-    /// Записи, у которых каждая следующая новее предыдущей на секунду
+    /// Entries where each is one second newer than the previous one
     static func entriesOneSecondApart(count: Int) -> [LogEntry] {
         return (0..<count).map { index in
             return Fixtures.entry(
@@ -603,56 +603,56 @@ private extension StorageContract {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension StorageContract {
     enum Constants {
-        /// Размер страницы в тестах листания
+        /// Page size in paging tests
         static let pageSize = 10
 
-        /// Всего записей в тесте листания с фильтром, подходит каждая вторая
+        /// Total entries in the filtered paging test, every second one matches
         static let filteredTotal = 12
 
-        /// Размер страницы в тесте листания с фильтром
+        /// Page size in the filtered paging test
         static let filteredPageSize = 4
 
-        /// Длина короткого периода в миллисекундах между первой и последней записью
+        /// Short period length in milliseconds between the first and last entries
         static let shortPeriodMilliseconds = 3
 
-        /// Сколько записей листается в тесте со вставкой в начало
+        /// Number of entries paged in the test with insertion at the start
         static let pagedCount = 25
 
-        /// Сколько записей добавляется в начало между страницами
+        /// Number of entries added at the start between pages
         static let insertedCount = 5
 
-        /// Всего записей в тесте с равными датами на границе страниц
+        /// Total entries in the test with equal dates on the page boundary
         static let tiedBoundaryTotal = 25
 
-        /// Смещение общей даты: между седьмой и восьмой записью с конца
+        /// Shared date offset: between the seventh and eighth entries from the end
         static let tiedDateOffset: TimeInterval = 17.5
 
-        /// Индекс первой записи с общей датой
+        /// Index of the first entry with the shared date
         static let tiedFirstIndex = 7
 
-        /// Индекс, на котором общая дата кончается
+        /// Index where the shared date ends
         static let tiedEndIndex = 13
 
-        /// Лимит записей в проверяемом хранилище
+        /// Entry limit of the storage under test
         static let storageLimit = 10_000
 
-        /// Смещение текущего времени от даты записей по умолчанию в секундах
+        /// Offset of the current time from the default entry date in seconds
         static let now: TimeInterval = 1000
 
-        /// Максимальный возраст записи в тесте чистки в секундах
+        /// Maximum entry age in the cleanup test in seconds
         static let maxAge: TimeInterval = 60
 
-        /// Допуск сравнения дат в секундах, у Date точность около микросекунды
+        /// Date comparison tolerance in seconds, Date precision is about a microsecond
         static let epsilon: TimeInterval = 1e-5
 
-        /// Порог медленного запроса в секундах, запрос ровно в порог считается медленным
+        /// Slow request threshold in seconds, a request exactly at the threshold counts as slow
         static let slowThreshold: TimeInterval = 1
 
-        /// Слово, по которому запись находится и затем удаляется
+        /// Word the entry is found by and then deleted
         static let removedWord = "zebrafish"
     }
 }

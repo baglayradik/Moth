@@ -2,30 +2,30 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Тестовая модель платежа для открытой полезной нагрузки
-private struct FakePayment: LogPayload {
-    /// Вид полезной нагрузки
+/// Test payment model for an open payload
+private struct StubPayment: LogPayload {
+    /// Payload kind
     static let kind = "payment"
 
-    /// Сумма платежа
+    /// Payment amount
     var amount: Int
 
-    /// Телефон плательщика
+    /// Payer phone
     var phone: String
 
-    /// Способ оплаты
+    /// Payment method
     var method: String = "card"
 }
 
 struct LogPayloadTests {
-    /// Платёж с телефоном, который маскируется
-    private let payment = FakePayment(amount: Constants.amount, phone: Constants.phone)
+    /// Payment with a phone that gets masked
+    private let payment = StubPayment(amount: Constants.amount, phone: Constants.phone)
 
-    // MARK: - Кодирование
+    // MARK: - Encoding
 
     @Test("Payload round-trips through decoded")
     func payloadRoundTripsThroughDecoded() {
-        let decoded = AnyLogPayload(self.payment).decoded(as: FakePayment.self)
+        let decoded = AnyLogPayload(self.payment).decoded(as: StubPayment.self)
 
         #expect(decoded == self.payment)
     }
@@ -41,7 +41,7 @@ struct LogPayloadTests {
     func entryWithPayloadEncodesToFixture() throws {
         var entry = Fixtures.fixedEntry
         entry.payload = AnyLogPayload(
-            FakePayment(amount: Constants.amount, phone: Constants.phone, method: Constants.method)
+            StubPayment(amount: Constants.amount, phone: Constants.phone, method: Constants.method)
         )
 
         let encoded = try JSONEncoder.moth().encode(entry)
@@ -77,7 +77,7 @@ struct LogPayloadTests {
         #expect(value != entry.payload?.decoded(as: LogValue.self))
     }
 
-    // MARK: - Строка
+    // MARK: - String
 
     @Test("String with a JSON object is stored as a JSON tree")
     func jsonStringIsTree() {
@@ -140,11 +140,11 @@ struct LogPayloadTests {
         #expect(decoded == value)
     }
 
-    // MARK: - Поиск и маскирование
+    // MARK: - Search and masking
 
     @Test("Search finds a string leaf of the payload")
     func searchFindsPayloadStringLeaf() {
-        let payload = AnyLogPayload(FakePayment(amount: 1, phone: "1", method: Constants.method))
+        let payload = AnyLogPayload(StubPayment(amount: 1, phone: "1", method: Constants.method))
         let entry = Fixtures.entry(payload: payload)
 
         #expect(LogQuery(text: Constants.method).matches(entry))
@@ -208,32 +208,32 @@ struct LogPayloadTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogPayloadTests {
     enum Constants {
-        /// Файл с записью с полезной нагрузкой формата первой версии
+        /// File with a payload entry in the first format version
         static let payloadFixture = "entry-payload-v1.json"
 
-        /// Сумма тестового платежа
+        /// Test payment amount
         static let amount = 990
 
-        /// Способ оплаты в тестовом платеже
+        /// Payment method in the test payment
         static let method = "sbp"
 
-        /// Телефон, который маскируется
+        /// Phone that gets masked
         static let phone = Fixtures.Constants.phone
 
-        /// Телефон после маскирования
+        /// Phone after masking
         static let maskedPhone = Fixtures.Constants.maskedPhone
 
-        /// Ключ с телефоном в полезной нагрузке
+        /// Payload key holding the phone
         static let phoneKey = "phone"
 
-        /// Код ошибки отсутствия сети
+        /// Error code for a missing network connection
         static let failureCode = -1009
 
-        /// Целое, которое теряет точность при передаче через Double
+        /// Integer that loses precision when passed through Double
         static let largeInteger: Int64 = 9_007_199_254_740_993
     }
 }

@@ -2,9 +2,9 @@
 import Foundation
 import MothCore
 
-/// Общие фабрики и ожидание для тестов MothUI
+/// Shared factories and waiting for MothUI tests
 enum Fixtures {
-    /// Создаёт логгер без получателей с уровнем debug и своими настройками, по умолчанию в памяти
+    /// Creates a debug-level logger without receivers and with own settings, in memory by default
     static func makeMoth(
         suite: String,
         storage: Moth.Storage = Moth.Storage.inMemory(limit: Constants.storageLimit)
@@ -20,7 +20,7 @@ enum Fixtures {
         return Moth(configuration: configuration)
     }
 
-    /// Пишет заданное число записей с номером в сообщении
+    /// Writes the given number of entries with the number in the message
     static func log(
         _ count: Int,
         into moth: Moth,
@@ -32,7 +32,7 @@ enum Fixtures {
         }
     }
 
-    /// Опрашивает условие на main, пока оно не выполнится или не выйдет таймаут
+    /// Polls the condition on main until it holds or the timeout expires
     @MainActor
     static func waitUntil(_ condition: () -> Bool) async throws -> Bool {
         let deadline = Date().addingTimeInterval(Constants.timeout)
@@ -49,26 +49,26 @@ enum Fixtures {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 extension Fixtures {
     enum Constants {
-        /// Префикс имени набора UserDefaults, к нему добавляется UUID теста
+        /// UserDefaults suite name prefix, the test UUID is appended
         static let suitePrefix = "MothUITests."
 
-        /// Лимит хранилища в памяти, больше любого теста
+        /// In-memory storage limit, larger than any test
         static let storageLimit = 10_000
 
-        /// Префикс сообщения записей
+        /// Entry message prefix
         static let messagePrefix = "Entry"
 
-        /// Задержка поиска и обновления модели в тестах
+        /// Model search and refresh delay in tests
         static let delay: TimeInterval = 0.01
 
-        /// Сколько ждать результата
+        /// How long to wait for a result
         static let timeout: TimeInterval = 10
 
-        /// Пауза между опросами состояния в наносекундах
+        /// Pause between state polls in nanoseconds
         static let pollInterval: UInt64 = 10_000_000
     }
 }

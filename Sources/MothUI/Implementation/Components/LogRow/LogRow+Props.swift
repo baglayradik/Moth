@@ -3,24 +3,24 @@ import Foundation
 import MothCore
 
 extension LogRow {
-    /// Содержимое карточки ленты
+    /// Feed card content
     struct Props: Equatable {
-        /// Путь запроса или сообщение записи
+        /// Request path or entry message
         let title: String
 
-        /// Категория записи, начало подзаголовка
+        /// Entry category, the start of the subtitle
         let category: LogCategory
 
-        /// Хост запроса после категории, nil у обычной записи
+        /// Request host after the category, nil for a regular entry
         let subtitle: String?
 
-        /// Бейдж уровня под временем, только у предупреждений и ошибок
+        /// Level badge under the time, only for warnings and errors
         let level: LogRow.Badges.Item?
 
-        /// Бейджи запроса: итог, метод и длительность, у обычной записи пусто
+        /// Request badges: outcome, method and duration, empty for a regular entry
         let badges: [LogRow.Badges.Item]
 
-        /// Собирает карточку по записи, порогу медленного запроса и языку, nil – системный
+        /// Builds the card from the entry, slow request threshold and language, nil means system
         nonisolated static func make(
             entry: LogEntry,
             slowThreshold: TimeInterval,
@@ -51,10 +51,10 @@ extension LogRow {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 extension LogRow.Props {
-    /// Путь запроса с query, «/» если пути нет, при невалидном адресе – сам адрес
+    /// Request path with query, "/" if there is no path, the address itself if it is invalid
     nonisolated static func title(of record: NetworkRecord) -> String {
         guard let url = URL(string: record.request.url) else {
             return record.request.url
@@ -71,7 +71,7 @@ extension LogRow.Props {
 }
 
 private extension LogRow.Props {
-    /// Бейдж предупреждения или ошибки, у отладки и инфо бейджа нет: таких записей большинство
+    /// Warning or error badge, debug and info have none since most entries are such
     nonisolated static func levelBadge(of level: LogLevel) -> LogRow.Badges.Item? {
         switch level {
         case .debug, .info:
@@ -86,7 +86,7 @@ private extension LogRow.Props {
         }
     }
 
-    /// Хост запроса, при пустом хосте – весь адрес
+    /// Request host, the whole address if the host is empty
     nonisolated static func subtitle(of record: NetworkRecord) -> String {
         guard let host = URL(string: record.request.url)?.host, host.isEmpty == false else {
             return record.request.url
@@ -95,7 +95,7 @@ private extension LogRow.Props {
         return host
     }
 
-    /// Итог, метод и длительность запроса
+    /// Request outcome, method and duration
     nonisolated static func badges(
         of record: NetworkRecord,
         slowThreshold: TimeInterval,
@@ -132,7 +132,7 @@ private extension LogRow.Props {
         return badges
     }
 
-    /// Тон итога совпадает с уровнем статуса ядра
+    /// Outcome tone matches the core status level
     nonisolated static func outcomeTone(of record: NetworkRecord) -> LogRow.Badges.Tone {
         switch record.status.level {
         case .debug:
@@ -149,7 +149,7 @@ private extension LogRow.Props {
         }
     }
 
-    /// Тон длительности: предупреждение от порога, ошибка от трёх порогов
+    /// Duration tone: warning from the threshold, error from three thresholds
     nonisolated static func durationTone(
         _ duration: TimeInterval,
         slowThreshold: TimeInterval
@@ -166,17 +166,17 @@ private extension LogRow.Props {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogRow.Props {
     enum Constants {
-        /// Заголовок запроса без пути
+        /// Request title without a path
         static let root = "/"
 
-        /// Разделитель пути и query
+        /// Separator between the path and the query
         static let querySeparator = "?"
 
-        /// Во сколько порогов длительность становится ошибкой
+        /// How many thresholds make the duration an error
         static let errorMultiplier = 3.0
     }
 }

@@ -4,17 +4,17 @@ import Testing
 @testable import MothCore
 @testable import MothUI
 
-/// Тесты модели ленты на хранилище в памяти
+/// Feed model tests on in-memory storage
 @MainActor
 final class FeedModelTests {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique per test
     private let suite = "\(Fixtures.Constants.suitePrefix)\(UUID())"
 
     deinit {
         UserDefaults.standard.removePersistentDomain(forName: self.suite)
     }
 
-    /// Старт загружает первую страницу, сводку, счётчики и запуски
+    /// Start loads the first page, summary, counters and launches
     @Test("Десять записей и старт → записи, сводка, счётчики и запуск загружены")
     func startLoadsFirstPageAndSummary() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -24,7 +24,7 @@ final class FeedModelTests {
 
         await model.start()
 
-        // Десять записей и запись о запуске
+        // Ten entries and a launch record
         #expect(model.items.count == 11)
         #expect(model.summary?.total == 11)
         #expect(model.shownCount == 11)
@@ -35,7 +35,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Большой журнал не читается целиком, в ленте только первая страница
+    /// Large log is not read in full, the feed has only the first page
     @Test("Тысяча записей и старт → в ленте одна страница из 100")
     func feedHoldsOnlyLoadedPages() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -50,7 +50,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Подгрузка добавляет следующие страницы в порядке журнала без повторов
+    /// Loading more appends next pages in log order without duplicates
     @Test("Подгрузка до конца → все записи в порядке журнала, без дублей")
     func loadMoreAppendsNextPageWithoutDuplicates() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -76,7 +76,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Смена фильтра сбрасывает курсор и грузит первую страницу под новый запрос
+    /// Filter change resets the cursor and loads the first page for the new query
     @Test("Две страницы и фильтр уровня → одна страница только этого уровня")
     func changingFiltersRestartsFromFirstPage() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -100,11 +100,11 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Обновление, начатое до загрузки нового фильтра, не приносит записи и счётчики старого
+    /// Refresh started before the new filter loads brings no old entries or counters
     @Test("Смена фильтра и обновление до её загрузки → только записи нового фильтра")
     func refreshDuringRestartKeepsOnlyNewFilter() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
-        // Без задержки обновление начинается сразу, пока новый фильтр ещё грузится
+        // Without delay the refresh starts at once, while the new filter is still loading
         let model = FeedModel(
             store: moth,
             searchDelay: Fixtures.Constants.delay,
@@ -119,7 +119,7 @@ final class FeedModelTests {
         await model.start()
 
         model.levels = [LogLevel.error]
-        // Модель уже загружена, поэтому повторный старт только планирует обновление
+        // Model is already loaded, so a repeated start only schedules a refresh
         await model.start()
 
         let isSettled = try await Fixtures.waitUntil {
@@ -134,7 +134,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Новые записи копятся и встают сверху по showPending, загруженный хвост сохраняется
+    /// New entries accumulate and go on top via showPending, the loaded tail is kept
     @Test("Три страницы, пять новых записей и показ новых → новые сверху, 300 прежних на месте")
     func newEntriesWhileScrolledKeepLoadedTail() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -162,7 +162,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Новые записи только считаются, лента не меняется до нажатия на плашку
+    /// New entries are only counted, the feed does not change until the pill is tapped
     @Test("Пять новых записей → пять отложенных, лента прежняя")
     func newEntriesArePendingNotInserted() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -182,7 +182,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Отложенные записи не встают в ленту сами, даже после следующих обновлений
+    /// Pending entries do not join the feed on their own, even after later refreshes
     @Test("Пять отложенных и ещё одно обновление → лента прежняя, отложенных шесть")
     func pendingEntriesStayUntilPillIsTapped() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -206,7 +206,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Нажатие на плашку ставит отложенные записи сверху
+    /// Tapping the pill puts pending entries on top
     @Test("Пять отложенных и нажатие на плашку → новые сверху, отложенных нет")
     func pillShowsPendingOnTop() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -229,7 +229,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Возврат к ленте после карточки записи не показывает отложенные сам
+    /// Returning to the feed after an entry card does not show pending entries by itself
     @Test("Лента скрыта и пять новых записей, возврат → отложены до нажатия на плашку")
     func returningToFeedKeepsEntriesPending() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -252,7 +252,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Несколько порций отложенных записей показываются сверху одним блоком без повторов
+    /// Several batches of pending entries show on top as one block without duplicates
     @Test("Две порции отложенных и показ → восемь новых сверху по порядку, без дублей")
     func showPendingInsertsAboveWithoutDuplicates() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -281,7 +281,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Больше страницы новых записей дочитываются до знакомой, загруженный хвост сохраняется
+    /// More than a page of new entries is read up to a known one, the loaded tail is kept
     @Test("Три страницы и 150 новых записей → все 450 по порядку, без дублей и перезапуска")
     func burstOverPageFillsGapWithoutRestart() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -290,7 +290,7 @@ final class FeedModelTests {
         await model.start()
         try await self.loadPages(2, into: model)
         #expect(model.items.count == 300)
-        // Без подписки все 150 записей попадают в одно обновление при повторном старте
+        // Without a subscription all 150 entries come in one refresh on a repeated start
         model.stop()
         Fixtures.log(150, into: moth, prefix: Constants.newPrefix)
         _ = try await moth.entries()
@@ -311,7 +311,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Без знакомых записей в начале журнала лента перечитывается с первой страницы
+    /// No known entries at the start of the log → the feed reloads from the first page
     @Test("Журнал очищен без подписки и пять новых записей → лента только из новых")
     func headWithoutKnownEntriesRestartsFromFirstPage() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -335,7 +335,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Очистка категории в настройках не трогает скрытую ленту, при возврате её записей нет
+    /// Clearing a category in settings leaves the hidden feed alone, its entries are gone on return
     @Test("Лента скрыта и очищена категория → прежние записи, после возврата без этой категории")
     func clearWhileHiddenRestartsOnReturn() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -367,7 +367,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Быстрые правки поиска дают ленту по последнему тексту
+    /// Rapid search edits give the feed for the latest text
     @Test("Три правки поиска подряд → лента по последнему тексту")
     func rapidSearchEditsShowLastText() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -392,7 +392,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Очистка журнала при фильтре уровня обнуляет ленту, сводку и оба счётчика
+    /// Clearing the log under a level filter resets the feed, summary and both counters
     @Test("Фильтр уровня и очистка журнала → лента, сводка и счётчики пусты")
     func clearingJournalEmptiesFeedAndSummary() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -419,7 +419,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Очистка журнала сбрасывает выбранный диапазон времени
+    /// Clearing the log resets the selected time range
     @Test("Выбран диапазон и очистка журнала → диапазона нет, запрос без дат")
     func clearJournalResetsRange() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -436,7 +436,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Баннер считает ошибки и медленные запросы только с записи о текущем запуске
+    /// Banner counts errors and slow requests only from the current launch record
     @Test("Ошибки в прошлом и текущем запуске → в баннере только ошибки и медленные текущего")
     func launchProblemsCountCurrentLaunchOnly() async throws {
         let directory = FileManager.default.temporaryDirectory
@@ -462,7 +462,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Баннер считает по запуску, а не по записи о нём, которую удаляет очистка
+    /// Banner counts by the launch, not by its launch record that clearing removes
     @Test("Очистка журнала и одна ошибка → в баннере одна ошибка")
     func launchProblemsSurviveClearedLaunchEntry() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -480,7 +480,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Начало запуска для «Весь запуск»: запись о запуске, после её удаления – первая запись
+    /// Launch start for "Whole launch" is the launch record, after its removal the first entry
     @Test("Запись о запуске есть → её дата, удалена очисткой → дата первой записи запуска")
     func currentLaunchStartFallsBackToFirstEntry() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -500,7 +500,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Кнопки баннера включают фильтр ошибок и фильтр медленных
+    /// Banner buttons turn on the error filter and the slow filter
     @Test("Показ ошибок и показ медленных → фильтр уровня ERROR и только медленные")
     func launchProblemsButtonsSetFilters() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -525,7 +525,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Счётчики плашек группы считаются без её собственного фильтра, но с остальными
+    /// Group pill counters are computed without the group's own filter, but with the others
     @Test("Выбраны ERROR и general → INFO считается без фильтра уровня, категории без своего")
     func chipCountsIgnoreOwnGroupFilter() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -542,7 +542,7 @@ final class FeedModelTests {
             return model.shownCount == 3 && model.isLoading == false
         }
 
-        // Запись о запуске в lifecycle и запись network не проходят фильтр категории
+        // Launch record in lifecycle and the network entry do not pass the category filter
         #expect(isFiltered)
         #expect(model.count(of: LogLevel.info) == 5)
         #expect(model.count(of: LogLevel.error) == 3)
@@ -553,7 +553,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Диапазон полосы становится since и until запроса, сводка его не учитывает
+    /// Strip range becomes the query since and until, the summary ignores it
     @Test("Диапазон → since и until запроса, лента пуста, сводка по всем датам")
     func rangeBecomesSinceAndUntil() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -577,7 +577,7 @@ final class FeedModelTests {
         model.stop()
     }
 
-    /// Разделитель стоит перед первой записью каждой серии одного запуска
+    /// Separator stands before the first entry of each series of one launch
     @Test("Серии запусков → разделитель перед каждой, без версии или запуска – только дата")
     func launchSeparatorsMarkEachLaunchRun() {
         let known = UUID()
@@ -618,10 +618,10 @@ final class FeedModelTests {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension FeedModelTests {
-    /// Создаёт модель с короткими задержками поиска и обновления
+    /// Creates a model with short search and refresh delays
     func makeModel(moth: Moth) -> FeedModel {
         return FeedModel(
             store: moth,
@@ -630,7 +630,7 @@ private extension FeedModelTests {
         )
     }
 
-    /// Подгружает заданное число следующих страниц
+    /// Loads the given number of next pages
     func loadPages(_ count: Int, into model: FeedModel) async throws {
         for _ in 0..<count {
             let last = try #require(model.items.last)
@@ -638,14 +638,14 @@ private extension FeedModelTests {
         }
     }
 
-    /// Сообщения новых записей от последней к первой, как в ленте «сначала новые»
+    /// Messages of new entries from last to first, as in the newest-first feed
     func newMessages(_ count: Int) -> [String] {
         return (0..<count).reversed().map { index in
             return "\(Constants.newPrefix) \(index)"
         }
     }
 
-    /// Пишет успешный запрос с длительностью ровно на пороге медленных
+    /// Writes a successful request with duration exactly at the slow threshold
     func logSlowRequest(into moth: Moth) throws {
         let url = try #require(URL(string: Constants.requestURL))
         let response = HTTPURLResponse(
@@ -664,29 +664,29 @@ private extension FeedModelTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedModelTests {
     enum Constants {
-        /// Префикс сообщений записей, добавленных после загрузки
+        /// Message prefix of entries added after loading
         static let newPrefix = "New"
 
-        /// Текст поиска и префикс подходящих записей
+        /// Search text and prefix of matching entries
         static let searchText = "xyz"
 
-        /// Префикс записей, которые подходят только под начало текста поиска
+        /// Prefix of entries that match only the start of the search text
         static let otherText = "xyq"
 
-        /// Начало диапазона, задолго до записей
+        /// Range start, long before the entries
         static let rangeStart: TimeInterval = 100
 
-        /// Конец диапазона, задолго до записей
+        /// Range end, long before the entries
         static let rangeEnd: TimeInterval = 200
 
-        /// Адрес запроса в тестах баннера
+        /// Request URL in banner tests
         static let requestURL = "https://example.com/api"
 
-        /// Успешный код ответа
+        /// Successful response code
         static let okStatus = 200
     }
 }

@@ -2,62 +2,62 @@
 import MothCore
 import SwiftUI
 
-/// Экран ленты
+/// Feed screen
 struct FeedScreen: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry timestamps
     @Environment(\.mothTimeZone) var timeZone
 
-    /// Модель ленты
+    /// Feed model
     @ObservedObject var model: FeedModel
 
-    /// Модель выгрузки журнала в файл
+    /// Model that exports the log to a file
     @StateObject var exportModel: ExportModel
 
-    /// Показан ли запрос подтверждения очистки журнала
+    /// Whether the clear log confirmation is shown
     @State var isClearConfirmationPresented = false
 
-    /// Открыт ли экран настроек
+    /// Whether the settings screen is open
     @State var isSettingsPresented = false
 
 
-    /// Файл, который показан в системном листе
+    /// File shown in the share sheet
     @State var sharedURL: URL?
 
-    /// Показан ли системный лист «Поделиться»
+    /// Whether the "Share" sheet is shown
     @State var isSharePresented = false
 
-    /// Заголовок алерта выгрузки, пока он задан, алерт показан
+    /// Export alert title, the alert is shown while it is set
     @State var shareAlertTitle: String?
 
-    /// Текст алерта выгрузки, nil – только заголовок
+    /// Export alert message, nil means title only
     @State var shareAlertMessage: String?
 
-    /// Идёт ли прокрутка ленты, включая доводку после отпускания пальца
+    /// Whether the feed is scrolling, including deceleration after the finger lifts
     @State var isScrolling = false
 
-    /// Отложенный сброс признака прокрутки, перезапускается при каждом сдвиге ленты
+    /// Delayed reset of the scrolling flag, restarted on every feed offset change
     @State var scrollIdleTask: Task<Void, Never>?
 
-    /// Открытая шторка фильтра или времени
+    /// Open filter or time sheet
     @State var activeSheet: Sheet?
 
-    /// Высота экрана ленты, от неё считается наибольшая высота шторок
+    /// Feed screen height used for the maximum sheet height
     @State var screenHeight: CGFloat = .zero
 
-    /// Замыкание кнопки закрытия, nil – кнопки нет
+    /// Close button closure, nil means no button
     let onDone: (() -> Void)?
 
-    /// Создаёт экран по модели ленты
+    /// Creates the screen from the feed model
     init(model: FeedModel, onDone: (() -> Void)? = nil) {
         self.model = model
         self.onDone = onDone
         self._exportModel = StateObject(wrappedValue: ExportModel(store: model.store))
     }
 
-    /// Содержимое экрана
+    /// Screen content
     var body: some View {
         return self.list
             .mothReportHeight()
@@ -82,7 +82,7 @@ struct FeedScreen: View {
                     self.shareMenu
                 }
             }
-            // Шторка висит на экране, а не на ленте: обновление ленты новыми записями её не закрывает
+            // The sheet is attached to the screen, not the feed, so new entries don't dismiss it
             .sheet(item: self.$activeSheet) { sheet in
                 self.sheetContent(sheet)
                     .mothTheme(self.theme)
@@ -124,18 +124,18 @@ struct FeedScreen: View {
     }
 }
 
-// MARK: - Шторки
+// MARK: - Sheets
 
 extension FeedScreen {
-    /// Шторка ленты
+    /// Feed sheet
     enum Sheet: Identifiable, Hashable {
-        /// Шторка уровня или категории
+        /// Level or category sheet
         case filter(FilterSheet.Kind)
 
-        /// Шторка времени
+        /// Time sheet
         case time
 
-        /// Идентификатор для показа шторки
+        /// Identifier for presenting the sheet
         var id: Sheet {
             return self
         }
@@ -143,7 +143,7 @@ extension FeedScreen {
 }
 
 private extension FeedScreen {
-    /// Привязка часового пояса для настроек, запись сохраняет его в логгере
+    /// Time zone binding for settings, setting it saves the zone in the logger
     var timeZoneBinding: Binding<TimeZone> {
         return Binding(
             get: { return self.model.timeZone },
@@ -151,7 +151,7 @@ private extension FeedScreen {
         )
     }
 
-    /// Содержимое открытой шторки
+    /// Content of the open sheet
     @ViewBuilder
     func sheetContent(_ sheet: Sheet) -> some View {
         switch sheet {
@@ -164,15 +164,15 @@ private extension FeedScreen {
     }
 }
 
-// MARK: - Лента
+// MARK: - Feed
 
 private extension FeedScreen {
-    /// Прокручиваемая лента: метка начала, капсулы, баннер, записи и плашка новых записей
+    /// Scrollable feed with the top marker, chips, banner, entries and new entries pill
     var list: some View {
         return ScrollViewReader { proxy in
             self.trackingTop(
                 ScrollView {
-                    // В ленивом стеке смещение метки сбрасывается и при возврате не приходит
+                    // In a lazy stack the marker offset resets and isn't reported on return
                     VStack(spacing: .zero) {
                         self.topMarker
 
@@ -201,7 +201,7 @@ private extension FeedScreen {
         }
     }
 
-    /// Секции запусков с карточками, пустое состояние и индикатор подгрузки
+    /// Launch sections with cards, empty state and loading indicator
     @ViewBuilder var rows: some View {
         if self.model.items.isEmpty && self.model.isLoading == false {
             Text(verbatim: Strings.text(Constants.emptyKey))
@@ -216,7 +216,7 @@ private extension FeedScreen {
         let slowThreshold = self.model.store.slowRequestThreshold
 
         ForEach(self.model.items) { entry in
-            // Одна вью на запись, иначе ленивый стек при каждом обновлении обходит все записи
+            // One view per entry, otherwise the lazy stack walks all entries on every update
             VStack(alignment: HorizontalAlignment.leading, spacing: Constants.cardSpacing) {
                 if let separator = separators[entry.id] {
                     self.sectionHeader(separator)
@@ -248,7 +248,7 @@ private extension FeedScreen {
         }
     }
 
-    /// Заголовок секции: «Запуск версия (сборка)» и дата серым, без версии – только дата
+    /// Section header: "Launch version (build)" and a gray date, only the date without a version
     func sectionHeader(_ separator: FeedModel.LaunchSeparator) -> some View {
         let date = TimeFormatter(date: separator.date, timeZone: self.timeZone).dateShortTime
         let titleFont = self.theme.fonts.title.weight(Font.Weight.bold)
@@ -272,10 +272,10 @@ private extension FeedScreen {
     }
 }
 
-// MARK: - Алерт ошибки
+// MARK: - Error alert
 
 private extension FeedScreen {
-    /// Привязка показа алерта ошибки ленты, закрытие сбрасывает ошибку
+    /// Feed error alert presentation binding, dismissing it clears the error
     var isErrorPresented: Binding<Bool> {
         return Binding(
             get: { return self.model.errorText != nil },
@@ -288,19 +288,19 @@ private extension FeedScreen {
     }
 }
 
-// MARK: - Шторки
+// MARK: - Sheets
 
 private extension FeedScreen {
-    /// Наибольшая высота шторок – доля высоты экрана, выше неё содержимое прокручивается
+    /// Maximum sheet height as a fraction of screen height, content scrolls beyond it
     var sheetMaxHeight: CGFloat {
         return self.screenHeight * Constants.sheetHeightRatio
     }
 }
 
-// MARK: - Клавиатура
+// MARK: - Keyboard
 
 private extension View {
-    /// Прокрутка ленты сразу убирает клавиатуру поиска на iOS 16 и новее, на iOS 15 – как обычно
+    /// Scrolling dismisses the search keyboard at once on iOS 16 and later, as usual on iOS 15
     @ViewBuilder
     func mothDismissesKeyboardOnScroll() -> some View {
         if #available(iOS 16, *) {
@@ -311,62 +311,62 @@ private extension View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedScreen {
     enum Constants {
-        /// Доля высоты экрана, выше которой шторка не растёт
+        /// Fraction of screen height the sheet won't grow beyond
         static let sheetHeightRatio: CGFloat = 0.6
 
-        /// Ключ заголовка навбара
+        /// Navigation bar title key
         static let titleKey = "feed.title"
 
-        /// Ключ заголовка секции запуска с версией
+        /// Launch section title with version key
         static let launchKey = "feed.launch"
 
-        /// Ключ пустого состояния
+        /// Empty state key
         static let emptyKey = "feed.empty"
 
-        /// Ключ заголовка алерта ошибки ленты
+        /// Feed error alert title key
         static let errorKey = "feed.error"
 
-        /// Ключ кнопки закрытия алерта
+        /// Alert dismiss button key
         static let okKey = "feed.share.ok"
 
-        /// Ключ текста подтверждения очистки
+        /// Clear confirmation message key
         static let clearConfirmKey = "feed.clear.confirm"
 
-        /// Ключ заголовка подтверждения очистки журнала
+        /// Clear log confirmation title key
         static let clearTitleKey = "feed.clear.title"
 
-        /// Ключ кнопки отмены подтверждения
+        /// Confirmation cancel button key
         static let cancelKey = "alert.cancel"
 
-        /// Ключ кнопки очистки в подтверждении
+        /// Confirmation clear button key
         static let clearActionKey = "alert.clear"
 
-        /// Расстояние между карточками
+        /// Spacing between cards
         static let cardSpacing: CGFloat = 6
 
-        /// Поля карточек по краям
+        /// Card side margins
         static let cardInset: CGFloat = 16
 
-        /// Поля заголовка секции по краям
+        /// Section header side margins
         static let headerInset: CGFloat = 20
 
-        /// Отступ заголовка секции сверху
+        /// Section header top padding
         static let headerTopPadding: CGFloat = 10
 
-        /// Отступ заголовка секции снизу, вместе с расстоянием карточек – 10
+        /// Section header bottom padding, 10 together with card spacing
         static let headerBottomPadding: CGFloat = 4
 
-        /// Зазор между заголовком секции и датой
+        /// Gap between the section header and the date
         static let headerGap = "  "
 
-        /// Отступ ленты снизу над нижней панелью
+        /// Feed bottom padding above the bottom bar
         static let listBottomPadding: CGFloat = 12
 
-        /// Отступ пустого состояния сверху
+        /// Empty state top padding
         static let emptyTopPadding: CGFloat = 48
     }
 }

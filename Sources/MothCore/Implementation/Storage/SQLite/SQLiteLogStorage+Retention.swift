@@ -5,7 +5,7 @@ import Foundation
 extension SQLiteLogStorage {
     /// Database file size in bytes
     func size() -> Int? {
-        return try? self.withDatabase(retryingOpenAfter: nil) { connection in
+        return try? self.withDatabase(SQLiteLogStorage.Access.read) { connection in
             return try self.databaseSize(connection)
         }
     }

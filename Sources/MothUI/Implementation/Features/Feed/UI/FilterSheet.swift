@@ -2,39 +2,39 @@
 import MothCore
 import SwiftUI
 
-/// Шторка «Уровень» или «Категория»
+/// "Level" or "Category" sheet
 struct FilterSheet: View {
-    /// Фильтр, который выбирается в шторке
+    /// Filter picked in the sheet
     enum Kind {
-        /// Уровни записей
+        /// Entry levels
         case level
 
-        /// Категории записей
+        /// Entry categories
         case category
     }
 
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Закрытие шторки
+    /// Sheet dismissal
     @Environment(\.dismiss) private var dismiss
 
-    /// Модель ленты, её фильтры меняются только по «Готово»
+    /// Feed model whose filters change only on "Done"
     @ObservedObject private var model: FeedModel
 
-    /// Фильтр шторки
+    /// Sheet filter
     private let kind: Kind
 
-    /// Уровни, выбранные в шторке до «Готово», пустой набор – все уровни
+    /// Levels picked in the sheet before "Done", an empty set means all levels
     @State private var draftLevels: Set<LogLevel>
 
-    /// Категории, выбранные в шторке до «Готово», пустой набор – все категории
+    /// Categories picked in the sheet before "Done", an empty set means all categories
     @State private var draftCategories: Set<LogCategory>
 
-    /// Наибольшая высота шторки, выше неё список прокручивается
+    /// Maximum sheet height, the list scrolls beyond it
     private let maxHeight: CGFloat
 
-    /// Создаёт шторку с выбранными в ленте уровнями и категориями и наибольшей высотой
+    /// Creates the sheet with the feed's selected levels and categories and a maximum height
     init(model: FeedModel, kind: Kind, maxHeight: CGFloat) {
         self.model = model
         self.kind = kind
@@ -43,7 +43,7 @@ struct FilterSheet: View {
         self._draftCategories = State(initialValue: model.categories)
     }
 
-    /// Содержимое шторки
+    /// Sheet content
     var body: some View {
         return VStack(alignment: HorizontalAlignment.leading, spacing: Constants.spacing) {
             self.header
@@ -65,10 +65,10 @@ struct FilterSheet: View {
     }
 }
 
-// MARK: - Части
+// MARK: - Parts
 
 private extension FilterSheet {
-    /// Строки выбранного фильтра
+    /// Rows of the selected filter
     @ViewBuilder
     var rows: some View {
         switch self.kind {
@@ -81,10 +81,10 @@ private extension FilterSheet {
     }
 }
 
-// MARK: - Шапка
+// MARK: - Header
 
 private extension FilterSheet {
-    /// Шапка «Сбросить» / «Уровень» или «Категория» / «Готово»
+    /// "Reset" / "Level" or "Category" / "Done" header
     var header: some View {
         return HStack {
             Button(Strings.text(Constants.resetKey)) {
@@ -111,7 +111,7 @@ private extension FilterSheet {
         .font(self.theme.fonts.body)
     }
 
-    /// Ключ заголовка шторки
+    /// Sheet title key
     var titleKey: String {
         switch self.kind {
         case .level:
@@ -122,7 +122,7 @@ private extension FilterSheet {
         }
     }
 
-    /// Применяет выбор шторки к ленте, без изменений лента не перечитывается
+    /// Applies the sheet selection to the feed, the feed isn't reloaded without changes
     func apply() {
         switch self.kind {
         case .level:
@@ -142,32 +142,32 @@ private extension FilterSheet {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FilterSheet {
     enum Constants {
-        /// Ключ кнопки «Сбросить»
+        /// "Reset" button key
         static let resetKey = "time.reset"
 
-        /// Ключ кнопки «Готово»
+        /// "Done" button key
         static let doneKey = "feed.done"
 
-        /// Ключ заголовка шторки уровня
+        /// Level sheet title key
         static let levelTitleKey = "feed.level.title"
 
-        /// Ключ заголовка шторки категории
+        /// Category sheet title key
         static let categoryTitleKey = "feed.category"
 
-        /// Расстояние между шапкой и списком
+        /// Spacing between the header and the list
         static let spacing: CGFloat = 14
 
-        /// Отступы шторки по краям
+        /// Sheet side padding
         static let horizontalPadding: CGFloat = 16
 
-        /// Отступ шторки сверху, под ручкой
+        /// Sheet top padding below the grabber
         static let topPadding: CGFloat = 20
 
-        /// Отступ списка снизу, над краем экрана
+        /// List bottom padding above the screen edge
         static let bottomPadding: CGFloat = 16
     }
 }

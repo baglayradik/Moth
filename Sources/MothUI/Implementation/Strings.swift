@@ -1,15 +1,15 @@
 #if os(iOS)
 import Foundation
 
-/// Тексты MothUI на языке приложения
+/// MothUI texts in the app language
 enum Strings {
-    /// Возвращает строку по ключу на языке приложения
+    /// Returns the string for the key in the app language
     static func text(_ key: String) -> String {
         return Strings.bundle.localizedString(forKey: key, value: nil, table: nil)
     }
 
-    /// Возвращает строку на языке заданной локали, без перевода на этот язык – на английском
-    /// - parameter locale: Локаль, nil – язык приложения
+    /// Returns the string in the locale language, English when there is no translation
+    /// - parameter locale: Locale, nil for the app language
     static func text(_ key: String, locale: Locale?) -> String {
         guard let locale = locale else {
             return Strings.text(key)
@@ -20,7 +20,7 @@ enum Strings {
         return Strings.bundle(for: preferences).localizedString(forKey: key, value: nil, table: nil)
     }
 
-    /// Бандл перевода, ближайшего к заданным языкам, без совпадения – английского
+    /// Bundle of the translation closest to the given languages, English when none matches
     static func bundle(for preferences: [String]) -> Bundle {
         let language = Bundle.preferredLocalizations(
             from: Bundle.module.localizations,
@@ -39,10 +39,10 @@ enum Strings {
     }
 }
 
-// MARK: - Язык приложения
+// MARK: - App Language
 
 extension Strings {
-    /// Язык текстов MothUI
+    /// Language of MothUI texts
     static let locale = Locale(
         identifier: Bundle.preferredLocalizations(
             from: Bundle.module.localizations,
@@ -52,18 +52,18 @@ extension Strings {
 }
 
 private extension Strings {
-    /// Перевод на языке, который выбрало приложение, а не устройство
+    /// Translation in the language the app chose, not the device
     static let bundle = Strings.bundle(for: Bundle.main.preferredLocalizations)
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension Strings {
     enum Constants {
-        /// Расширение папки перевода
+        /// Extension of a translation folder
         static let lprojExtension = "lproj"
 
-        /// Язык, если среди переводов нет языка приложения
+        /// Language used when there is no translation for the app language
         static let fallbackLanguage = "en"
     }
 }

@@ -1,24 +1,24 @@
 import Foundation
 @testable import MothCore
 
-/// Часы, время которых тест двигает вручную
-final class FakeClock: Sendable {
-    /// Текущее время часов
+/// Clock whose time the test moves manually
+final class StubClock: Sendable {
+    /// Current clock time
     private let current: Locked<Date>
 
-    /// Создаёт часы с заданным начальным временем
+    /// Creates a clock with the given start time
     init(start: Date) {
         self.current = Locked(start)
     }
 
-    /// Текущее время часов
+    /// Current clock time
     var now: Date {
         return self.current.withLock { date in
             return date
         }
     }
 
-    /// Сдвигает время вперёд на интервал
+    /// Moves the time forward by the interval
     func advance(by interval: TimeInterval) {
         self.current.withLock { date in
             date = date.addingTimeInterval(interval)

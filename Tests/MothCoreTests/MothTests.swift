@@ -2,42 +2,42 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Нагрузка, которая считает свои кодирования
-private struct FakeCountingPayload: LogPayload {
-    /// Вид нагрузки
+/// Payload that counts its encodings
+private struct StubCountingPayload: LogPayload {
+    /// Payload kind
     static let kind = "counting"
 
-    /// Сколько раз нагрузка кодировалась
+    /// How many times the payload was encoded
     static let encodeCount = Locked(0)
 
-    /// Считает кодирование и кодирует пустой объект
+    /// Counts the encoding and encodes an empty object
     func encode(to encoder: any Encoder) throws {
-        FakeCountingPayload.encodeCount.withLock { count in
+        StubCountingPayload.encodeCount.withLock { count in
             count += 1
         }
 
         _ = encoder.singleValueContainer()
     }
 
-    /// Создаёт пустую нагрузку
+    /// Creates an empty payload
     init() {}
 
-    /// Декодирует пустую нагрузку
+    /// Decodes an empty payload
     init(from decoder: any Decoder) throws {}
 }
 
 final class MothTests: Sendable {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique for each test
     private let suite = "\(Constants.suitePrefix)\(UUID())"
 
-    /// Запрос оплаты без query
+    /// Payment request without a query
     private let request = URLRequest(url: Fixtures.Constants.payURL)
 
     deinit {
         UserDefaults.standard.removePersistentDomain(forName: self.suite)
     }
 
-    // MARK: - Запись и фильтры
+    // MARK: - Writing and filters
 
     @Test("Launch entry is written on init")
     func launchEntryIsWrittenOnInit() async throws {
@@ -106,15 +106,15 @@ final class MothTests: Sendable {
     func rejectedEntryDoesNotEncodePayload() async throws {
         let moth = self.makeMoth()
 
-        moth.debug("debug", payload: FakeCountingPayload())
+        moth.debug("debug", payload: StubCountingPayload())
         _ = try await moth.count()
 
-        #expect(FakeCountingPayload.encodeCount.withLock { count in return count } == .zero)
+        #expect(StubCountingPayload.encodeCount.withLock { count in return count } == .zero)
     }
 
     @Test("Entry with storage disabled is not stored but reaches console sink")
     func entryWithStorageDisabledIsNotStoredButReachesConsoleSink() async throws {
-        let sink = FakeSink(output: .console)
+        let sink = StubSink(output: .console)
         let moth = self.makeMoth(sinks: [sink])
         moth.setEnabled(false, output: .storage, for: Constants.payments)
         moth.setEnabled(true, output: .console, for: Constants.payments)
@@ -128,7 +128,7 @@ final class MothTests: Sendable {
 
     @Test("Entry with both outputs disabled is dropped")
     func entryWithBothOutputsDisabledIsDropped() async throws {
-        let sink = FakeSink(output: .console)
+        let sink = StubSink(output: .console)
         let moth = self.makeMoth(sinks: [sink])
         moth.setEnabled(false, output: .storage, for: Constants.payments)
         moth.setEnabled(false, output: .console, for: Constants.payments)
@@ -211,7 +211,7 @@ final class MothTests: Sendable {
         #expect(source.line == line)
     }
 
-    // MARK: - Маскирование и обрезка
+    // MARK: - Masking and truncation
 
     @Test("Stored entry is masked by default")
     func storedEntryIsMaskedByDefault() async throws {
@@ -225,7 +225,7 @@ final class MothTests: Sendable {
 
     @Test("Stores unmasked keeps original but sinks get masked")
     func storesUnmaskedKeepsOriginalButSinksGetMasked() async throws {
-        let sink = FakeSink()
+        let sink = StubSink()
         let moth = self.makeMoth(
             masking: Moth.Masking(keys: ["phone"], storesUnmasked: true),
             sinks: [sink]
@@ -239,10 +239,12 @@ final class MothTests: Sendable {
         #expect(sent?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
     }
 
-    @Test("Oversized entry is stored truncated and masked")
-    func oversizedEntryIsStoredTruncatedAndMasked() async throws {
+    @Test("Oversized entry with storesUnmasked is stored truncated and masked")
+    func oversizedEntryIsStoredTruncatedMasked() async throws {
+        let sink = StubSink()
         let moth = self.makeMoth(
             masking: Moth.Masking(keys: ["phone"], storesUnmasked: true),
+            sinks: [sink],
             maxTextSize: Constants.smallMaxTextSize
         )
 
@@ -253,11 +255,34 @@ final class MothTests: Sendable {
 
         let stored = try #require(try await self.appEntries(moth).first)
         let kept = String(repeating: "a", count: Constants.smallMaxTextSize)
+        let sent = sink.entries.first { entry in return entry.message.hasPrefix(kept) }
         #expect(stored.message.hasPrefix(kept + "… [truncated"))
         #expect(stored.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
+        #expect(sent?.message.hasPrefix(kept + "… [truncated") == true)
+        #expect(sent?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
     }
 
-    // MARK: - Сеть
+    @Test("Oversized network body with storesUnmasked is exported masked")
+    func oversizedNetworkBodyIsExportedMasked() async throws {
+        let moth = self.makeMoth(
+            masking: Moth.Masking(keys: ["phone"], storesUnmasked: true),
+            maxTextSize: Constants.bodyMaxTextSize
+        )
+        let padding = String(repeating: "a", count: Constants.bodyPaddingLength)
+        let body = #"{"phone":"\#(Fixtures.Constants.phone)","pad":"\#(padding)"}"#
+
+        moth.network(
+            request: URLRequest(url: Fixtures.Constants.baseURL),
+            response: Fixtures.okResponse,
+            body: Data(body.utf8),
+            duration: Constants.networkDuration
+        )
+
+        let json = String(decoding: try await moth.export(.jsonl), as: UTF8.self)
+        #expect(json.contains(Fixtures.Constants.phone) == false)
+    }
+
+    // MARK: - Network
 
     @Test("Server error is stored as error and passes warning minimum")
     func serverErrorIsStoredAsErrorAndPassesWarningMinimum() async throws {
@@ -396,7 +421,7 @@ final class MothTests: Sendable {
         #expect(entry.consoleText == "[payments] Paid\nplain text")
     }
 
-    // MARK: - Изменения
+    // MARK: - Changes
 
     @Test("Changes yield appended entry")
     func changesYieldAppendedEntry() async throws {
@@ -415,14 +440,14 @@ final class MothTests: Sendable {
 
     @Test("Changes skip console only entries")
     func changesSkipConsoleOnlyEntries() async throws {
-        let sink = FakeSink(output: .console)
+        let sink = StubSink(output: .console)
         let moth = self.makeMoth(sinks: [sink])
         moth.setEnabled(false, output: .storage, for: Constants.payments)
         moth.setEnabled(true, output: .console, for: Constants.payments)
         let changes = moth.changes
 
         moth.info(Constants.paidMessage, category: Constants.payments)
-        // Потребитель один, поэтому событие о «paid» пришло бы раньше маркера
+        // Single consumer, so the "paid" event would have arrived before the marker
         moth.info(Constants.markerMessage)
 
         let received = await self.collect(changes) { change in
@@ -525,7 +550,7 @@ final class MothTests: Sendable {
                 slowRequestThreshold: value
             ))
 
-            #expect(moth.slowRequestThreshold == Moth.Configuration.defaultSlowRequestThreshold)
+            #expect(moth.slowRequestThreshold == Moth.Configuration.Constants.slowRequestThreshold)
         }
     }
 
@@ -626,7 +651,7 @@ final class MothTests: Sendable {
 
     @Test("Custom output sink receives entries when storage and console are off")
     func customOutputSinkReceivesEntriesWhenStorageAndConsoleAreOff() async throws {
-        let sink = FakeSink(output: Constants.customOutput)
+        let sink = StubSink(output: Constants.customOutput)
         let moth = self.makeMoth(sinks: [sink])
         moth.setEnabled(false, output: .storage, for: Constants.payments)
         moth.setEnabled(false, output: .console, for: Constants.payments)
@@ -670,10 +695,10 @@ final class MothTests: Sendable {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension MothTests {
-    /// Создаёт логгер в памяти с отдельным набором настроек
+    /// Creates an in-memory logger with a separate settings suite
     func makeMoth(
         minimumLevel: LogLevel = .info,
         masking: Moth.Masking? = Moth.Masking(keys: ["phone"]),
@@ -696,7 +721,7 @@ private extension MothTests {
         return Moth(configuration: configuration)
     }
 
-    /// Создаёт логгер с базой SQLite в каталоге и отдельным набором настроек
+    /// Creates a logger with an SQLite database in a directory and a separate settings suite
     func makeSQLiteMoth(
         directory: URL,
         suite: String,
@@ -712,7 +737,7 @@ private extension MothTests {
         return Moth(configuration: configuration)
     }
 
-    /// Заполняет базу старыми записями и возвращает её размер, он же лимит для чистки
+    /// Fills the database with old entries and returns its size, which is also the cleanup limit
     func prefill(directory: URL) async throws -> Int {
         let storage = SQLiteLogStorage(directory: directory)
         let body = String(repeating: "p", count: Constants.prefillMessageLength)
@@ -738,7 +763,7 @@ private extension MothTests {
         return Int((pages.first ?? .zero) * (size.first ?? .zero))
     }
 
-    /// Записи из строк JSONL
+    /// Entries from JSONL lines
     static func decodedLines(_ data: Data) throws -> [LogEntry] {
         return try String(decoding: data, as: UTF8.self)
             .split(separator: "\n")
@@ -747,13 +772,13 @@ private extension MothTests {
             }
     }
 
-    /// Записи приложения от старых к новым, без записи о запуске
+    /// App entries from oldest to newest, without the launch entry
     func appEntries(_ moth: Moth) async throws -> [LogEntry] {
         return try await moth.entries(matching: LogQuery(order: .oldestFirst))
             .filter { entry in return entry.category != .lifecycle }
     }
 
-    /// Ответ на запрос оплаты с заданным кодом
+    /// Payment request response with the given status code
     func response(statusCode: Int) throws -> HTTPURLResponse {
         let response = HTTPURLResponse(
             url: Fixtures.Constants.payURL,
@@ -765,7 +790,7 @@ private extension MothTests {
         return try #require(response)
     }
 
-    /// Копит изменения до подходящего, nil – если оно не пришло за две секунды
+    /// Collects changes until a matching one, nil if it does not arrive within two seconds
     func collect(
         _ changes: AsyncStream<LogChange>,
         until isLast: @escaping @Sendable (LogChange) -> Bool
@@ -797,7 +822,7 @@ private extension MothTests {
         }
     }
 
-    /// Проверяет, что изменение – добавленная запись с сообщением
+    /// Checks that the change is an added entry with the message
     static func isAppended(_ change: LogChange, message: String) -> Bool {
         guard case let .appended(entry) = change else {
             return false
@@ -807,89 +832,98 @@ private extension MothTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothTests {
     enum Constants {
-        /// Сколько записей пишется в тесте медленного подписчика
+        /// Number of entries written in the slow subscriber test
         static let slowEntryCount = 200
 
-        /// Сколько сообщений пишется в тесте листания
+        /// Number of messages written in the paging test
         static let pagedMessageCount = 25
 
-        /// Размер страницы в тесте листания
+        /// Page size in the paging test
         static let pagedMessageLimit = 10
 
-        /// Сколько событий хранится для медленного подписчика
+        /// Number of events kept for a slow subscriber
         static let changesBufferLimit = 100
 
-        /// Префикс имени набора UserDefaults
+        /// UserDefaults suite name prefix
         static let suitePrefix = "moth.tests."
 
-        /// Простое сообщение записи
+        /// Plain entry message
         static let infoMessage = "info"
 
-        /// Сообщение записи категории payments
+        /// Entry message in the payments category
         static let paidMessage = "paid"
 
-        /// Сообщение, после которого поток изменений считается прочитанным
+        /// Message after which the change stream counts as read
         static let markerMessage = "marker"
 
-        /// Адрес корня без пути
+        /// Root URL without a path
         static let rootURL = "https://api.test"
 
-        /// Категория, настройки которой меняют тесты
+        /// Category whose settings the tests change
         static let payments: LogCategory = "payments"
 
-        /// Сообщение сетевой записи оплаты
+        /// Payment network entry message
         static let payMessage = "GET https://api.test/v1/pay"
 
-        /// Адрес оплаты с query
+        /// Payment URL with a query
         static let payURLWithQuery = "https://api.test/v1/pay?id=1"
 
-        /// Адрес оплаты с логином и паролем
+        /// Payment URL with a login and password
         static let payURLWithCredentials = "https://user:secret@api.test/v1/pay"
 
-        /// Лимит записей в памяти
+        /// In-memory entry limit
         static let storageLimit = 10_000
 
-        /// Размер текстового поля по умолчанию в байтах
+        /// Default text field size in bytes
         static let defaultMaxTextSize = 32 * 1024
 
-        /// Маленький лимит поля, чтобы длинное сообщение обрезалось
+        /// Small field limit so a long message gets truncated
         static let smallMaxTextSize = 16
 
-        /// Длина сообщения, которое больше маленького лимита
+        /// Length of a message over the small limit
         static let longMessageLength = 40
 
-        /// Сколько записей пишется из параллельных задач
+        /// Text limit that keeps the whole phone in a truncated body
+        static let bodyMaxTextSize = 64
+
+        /// Padding that makes a body longer than bodyMaxTextSize
+        static let bodyPaddingLength = 200
+
+        /// Duration of a test network exchange in seconds
+        static let networkDuration: TimeInterval = 0.1
+
+        /// Number of entries written from parallel tasks
         static let concurrentEntryCount = 1000
 
-        /// Сколько раз читатель читает лог во время записи
+        /// How many times the reader reads the log during writing
         static let readRounds = 50
 
-        /// Размер страницы, которую читает читатель
+        /// Page size the reader reads
         static let readLimit = 100
 
-        /// Размер тела ответа, которое больше лимита поля, 5 МБ
+        /// Response body size over the field limit, 5 MB
         static let hugeBodySize = 5 * 1024 * 1024
 
-        /// Сколько записей выгружается несколькими страницами
+        /// Number of entries exported across several pages
         static let pagedEntryCount = 2_500
 
-        /// Назначение своего получателя, например Crashlytics
+        /// Destination of a custom sink, for example Crashlytics
         static let customOutput = LogOutput(rawValue: "crashlytics")
 
-        /// Сколько старых записей лежит в базе до выгрузки
+        /// Number of old entries in the database before export
         static let prefillCount = 3_000
 
-        /// Длина сообщения старой записи
+        /// Old entry message length
         static let prefillMessageLength = 300
 
-        /// Сколько записей пишется во время выгрузки
+        /// Number of entries written during export
         static let writtenDuringExport = 1_500
 
-        /// Сколько ждать нужное изменение
+        /// How long to wait for the expected change
         static let collectTimeout: UInt64 = 2_000_000_000
     }
 }

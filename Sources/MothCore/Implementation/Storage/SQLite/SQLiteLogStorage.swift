@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Persistent log entry storage in an SQLite database with text search
 actor SQLiteLogStorage {
@@ -11,7 +14,10 @@ actor SQLiteLogStorage {
     /// Maximum number of buffered entries while the database is unavailable
     static let pendingLimit = 1000
 
-    /// Pause between attempts to open an unavailable database on write
+    /// Insertion number of the first buffered entry, below zero to never match a database rowid
+    static let firstPendingSeq = Int64.min
+
+    /// Pause before a write retries after a failed open or write
     static let retryInterval: TimeInterval = 5
 
     /// Default directory, Moth in the app folder inside Application Support
@@ -38,18 +44,47 @@ actor SQLiteLogStorage {
     var connection: SQLiteConnection?
 
     /// Entries waiting to be written while the database is unavailable, in append order
-    var pending: [LogEntry] = []
+    var pending: [StoredEntry] = []
 
-    /// Time of the last attempt to open the database
-    var lastOpenAttempt: Date?
+    /// Insertion number of the next buffered entry, it keeps growing after the buffer is flushed
+    var nextPendingSeq = SQLiteLogStorage.firstPendingSeq
 
-    /// Time of the last failed write to the open database, for example when out of space
-    var lastWriteFailure: Date?
+    /// Time of the last failed open or write, nil after a successful write
+    var lastFailure: Date?
+
+    /// Notification center that reports protected data availability
+    private let notificationCenter: NotificationCenter
+
+    /// Observer that reopens the database once protected data becomes available after unlock
+    nonisolated(unsafe) private var protectedDataObserver: (any NSObjectProtocol)?
 
     /// Creates the storage, the database opens on first access
-    init(directory: URL, now: @escaping @Sendable () -> Date = Date.init) {
+    init(
+        directory: URL,
+        notificationCenter: NotificationCenter = NotificationCenter.default,
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
         self.directory = directory
+        self.notificationCenter = notificationCenter
         self.now = now
+
+        #if canImport(UIKit)
+        self.protectedDataObserver = notificationCenter.addObserver(
+            forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            Task {
+                await self?.reopenIfNeeded()
+            }
+        }
+        #endif
+    }
+
+    deinit {
+        if let observer = self.protectedDataObserver {
+            self.notificationCenter.removeObserver(observer)
+        }
     }
 }
 
@@ -58,7 +93,7 @@ actor SQLiteLogStorage {
 extension SQLiteLogStorage: LogStorage {
     /// Appends entries in one transaction, skipping an entry whose ID is already stored
     func append(_ entries: [LogEntry]) throws {
-        try self.store(entries, retryingOpenAfter: SQLiteLogStorage.retryInterval)
+        try self.store(entries, access: SQLiteLogStorage.Access.write)
     }
 
     /// Returns entries for the query, decoding JSON off the actor so reads do not block writes
@@ -82,7 +117,7 @@ extension SQLiteLogStorage: LogStorage {
         return try self.withDatabaseOrBuffer { connection in
             return try SQLiteLogStorage.count(matching: query, in: connection)
         } buffer: {
-            return self.pending.count { entry in return query.matches(entry) }
+            return self.pending.count { stored in return query.matches(stored.entry) }
         }
     }
 
@@ -90,7 +125,7 @@ extension SQLiteLogStorage: LogStorage {
     func remove(matching query: LogQuery) throws {
         let statement = SQLiteLogStorage.removeCommand(for: query)
 
-        self.pending.removeAll { entry in return query.matches(entry) }
+        self.pending.removeAll { stored in return query.matches(stored.entry) }
 
         if query.hasNoFilters {
             // The set-aside corrupted database holds entries that a full clear must not keep
@@ -107,32 +142,36 @@ extension SQLiteLogStorage: LogStorage {
             return
         }
     }
+}
 
+// MARK: - Reopening
+
+extension SQLiteLogStorage {
     /// Tries to open an unavailable database right away and flush the buffer into it
-    func reopenIfNeeded() async {
+    func reopenIfNeeded() {
         guard self.connection == nil else {
             return
         }
 
         // store throws only encoding errors of new entries and there are none here
-        try? self.store([], retryingOpenAfter: .zero)
+        try? self.store([], access: SQLiteLogStorage.Access.reopen)
     }
 }
 
 // MARK: - Selected Rows
 
 extension SQLiteLogStorage {
-    /// Selected rows from the database, or buffered entries while it is unavailable
-    enum Rows<Row: Sendable>: Sendable {
+    /// Selected rows from the database, or the buffer result while it is unavailable
+    enum Rows<Row: Sendable, Buffered: Sendable>: Sendable {
         /// Rows from the database
         case stored([Row])
 
-        /// Buffered entries in query order
-        case buffered([LogEntry])
+        /// Result from buffered entries in query order
+        case buffered(Buffered)
     }
 
     /// Entry JSON for the query without decoding, buffered entries if the database is unavailable
-    func rows(matching query: LogQuery) throws -> Rows<Data> {
+    func rows(matching query: LogQuery) throws -> Rows<Data, [LogEntry]> {
         let statement = SQLiteLogStorage.entriesCommand(for: query)
 
         return try self.withDatabaseOrBuffer { connection in
@@ -140,9 +179,11 @@ extension SQLiteLogStorage {
                 return row.blob(.zero)
             }
 
-            return Rows<Data>.stored(payloads)
+            return Rows<Data, [LogEntry]>.stored(payloads)
         } buffer: {
-            return Rows<Data>.buffered(self.pending.applying(query))
+            let entries = self.pending.map { stored in return stored.entry }
+
+            return Rows<Data, [LogEntry]>.buffered(entries.applying(query))
         }
     }
 }

@@ -2,38 +2,38 @@ import Foundation
 import Testing
 @testable import MothCore
 
-/// Подделка чтения, которая запоминает запросы требований протокола
-private final class FakeLogReader: LogReader {
-    /// Запросы из вызовов по порядку
+/// Reader stub that records the queries passed to the protocol requirements
+private final class StubLogReader: LogReader {
+    /// Queries from calls in order
     let queries = Locked<[LogQuery]>([])
 
-    /// Запоминает запрос и возвращает пустую выборку
+    /// Records the query and returns an empty result
     func entries(matching query: LogQuery) async throws -> [LogEntry] {
         self.remember(query)
 
         return []
     }
 
-    /// Запоминает запрос и возвращает ноль
+    /// Records the query and returns zero
     func count(matching query: LogQuery) async throws -> Int {
         self.remember(query)
 
         return .zero
     }
 
-    /// Запоминает запрос
+    /// Records the query
     func clear(matching query: LogQuery) async throws {
         self.remember(query)
     }
 
-    /// Запоминает запрос и возвращает пустые данные
+    /// Records the query and returns empty data
     func export(_ format: LogExportFormat, matching query: LogQuery) async throws -> Data {
         self.remember(query)
 
         return Data()
     }
 
-    /// Добавляет запрос в список
+    /// Appends the query to the list
     private func remember(_ query: LogQuery) {
         self.queries.withLock { queries in
             queries.append(query)
@@ -41,20 +41,20 @@ private final class FakeLogReader: LogReader {
     }
 }
 
-/// Тесты сокращений LogReader на подделке
+/// Tests of LogReader shorthands on a stub
 struct LogReaderTests {
-    /// Сокращения без запроса передают требованиям запрос всего журнала
+    /// Shorthands without a query pass a whole-log query to the requirements
     @Test("entries, count, clear и export без запроса → четыре запроса всего журнала")
     func shortcutsQueryWholeJournal() async throws {
-        let fake = FakeLogReader()
-        let reader: any LogReader = fake
+        let stub = StubLogReader()
+        let reader: any LogReader = stub
 
         _ = try await reader.entries()
         _ = try await reader.count()
         try await reader.clear()
         _ = try await reader.export(.html)
 
-        let queries = fake.queries.withLock { queries in
+        let queries = stub.queries.withLock { queries in
             return queries
         }
 

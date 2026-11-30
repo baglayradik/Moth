@@ -2,10 +2,10 @@
 import MothCore
 import SwiftUI
 
-// MARK: - Навбар
+// MARK: - Navigation bar
 
 extension FeedScreen {
-    /// Кнопка закрытия, видна только при заданном замыкании
+    /// Close button, shown only when the closure is set
     @ViewBuilder var closeButton: some View {
         if let onDone = self.onDone {
             Button(action: onDone) {
@@ -15,7 +15,7 @@ extension FeedScreen {
         }
     }
 
-    /// Меню «Поделиться»: HTML и JSONL, с текущими фильтрами и весь журнал
+    /// "Share" menu with HTML and JSONL, filtered and full log
     @ViewBuilder var shareMenu: some View {
         if self.exportModel.isPreparing {
             ProgressView()
@@ -33,14 +33,14 @@ extension FeedScreen {
         }
     }
 
-    /// Пункт меню выгрузки в заданном формате
+    /// Menu item that exports in the given format
     func shareButton(_ key: String, _ format: LogExportFormat, filtered: Bool) -> some View {
         return Button(Strings.text(key)) {
             self.share(format, query: filtered ? self.model.query : nil)
         }
     }
 
-    /// Выгружает файл и показывает системный лист, пустую выборку и ошибку – алертом
+    /// Exports a file and shows the share sheet, empty results and errors as an alert
     func share(_ format: LogExportFormat, query: LogQuery?) {
         Task {
             do {
@@ -56,7 +56,7 @@ extension FeedScreen {
         }
     }
 
-    /// Привязка показа алерта выгрузки, закрытие сбрасывает текст
+    /// Export alert presentation binding, dismissing it clears the text
     var isShareAlertPresented: Binding<Bool> {
         return Binding(
             get: { return self.shareAlertTitle != nil },
@@ -69,41 +69,41 @@ extension FeedScreen {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedScreen {
     enum Constants {
-        /// Ключ озвучки кнопки закрытия
+        /// Close button accessibility label key
         static let closeKey = "feed.close"
 
-        /// Ключ озвучки кнопки «Поделиться»
+        /// "Share" button accessibility label key
         static let shareKey = "feed.share"
 
-        /// Ключ пункта HTML с фильтрами
+        /// Filtered HTML item key
         static let htmlFilteredKey = "feed.share.htmlFiltered"
 
-        /// Ключ пункта HTML со всем журналом
+        /// Full log HTML item key
         static let htmlAllKey = "feed.share.htmlAll"
 
-        /// Ключ пункта JSONL с фильтрами
+        /// Filtered JSONL item key
         static let jsonlFilteredKey = "feed.share.jsonlFiltered"
 
-        /// Ключ пункта JSONL со всем журналом
+        /// Full log JSONL item key
         static let jsonlAllKey = "feed.share.jsonlAll"
 
-        /// Ключ озвучки подготовки файла
+        /// File preparation accessibility label key
         static let preparingKey = "feed.share.preparing"
 
-        /// Ключ заголовка алерта ошибки выгрузки
+        /// Export error alert title key
         static let shareErrorKey = "feed.share.error"
 
-        /// Ключ заголовка алерта пустой выборки
+        /// Empty results alert title key
         static let shareEmptyKey = "feed.share.empty"
 
-        /// Значок закрытия
+        /// Close icon
         static let closeIcon = "xmark"
 
-        /// Значок «Поделиться»
+        /// "Share" icon
         static let shareIcon = "square.and.arrow.up"
     }
 }

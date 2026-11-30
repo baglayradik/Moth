@@ -2,19 +2,19 @@
 import Foundation
 import MothCore
 
-// MARK: - Разделители запусков
+// MARK: - Launch separators
 
 extension FeedModel {
-    /// Заголовок секции запуска: версия со сборкой и дата запуска
+    /// Launch section header: version with build and launch date
     struct LaunchSeparator: Equatable {
-        /// Версия и сборка, nil – запуск неизвестен или версии в нём нет
+        /// Version and build, nil if the launch is unknown or has no version
         let version: String?
 
-        /// Дата записи о запуске, у неизвестного запуска – дата первой записи секции
+        /// Launch entry date, or the section's first entry date for an unknown launch
         let date: Date
     }
 
-    /// Разделители запусков по идентификатору записи, перед которой они стоят
+    /// Launch separators keyed by the ID of the entry they precede
     static func launchSeparators(
         in items: [LogEntry],
         launches: [UUID: LogLaunch]
@@ -38,10 +38,10 @@ extension FeedModel {
     }
 }
 
-// MARK: - Версия запуска
+// MARK: - Launch version
 
 extension FeedModel {
-    /// Версия и сборка запуска, nil – запуск неизвестен или в нём нет ни того, ни другого
+    /// Launch version and build, nil if the launch is unknown or has neither
     nonisolated static func version(of launch: LogLaunch?) -> String? {
         let build = launch?.build.map { build in return "(\(build))" }
         let parts = [launch?.appVersion, build].compactMap { part in return part }
@@ -54,11 +54,11 @@ extension FeedModel {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedModel {
     enum Constants {
-        /// Разделитель версии и сборки в заголовке запуска
+        /// Separator between version and build in the launch header
         static let titleSeparator = " "
     }
 }

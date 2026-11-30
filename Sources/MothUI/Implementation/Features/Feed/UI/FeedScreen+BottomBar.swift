@@ -2,10 +2,10 @@
 import MothCore
 import SwiftUI
 
-// MARK: - Нижняя панель
+// MARK: - Bottom bar
 
 extension FeedScreen {
-    /// Поле поиска в стеклянной капсуле и круглая кнопка «…» над затуханием ленты
+    /// Search field in a glass capsule and a round "…" button above the feed fade
     var bottomBar: some View {
         return HStack(spacing: Constants.spacing) {
             self.searchField
@@ -17,7 +17,7 @@ extension FeedScreen {
         .background(self.fade)
     }
 
-    /// Очищает журнал, ошибку показывает алертом ленты
+    /// Clears the log and shows an error as a feed alert
     func clearJournal() {
         Task {
             do {
@@ -29,10 +29,10 @@ extension FeedScreen {
     }
 }
 
-// MARK: - Переход по флагу
+// MARK: - Flag-driven navigation
 
 extension View {
-    /// Переход по флагу: на iOS 16 и новее navigationDestination, на iOS 15 – скрытая ссылка
+    /// Flag-driven navigation: navigationDestination on iOS 16 and later, a hidden link on iOS 15
     @ViewBuilder
     func mothNavigationDestination<Destination: View>(
         isPresented: Binding<Bool>,
@@ -51,10 +51,10 @@ extension View {
     }
 }
 
-// MARK: - Части
+// MARK: - Parts
 
 private extension FeedScreen {
-    /// Поле поиска по тексту модели с кнопкой очистки
+    /// Search field for the model text with a clear button
     var searchField: some View {
         return HStack(spacing: Constants.searchSpacing) {
             Image(systemName: Constants.searchIcon)
@@ -82,7 +82,7 @@ private extension FeedScreen {
         .mothGlass(in: Capsule())
     }
 
-    /// Круглая кнопка «…»: порядок, настройки и очистка журнала
+    /// Round "…" button with order, settings and log clearing
     var moreMenu: some View {
         return Menu {
             Picker(selection: self.$model.order) {
@@ -91,7 +91,7 @@ private extension FeedScreen {
             } label: {
                 Label(Strings.text(Constants.orderKey), systemImage: Constants.orderIcon)
             }
-            // Порядок – подменю с иконкой, как соседние пункты, иначе текст пунктов не на одной линии
+            // Order is a submenu with an icon like its siblings so item titles line up
             .pickerStyle(MenuPickerStyle())
 
             Button {
@@ -117,7 +117,7 @@ private extension FeedScreen {
         .accessibilityLabel(Text(verbatim: Strings.text(Constants.menuKey)))
     }
 
-    /// Затухание ленты под панелью к цвету фона
+    /// Feed fade to the background color under the bar
     var fade: some View {
         let background = self.theme.colors.background
 
@@ -132,74 +132,74 @@ private extension FeedScreen {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedScreen {
     enum Constants {
-        /// Ключ подсказки поля поиска
+        /// Search field placeholder key
         static let searchKey = "feed.search"
 
-        /// Ключ озвучки очистки поиска
+        /// Clear search accessibility label key
         static let clearSearchKey = "feed.search.clear"
 
-        /// Ключ озвучки кнопки «…»
+        /// "…" button accessibility label key
         static let menuKey = "feed.menu"
 
-        /// Ключ выбора порядка
+        /// Order picker key
         static let orderKey = "feed.order"
 
-        /// Ключ порядка «сначала новые»
+        /// "Newest first" order key
         static let newestKey = "feed.order.newest"
 
-        /// Ключ порядка «сначала старые»
+        /// "Oldest first" order key
         static let oldestKey = "feed.order.oldest"
 
-        /// Ключ пункта настроек
+        /// Settings item key
         static let settingsKey = "feed.settings"
 
-        /// Ключ очистки журнала
+        /// Clear log key
         static let clearKey = "feed.clear"
 
-        /// Значок поиска
+        /// Search icon
         static let searchIcon = "magnifyingglass"
 
-        /// Значок очистки поиска
+        /// Clear search icon
         static let clearSearchIcon = "xmark.circle.fill"
 
-        /// Значок кнопки «…»
+        /// "…" button icon
         static let moreIcon = "ellipsis"
 
-        /// Значок настроек
+        /// Settings icon
         static let settingsIcon = "gearshape"
 
-        /// Значок порядка записей
+        /// Entry order icon
         static let orderIcon = "arrow.up.arrow.down"
 
-        /// Значок очистки журнала
+        /// Clear log icon
         static let clearIcon = "trash"
 
-        /// Высота поля и диаметр кнопки
+        /// Field height and button diameter
         static let height: CGFloat = 50
 
-        /// Расстояние между полем и кнопкой
+        /// Spacing between the field and the button
         static let spacing: CGFloat = 10
 
-        /// Расстояние между значком и текстом поля
+        /// Spacing between the icon and the field text
         static let searchSpacing: CGFloat = 8
 
-        /// Горизонтальный отступ внутри поля
+        /// Horizontal padding inside the field
         static let searchPadding: CGFloat = 18
 
-        /// Поля панели по краям
+        /// Bar side margins
         static let inset: CGFloat = 16
 
-        /// Отступ панели сверху
+        /// Bar top padding
         static let topPadding: CGFloat = 8
 
-        /// Отступ панели над нижним краем безопасной области
+        /// Bar padding above the bottom safe area edge
         static let bottomPadding: CGFloat = 8
 
-        /// На сколько затухание поднимается над панелью
+        /// How far the fade rises above the bar
         static let fadeExtent: CGFloat = 40
     }
 }

@@ -4,16 +4,16 @@ import Testing
 
 @Suite("LogTruncator")
 struct LogTruncatorTests {
-    // MARK: - Обрезка
+    // MARK: - Truncation
 
-    @Test("Short entry is not oversized")
-    func shortEntryIsNotOversized() {
+    @Test("Short entry stays unchanged")
+    func shortEntryStaysUnchanged() {
         let entry = Fixtures.entry(
             message: String(repeating: "a", count: Constants.limit),
             payload: AnyLogPayload(LogValue.object(["k": LogValue.string("v")]))
         )
 
-        #expect(LogTruncator(maxTextSize: Constants.limit).isOversized(entry) == false)
+        #expect(LogTruncator(maxTextSize: Constants.limit).truncated(entry) == entry)
     }
 
     @Test("Oversized body is truncated to the limit with a suffix")
@@ -22,12 +22,28 @@ struct LogTruncatorTests {
         let entry = Fixtures.entry(network: Fixtures.networkFromFoundation(body: Data(body.utf8)))
         let truncator = LogTruncator(maxTextSize: Constants.limit)
 
-        let isOversized = truncator.isOversized(entry)
         let result = try #require(truncator.truncated(entry).network?.response?.body)
         let suffix = "… [truncated \(body.utf8.count - Constants.limit) bytes]"
-        #expect(isOversized)
         #expect(result.hasSuffix(suffix))
         #expect(result.utf8.count == Constants.limit + suffix.utf8.count)
+    }
+
+    @Test("Oversized JSON body truncates only its long value and stays valid JSON")
+    func oversizedJSONBodyTruncatesOnlyLongValue() throws {
+        let long = String(repeating: "a", count: Constants.longTextLength)
+        let body = #"{"id":7,"ok":true,"name":"short","log":"\#(long)"}"#
+        let entry = Fixtures.entry(network: Fixtures.networkFromFoundation(body: Data(body.utf8)))
+
+        let result = LogTruncator(maxTextSize: Constants.halfLimit).truncated(entry)
+        let text = try #require(result.network?.response?.body)
+        let json = try #require(
+            try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
+        )
+
+        #expect(json["id"] as? Int == 7)
+        #expect(json["ok"] as? Bool == true)
+        #expect(json["name"] as? String == "short")
+        #expect((json["log"] as? String)?.hasSuffix("… [truncated 50 bytes]") == true)
     }
 
     @Test("Truncation keeps whole characters")
@@ -73,35 +89,35 @@ struct LogTruncatorTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogTruncatorTests {
     enum Constants {
-        /// Лимит размера поля в байтах
+        /// Field size limit in bytes
         static let limit = 32 * 1024
 
-        /// Размер тела, которое заведомо больше лимита, в байтах
+        /// Size of a body that is certainly over the limit, in bytes
         static let hugeBodySize = 5 * 1024 * 1024
 
-        /// Лимит, при котором в текст помещается два символа кириллицы
+        /// Limit that fits two Cyrillic characters into the text
         static let tinyLimit = 5
 
-        /// Сколько символов кириллицы в обрезаемом сообщении
+        /// Number of Cyrillic characters in the truncated message
         static let cyrillicCount = 10
 
-        /// Длина длинного текста в символах
+        /// Length of the long text in characters
         static let longTextLength = 100
 
-        /// Лимит, вдвое меньший длинного текста
+        /// Limit half the length of the long text
         static let halfLimit = 50
 
-        /// Лимит, при котором длинный текст не обрезается
+        /// Limit at which the long text is not truncated
         static let roomyLimit = 500
 
-        /// Длина тела сетевой записи в символах
+        /// Length of the network entry body in characters
         static let networkBodyLength = 1000
 
-        /// Лимит, при котором тело сетевой записи обрезается
+        /// Limit at which the network entry body is truncated
         static let networkLimit = 100
     }
 }

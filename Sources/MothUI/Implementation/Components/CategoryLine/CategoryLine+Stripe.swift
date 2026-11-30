@@ -2,7 +2,7 @@
 import SwiftUI
 
 extension View {
-    /// Полоса цвета категории по левому краю карточки, ставится до скругления
+    /// Category color stripe along the card's left edge, applied before rounding
     func mothCategoryStripe(_ color: Color) -> some View {
         return self.overlay(alignment: Alignment.leading) {
             Rectangle()
@@ -13,7 +13,7 @@ extension View {
 }
 
 extension CategoryLine {
-    /// Ширина полосы категории, на неё карточки увеличивают левый отступ
+    /// Category stripe width, cards widen their left padding by it
     nonisolated static let stripeWidth: CGFloat = 4
 }
 #endif

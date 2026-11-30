@@ -1,21 +1,21 @@
 #if os(iOS)
 import SwiftUI
 
-/// Стеклянный сегмент выбора
+/// Glass segmented picker
 struct GlassSegment<Item: Hashable>: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Варианты по порядку
+    /// Options in order
     let items: [Item]
 
-    /// Выбранный вариант
+    /// Selected option
     @Binding var selection: Item
 
-    /// Название варианта
+    /// Option title
     let title: (Item) -> String
 
-    /// Содержимое сегмента
+    /// Segment content
     var body: some View {
         return HStack(spacing: CGFloat.zero) {
             ForEach(self.items, id: \.self) { item in
@@ -27,10 +27,10 @@ struct GlassSegment<Item: Hashable>: View {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension GlassSegment {
-    /// Кнопка варианта, у выбранного полужирный текст на подложке
+    /// Option button, the selected one has bold text on a background
     func segment(_ item: Item, isSelected: Bool) -> some View {
         let colors = self.theme.colors
         let weight = isSelected ? Font.Weight.semibold : Font.Weight.medium
@@ -68,29 +68,29 @@ private extension GlassSegment {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension GlassSegment {
     enum Constants {
-        /// Отступ вариантов от края стекла
+        /// Inset of the options from the glass edge
         static var padding: CGFloat { return 3 }
 
-        /// Высота варианта, вместе с отступами сегмент 38
+        /// Option height, the segment is 38 together with the insets
         static var segmentHeight: CGFloat { return 32 }
 
-        /// Число строк названия
+        /// Number of title lines
         static var lineLimit: Int { return 1 }
 
-        /// Прозрачность тени выбранного варианта
+        /// Shadow opacity of the selected option
         static var shadowOpacity: Double { return 0.1 }
 
-        /// Радиус тени выбранного варианта
+        /// Shadow radius of the selected option
         static var shadowRadius: CGFloat { return 4 }
 
-        /// Смещение тени вниз
+        /// Downward shadow offset
         static var shadowOffset: CGFloat { return 2 }
 
-        /// Толщина обводки выбранного варианта, отделяет его от стекла в тёмной теме
+        /// Border width of the selected option, separates it from the glass in dark mode
         static var strokeWidth: CGFloat { return 0.5 }
     }
 }

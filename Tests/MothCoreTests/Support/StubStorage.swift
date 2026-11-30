@@ -1,34 +1,37 @@
 import Foundation
 @testable import MothCore
 
-/// Хранилище в памяти, которое умеет задержать первую запись до разрешения теста
-actor FakeStorage: LogStorage {
-    /// Сохранённые записи в порядке добавления
+/// In-memory storage that can hold the first write until the test releases it
+actor StubStorage: LogStorage {
+    /// Saved entries in insertion order
     private(set) var stored: [LogEntry] = []
 
-    /// Задерживать ли следующую запись до unblock
+    /// How many times retention limits were applied
+    private(set) var retentionCount = Int.zero
+
+    /// Whether to hold the next write until unblock
     private var blocksNextAppend: Bool
 
-    /// Продолжение задержанной записи
+    /// Continuation of the held write
     private var blockedAppend: CheckedContinuation<Void, Never>?
 
-    /// Создаёт хранилище, которое при необходимости задержит первую запись
+    /// Creates a storage that holds the first write when needed
     init(blocksFirstAppend: Bool = false) {
         self.blocksNextAppend = blocksFirstAppend
     }
 
-    /// Признак того, что запись ждёт разрешения теста
+    /// Whether a write is waiting for the test to release it
     var isAppendBlocked: Bool {
         return self.blockedAppend != nil
     }
 
-    /// Отпускает задержанную запись
+    /// Releases the held write
     func unblock() {
         self.blockedAppend?.resume()
         self.blockedAppend = nil
     }
 
-    /// Добавляет записи, первую при необходимости задерживает
+    /// Appends entries, holding the first one when needed
     func append(_ entries: [LogEntry]) async {
         if self.blocksNextAppend {
             self.blocksNextAppend = false
@@ -41,12 +44,12 @@ actor FakeStorage: LogStorage {
         self.stored.append(contentsOf: entries)
     }
 
-    /// Возвращает записи, подходящие под запрос
+    /// Returns entries matching the query
     func entries(matching query: LogQuery) -> [LogEntry] {
         return self.stored.applying(query)
     }
 
-    /// Страница записей после курсора, номер вставки – номер в массиве
+    /// Page of entries after the cursor, the insertion number is the array index
     func page(matching query: LogQuery, after cursor: LogCursor?, limit: Int) -> LogPage {
         let numbered = self.stored.enumerated().map { index, entry in
             return StoredEntry(seq: Int64(index), entry: entry)
@@ -55,12 +58,12 @@ actor FakeStorage: LogStorage {
         return numbered.page(matching: query, after: cursor, limit: limit)
     }
 
-    /// Считает записи, подходящие под фильтры запроса
+    /// Counts entries matching the query filters
     func count(matching query: LogQuery) -> Int {
         return self.stored.count { entry in return query.matches(entry) }
     }
 
-    /// Сводка по записям, подходящим под фильтры запроса
+    /// Summary of entries matching the query filters
     func summary(
         matching query: LogQuery,
         bucketCount: Int,
@@ -73,23 +76,18 @@ actor FakeStorage: LogStorage {
         )
     }
 
-    /// Удаляет записи, подходящие под фильтры запроса
+    /// Deletes entries matching the query filters
     func remove(matching query: LogQuery) {
         self.stored.removeAll { entry in return query.matches(entry) }
     }
 
-    /// Лимиты хранения не применяются
+    /// Retention limits are not applied, only calls are counted
     func applyRetention(_ retention: LogRetention, now: Date) {
-        return
+        self.retentionCount += 1
     }
 
-    /// Размер не измеряется
+    /// Size is not measured
     func size() -> Int? {
         return nil
-    }
-
-    /// Переоткрывать нечего
-    func reopenIfNeeded() {
-        return
     }
 }

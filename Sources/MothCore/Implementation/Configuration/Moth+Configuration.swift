@@ -3,12 +3,6 @@ import Foundation
 extension Moth {
     /// Logger settings, passed once when creating `Moth`
     public struct Configuration: Sendable {
-        /// Default limit of a text in an entry, 32 KB
-        public static let defaultMaxTextSize = 32 * 1024
-
-        /// Default threshold of a slow network request, 1 second
-        public static let defaultSlowRequestThreshold: TimeInterval = 1
-
         /// Where entries are stored
         public var storage: Moth.Storage
 
@@ -51,9 +45,9 @@ extension Moth {
             sinks: [any LogSink] = [OSLogSink()],
             categories: [LogCategory] = [],
             launchInfo: [String: String] = [:],
-            maxTextSize: Int = Configuration.defaultMaxTextSize,
+            maxTextSize: Int = Configuration.Constants.maxTextSize,
             settingsSuiteName: String? = nil,
-            slowRequestThreshold: TimeInterval = Configuration.defaultSlowRequestThreshold,
+            slowRequestThreshold: TimeInterval = Configuration.Constants.slowRequestThreshold,
             timeZone: TimeZone = TimeZone.current
         ) {
             self.storage = storage
@@ -68,5 +62,19 @@ extension Moth {
             self.slowRequestThreshold = slowRequestThreshold
             self.timeZone = timeZone
         }
+    }
+}
+
+// MARK: - Constants
+
+extension Moth.Configuration {
+    // Default arguments of the public init may only use usable-from-inline declarations
+    @usableFromInline
+    enum Constants {
+        /// Default limit of a text in an entry, 32 KB
+        @usableFromInline static let maxTextSize = 32 * 1024
+
+        /// Default threshold of a slow network request, 1 second
+        @usableFromInline static let slowRequestThreshold: TimeInterval = 1
     }
 }

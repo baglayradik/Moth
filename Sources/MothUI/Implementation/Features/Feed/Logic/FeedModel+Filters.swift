@@ -2,10 +2,10 @@
 import Foundation
 import MothCore
 
-// MARK: - Фильтры
+// MARK: - Filters
 
 extension FeedModel {
-    /// Запрос ленты из фильтров, пустые наборы уровней и категорий – без ограничения
+    /// Feed query from the filters, empty level and category sets mean no restriction
     var query: LogQuery {
         return LogQuery(
             categories: self.categories.isEmpty ? nil : self.categories,
@@ -18,7 +18,7 @@ extension FeedModel {
         )
     }
 
-    /// Категории для плашек: известные логгеру, затем найденные в сводке и выбранные
+    /// Categories for chips: known to the logger, then found in the summary and selected
     var categoryChoices: [LogCategory] {
         let known = self.store.categories
         let found = Set(self.categoryCounts.keys)
@@ -29,27 +29,27 @@ extension FeedModel {
         return known + found
     }
 
-    /// Счётчик плашки уровня, после загрузки сводки уровень без записей – ноль
+    /// Level chip counter, zero for a level without entries once the summary loads
     func count(of level: LogLevel) -> Int? {
         return self.summary.map { _ in return self.levelCounts[level] ?? .zero }
     }
 
-    /// Счётчик плашки категории, после загрузки сводки категория без записей – ноль
+    /// Category chip counter, zero for a category without entries once the summary loads
     func count(of category: LogCategory) -> Int? {
         return self.summary.map { _ in return self.categoryCounts[category] ?? .zero }
     }
 
-    /// Включает фильтр только ошибок, кнопка баннера
+    /// Enables the errors-only filter, a banner button
     func showErrors() {
         self.levels = [LogLevel.error]
     }
 
-    /// Включает фильтр только медленных запросов, кнопка баннера
+    /// Enables the slow-requests-only filter, a banner button
     func showSlow() {
         self.isSlowOnly = true
     }
 
-    /// Начало текущего запуска: дата записи о нём, без неё – дата первой записи запуска
+    /// Current launch start: its launch entry date, or the launch's first entry date without one
     func currentLaunchStart() async throws -> Date? {
         if let launch = self.launches[self.store.launchID] {
             return launch.date
@@ -63,7 +63,7 @@ extension FeedModel {
         return page.entries.first?.date
     }
 
-    /// Сводка текущего запуска под фильтры ленты без диапазона времени, для полосы шторки «Время»
+    /// Current launch summary for the feed filters without a time range, for the "Time" sheet bar
     func launchSummary() async throws -> LogSummary {
         var query = FeedModel.summaryQuery(for: self.query)
         query.launchID = self.store.launchID
@@ -71,12 +71,12 @@ extension FeedModel {
         return try await self.store.summary(matching: query)
     }
 
-    /// Разделители запусков для загруженных записей
+    /// Launch separators for loaded entries
     var separators: [UUID: LaunchSeparator] {
         return FeedModel.launchSeparators(in: self.items, launches: self.launches)
     }
 
-    /// Запрос сводки: те же фильтры без диапазона, чтобы полоса не сжималась до выбора
+    /// Summary query: same filters without the range so the bar doesn't shrink to the selection
     static func summaryQuery(for query: LogQuery) -> LogQuery {
         var query = query
         query.since = nil
@@ -86,11 +86,11 @@ extension FeedModel {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedModel {
     enum Constants {
-        /// Сколько записей читать, чтобы узнать первую запись запуска
+        /// How many entries to read to find the launch's first entry
         static let firstEntryLimit = 1
     }
 }

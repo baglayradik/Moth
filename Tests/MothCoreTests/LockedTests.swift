@@ -1,9 +1,9 @@
 import Testing
 @testable import MothCore
 
-/// Проверки блокировки состояния Locked
+/// Tests of Locked state locking
 struct LockedTests {
-    /// Одновременные инкременты из многих задач не теряются
+    /// Concurrent increments from many tasks are not lost
     @Test("Одновременные инкременты → итог равен числу инкрементов")
     func lockedSerializesConcurrentIncrements() async {
         let locked = Locked(Int.zero)
@@ -21,7 +21,7 @@ struct LockedTests {
         #expect(locked.withLock { count in return count } == Constants.incrementCount)
     }
 
-    /// Результат замыкания возвращается вызывающему
+    /// Closure result is returned to the caller
     @Test("Замыкание возвращает значение → withLock отдаёт его")
     func lockedReturnsBodyResult() {
         let locked = Locked(Constants.initialValue)
@@ -34,14 +34,14 @@ struct LockedTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LockedTests {
     enum Constants {
-        /// Число параллельных инкрементов
+        /// Number of parallel increments
         static let incrementCount = 10_000
 
-        /// Начальное значение для проверки результата замыкания
+        /// Initial value for checking the closure result
         static let initialValue = 21
     }
 }

@@ -1,28 +1,28 @@
 #if os(iOS)
 import SwiftUI
 
-/// Бейдж с текстом цветом на подложке того же цвета
+/// Badge with colored text on a background of the same color
 struct Badge: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Текст бейджа
+    /// Badge text
     private let text: String
 
-    /// Цвет текста и подложки, серый если нет
+    /// Text and background color, gray if none
     private let color: Color?
 
-    /// Набирается ли текст моноширинным шрифтом
+    /// Whether the text uses a monospaced font
     private let monospaced: Bool
 
-    /// Создаёт бейдж с заданным текстом и цветом
+    /// Creates a badge with the given text and color
     init(_ text: String, color: Color?, monospaced: Bool = false) {
         self.text = text
         self.color = color
         self.monospaced = monospaced
     }
 
-    /// Содержимое бейджа
+    /// Badge content
     var body: some View {
         let tint = self.color ?? self.theme.colors.secondaryText
         let font = self.monospaced ? self.theme.fonts.monospacedCaption : self.theme.fonts.caption
@@ -38,28 +38,28 @@ struct Badge: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension Badge {
     enum Constants {
-        /// Число строк текста
+        /// Number of text lines
         static let lineLimit = 1
 
-        /// Горизонтальный отступ
+        /// Horizontal padding
         static let horizontalPadding = 7.0
 
-        /// Минимальная высота
+        /// Minimum height
         static let minHeight = 20.0
 
-        /// Радиус скругления
+        /// Corner radius
         static let cornerRadius = 6.0
 
-        /// Прозрачность подложки
+        /// Background opacity
         static let backgroundOpacity = 0.15
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct Badge_Previews: PreviewProvider {

@@ -17,7 +17,7 @@ extension SQLiteLogStorage {
                 slowThreshold: slowThreshold
             )
         } buffer: {
-            return self.pending.summary(
+            return self.pending.map { stored in return stored.entry }.summary(
                 matching: query,
                 bucketCount: bucketCount,
                 slowThreshold: slowThreshold

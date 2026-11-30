@@ -2,21 +2,21 @@
 import Foundation
 import MothCore
 
-/// Форматтер уровня записи на языке приложения или заданной локали
+/// Formatter of the entry level in the app language or the given locale
 struct LevelFormatter {
-    /// Уровень записи
+    /// Entry level
     private let level: LogLevel
 
-    /// Локаль языка, nil – язык приложения
+    /// Language locale, nil means the app language
     private let locale: Locale?
 
-    /// Создаёт форматтер уровня
+    /// Creates a level formatter
     init(level: LogLevel, locale: Locale? = nil) {
         self.level = level
         self.locale = locale
     }
 
-    /// Название уровня: `Ошибка`, `Предупреждение`, `Инфо`, `Отладка`
+    /// Level name: `Error`, `Warning`, `Info`, `Debug`
     var title: String {
         switch self.level {
         case .debug:
@@ -34,20 +34,20 @@ struct LevelFormatter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LevelFormatter {
     enum Constants {
-        /// Ключ названия уровня debug
+        /// Key of the debug level name
         static let debugKey = "level.debug"
 
-        /// Ключ названия уровня info
+        /// Key of the info level name
         static let infoKey = "level.info"
 
-        /// Ключ названия уровня warning
+        /// Key of the warning level name
         static let warningKey = "level.warning"
 
-        /// Ключ названия уровня error
+        /// Key of the error level name
         static let errorKey = "level.error"
     }
 }

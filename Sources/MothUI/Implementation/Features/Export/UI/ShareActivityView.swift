@@ -2,17 +2,17 @@
 import SwiftUI
 import UIKit
 
-/// Системный лист «Поделиться» над UIActivityViewController
+/// System share sheet over UIActivityViewController
 struct ShareActivityView: UIViewControllerRepresentable {
-    /// Что отправляется
+    /// Items to share
     let items: [Any]
 
-    /// Создаёт системный контроллер
+    /// Creates the system controller
     func makeUIViewController(context: Context) -> UIActivityViewController {
         return UIActivityViewController(activityItems: self.items, applicationActivities: nil)
     }
 
-    /// Контроллер не меняется после создания
+    /// The controller does not change after creation
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 #endif

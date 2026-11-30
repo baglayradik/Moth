@@ -4,18 +4,18 @@ import Foundation
 import MothCore
 
 extension ActivityStrip {
-    /// Чистая логика выбора диапазона на полосе активности
+    /// Pure range selection logic of the activity strip
     enum Selection {
-        /// Край выбранного диапазона
+        /// Edge of the selected range
         enum Edge: Equatable {
-            /// Начало диапазона
+            /// Range start
             case lower
 
-            /// Конец диапазона
+            /// Range end
             case upper
         }
 
-        /// Период полосы от начала первого интервала до конца последнего, без интервалов nil
+        /// Strip period from the first bucket start to the last bucket end, nil without buckets
         nonisolated static func period(of buckets: [LogSummary.Bucket]) -> Range<Date>? {
             guard let first = buckets.first, let last = buckets.last, first.from < last.to else {
                 return nil
@@ -24,7 +24,7 @@ extension ActivityStrip {
             return first.from..<last.to
         }
 
-        /// Время под протягиванием без привязки к интервалам, нулевой ширины – nil
+        /// Time range under a drag not snapped to buckets, nil if it has zero width
         nonisolated static func range(
             forDragFrom start: CGFloat,
             to end: CGFloat,
@@ -41,7 +41,7 @@ extension ActivityStrip {
             return min(first, second)..<max(first, second)
         }
 
-        /// Диапазон интервала под тапом, повторный тап по выбранному интервалу снимает выбор
+        /// Bucket range under a tap, tapping the selected bucket again clears the selection
         nonisolated static func range(
             forTapAt position: CGFloat,
             width: CGFloat,
@@ -60,7 +60,7 @@ extension ActivityStrip {
             return range == current ? nil : range
         }
 
-        /// Край выбора, за который взялся палец, у узкого выбора – ближайший, вдали от краёв nil
+        /// Selection edge under the finger, the nearest one for a narrow selection, nil far away
         nonisolated static func edge(
             at position: CGFloat,
             width: CGFloat,
@@ -91,7 +91,7 @@ extension ActivityStrip {
             return toLower < toUpper ? Edge.lower : Edge.upper
         }
 
-        /// Выбор после перетаскивания края, противоположный край на месте, за ним края меняются
+        /// Selection after dragging an edge, the opposite edge stays and the edges swap past it
         nonisolated static func range(
             moving edge: Edge,
             to position: CGFloat,
@@ -117,7 +117,7 @@ extension ActivityStrip {
             return min(moved, fixed)..<max(moved, fixed)
         }
 
-        /// Отрезок выделения на полосе не уже минимума и внутри неё, вне периода nil
+        /// Selection segment on the strip, at least the minimum width and inside it, nil off-period
         nonisolated static func brush(
             for selection: Range<Date>,
             width: CGFloat,
@@ -153,7 +153,7 @@ extension ActivityStrip {
             return start...(start + minimumWidth)
         }
 
-        /// Сдвиги подписей краёв: по центру своего края, внутри полосы и не налезая друг на друга
+        /// Edge label offsets: centered on their edge, inside the strip and not overlapping
         nonisolated static func labelOffsets(
             lower: CGFloat,
             upper: CGFloat,
@@ -174,7 +174,7 @@ extension ActivityStrip {
             return (first, second)
         }
 
-        /// Координата времени на полосе, за пределами периода – край полосы
+        /// Strip coordinate of a time, the strip edge outside the period
         nonisolated static func position(
             of date: Date,
             width: CGFloat,
@@ -191,7 +191,7 @@ extension ActivityStrip {
             return CGFloat(min(max(fraction, .zero), 1)) * width
         }
 
-        /// Время под координатой, за краями полосы – край периода
+        /// Time at a coordinate, the period edge beyond the strip edges
         nonisolated static func time(
             at position: CGFloat,
             width: CGFloat,
@@ -209,10 +209,10 @@ extension ActivityStrip {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension ActivityStrip.Selection {
-    /// Номер интервала под координатой, за краями полосы – крайний интервал
+    /// Bucket index at a coordinate, the outermost bucket beyond the strip edges
     nonisolated static func index(at position: CGFloat, width: CGFloat, count: Int) -> Int {
         guard width > CGFloat.zero else {
             return Int.zero
@@ -225,11 +225,11 @@ private extension ActivityStrip.Selection {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension ActivityStrip.Selection {
     enum Constants {
-        /// Расстояние от края выбора в пунктах, на котором палец за него берётся
+        /// Distance from a selection edge in points within which the finger grabs it
         static let grabRadius: CGFloat = 22
     }
 }

@@ -4,13 +4,13 @@ import SwiftUI
 
 /// Presents the journal viewer in SwiftUI
 public struct MothView: View {
-    /// Замыкание закрытия, nil – кнопки закрытия нет
+    /// Dismiss closure, nil if there is no close button
     let onDismiss: (() -> Void)?
 
-    /// Тема оформления
+    /// Appearance theme
     private let theme: MothTheme
 
-    /// Модель ленты, живёт столько же, сколько вью
+    /// Feed model that lives as long as the view
     @StateObject private var model: FeedModel
 
     /// Creates the journal viewer for the given logger, with a close button that calls onDismiss
@@ -18,7 +18,7 @@ public struct MothView: View {
         self.init(store: moth, theme: theme, onDismiss: onDismiss)
     }
 
-    /// Создаёт просмотрщик по внутреннему контракту журнала, шов для тестов и превью
+    /// Creates the viewer from the log's internal contract, a seam for tests and previews
     init(store: any LogStore, theme: MothTheme = MothTheme.system, onDismiss: (() -> Void)? = nil) {
         self._model = StateObject(wrappedValue: FeedModel(store: store))
         self.theme = theme
@@ -30,7 +30,7 @@ public struct MothView: View {
         return self.navigation
             .mothTheme(self.theme)
             .environment(\.mothTimeZone, self.model.timeZone)
-            // Подписка живёт, пока открыт журнал, переходы к записи и настройкам её не снимают
+            // The subscription lives while the log is open, opening an entry or settings keeps it
             .task {
                 await self.model.start()
             }
@@ -40,10 +40,10 @@ public struct MothView: View {
     }
 }
 
-// MARK: - Навигация
+// MARK: - Navigation
 
 private extension MothView {
-    /// Стек переходов: NavigationStack на iOS 16 и новее, на iOS 15 – NavigationView
+    /// Navigation stack: NavigationStack on iOS 16 and later, NavigationView on iOS 15
     @ViewBuilder var navigation: some View {
         if #available(iOS 16, *) {
             NavigationStack {
@@ -57,19 +57,19 @@ private extension MothView {
         }
     }
 
-    /// Лента журнала, корень стека переходов
+    /// Log feed, the root of the navigation stack
     var feed: some View {
         return FeedScreen(model: self.model, onDone: self.onDismiss)
-            // Навбар просмотрщика не берёт оформление у UIAppearance приложения
+            // The viewer's navigation bar does not take the app's UIAppearance styling
             .background(NavigationBarReset())
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct MothView_Previews: PreviewProvider {
-    /// Логгер в памяти с обычными и сетевыми записями
+    /// In-memory logger with regular and network entries
     private static let store: Moth = {
         let store = Moth(
             configuration: Moth.Configuration(
@@ -119,10 +119,10 @@ struct MothView_Previews: PreviewProvider {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension MothView_Previews {
-    /// Пишет GET-запрос с кодом ответа, nil – запрос без ответа
+    /// Writes a GET request with a response code, nil means a request without a response
     static func request(_ path: String, code: Int?, duration: TimeInterval, into store: Moth) {
         guard let url = URL(string: Constants.host + path) else {
             return
@@ -142,56 +142,56 @@ private extension MothView_Previews {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothView_Previews {
     enum Constants {
-        /// Лимит хранилища превью
+        /// Preview storage limit
         static let storageLimit = 1_000
 
-        /// Адрес сервера запросов превью
+        /// Server address of preview requests
         static let host = "https://api.example.com"
 
-        /// Успешный код ответа
+        /// Successful response code
         static let okStatus = 200
 
-        /// Код ответа «не найдено»
+        /// Not found response code
         static let notFoundStatus = 404
 
-        /// Длительность быстрого запроса в секундах
+        /// Duration of a fast request in seconds
         static let fastDuration: TimeInterval = 0.08
 
-        /// Длительность медленного запроса в секундах, выше порога
+        /// Duration of a slow request in seconds, above the threshold
         static let slowDuration: TimeInterval = 1.88
 
-        /// Длительность очень медленного запроса в секундах, выше трёх порогов
+        /// Duration of a very slow request in seconds, above three thresholds
         static let verySlowDuration: TimeInterval = 3.4
 
-        /// Длительность запроса без ответа в секундах
+        /// Duration of a request without a response in seconds
         static let timeoutDuration: TimeInterval = 0.02
 
-        /// Путь входа
+        /// Sign-in path
         static let loginPath = "/api/v1/login"
 
-        /// Путь профиля
+        /// Profile path
         static let profilePath = "/api/v1/profile"
 
-        /// Путь первой страницы списка
+        /// Path of the first list page
         static let itemsPath = "/api/v1/items?page=1"
 
-        /// Путь далёкой страницы списка
+        /// Path of a distant list page
         static let pagePath = "/api/v1/items?page=14"
 
-        /// Сообщение аналитики
+        /// Analytics message
         static let eventMessage = "Event app_open"
 
-        /// Сообщение навигации
+        /// Navigation message
         static let screenMessage = "Opened screen Home"
 
-        /// Сообщение предупреждения
+        /// Warning message
         static let pushMessage = "Push token is not registered yet"
 
-        /// Сообщение ошибки
+        /// Error message
         static let cardMessage = "Card validation failed"
     }
 }

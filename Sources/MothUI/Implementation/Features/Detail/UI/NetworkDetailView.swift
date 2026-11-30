@@ -2,31 +2,31 @@
 import MothCore
 import SwiftUI
 
-/// Сетевая часть карточки записи
+/// Network part of the entry card
 struct NetworkDetailView: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Выбранная вкладка
+    /// Selected tab
     @State private var tab = Tab.request
 
-    /// Сетевая запись
+    /// Network entry
     private let record: NetworkRecord
 
-    /// Тело запроса как JSON, nil у пустого и обычного текста
+    /// Request body as JSON, nil for an empty or plain-text body
     private let requestJSON: LogValue?
 
-    /// Тело ответа как JSON, nil у пустого и обычного текста
+    /// Response body as JSON, nil for an empty or plain-text body
     private let responseJSON: LogValue?
 
-    /// Создаёт вид по сетевой записи, тела разбираются один раз
+    /// Creates the view from a network entry, parsing the bodies once
     init(record: NetworkRecord) {
         self.record = record
         self.requestJSON = NetworkDetailView.json(record.request.body)
         self.responseJSON = NetworkDetailView.json(record.response?.body)
     }
 
-    /// Содержимое вида
+    /// View content
     var body: some View {
         return VStack(alignment: HorizontalAlignment.leading, spacing: Constants.spacing) {
             GlassSegment(items: Tab.allCases, selection: self.$tab) { tab in
@@ -54,21 +54,21 @@ struct NetworkDetailView: View {
     }
 }
 
-// MARK: - Вкладки
+// MARK: - Tabs
 
 extension NetworkDetailView {
-    /// Вкладка экрана
+    /// Screen tab
     enum Tab: CaseIterable {
-        /// Запрос
+        /// Request
         case request
 
-        /// Ответ или ошибка
+        /// Response or error
         case response
 
-        /// cURL-команда
+        /// cURL command
         case curl
 
-        /// Ключ названия вкладки
+        /// Tab title key
         var titleKey: String {
             switch self {
             case .request:
@@ -84,10 +84,10 @@ extension NetworkDetailView {
     }
 }
 
-// MARK: - Содержимое вкладок
+// MARK: - Tab content
 
 private extension NetworkDetailView {
-    /// Заголовки и тело ответа, а без ответа – описание ошибки
+    /// Response headers and body, or the error description without a response
     @ViewBuilder var responseContent: some View {
         if let response = self.record.response {
             self.headersCard(response.headers)
@@ -101,7 +101,7 @@ private extension NetworkDetailView {
         }
     }
 
-    /// Текст ошибки обмена, а без неё название статуса
+    /// Exchange error text, or the status name without an error
     var failureText: String {
         guard let failure = self.record.failure else {
             return StatusFormatter(status: self.record.status).title
@@ -115,7 +115,7 @@ private extension NetworkDetailView {
         )
     }
 
-    /// Карточка заголовков «имя – значение» в порядке имён
+    /// Headers card with "name – value" rows sorted by name
     func headersCard(_ headers: [String: String]) -> some View {
         let sorted = headers.sorted { lhs, rhs in return lhs.key < rhs.key }
 
@@ -130,14 +130,14 @@ private extension NetworkDetailView {
         }
     }
 
-    /// Карточка «Тело · размер»: дерево для JSON, блок кода для остального
+    /// "Body · size" card: a tree for JSON, a code block for anything else
     func bodyCard(_ body: String?, json: LogValue?) -> some View {
         let title = Strings.text(Constants.bodyKey)
         let sized = body.map { body in
             return DetailText.joined(title, DetailText.size(body.utf8.count))
         } ?? title
 
-        // Весь JSON целиком, отформатированный, чтобы переслать его другому
+        // The whole JSON, formatted, so it can be forwarded to someone else
         let copyText: (() -> String)? = json.map { value in
             return { return JSONView.text(of: value) }
         } ?? body.map { body in
@@ -155,7 +155,7 @@ private extension NetworkDetailView {
         }
     }
 
-    /// Карточка с моноширинным текстом ошибки
+    /// Card with the monospaced error text
     func textCard(title key: String, text: String) -> some View {
         return SectionCard(title: Strings.text(key)) {
             MaskedText(text)
@@ -165,14 +165,14 @@ private extension NetworkDetailView {
         }
     }
 
-    /// Серый текст пустого состояния
+    /// Gray empty state text
     func placeholder(_ key: String) -> some View {
         return Text(verbatim: Strings.text(key))
             .font(self.theme.fonts.subheadline)
             .foregroundColor(self.theme.colors.secondaryText)
     }
 
-    /// Разбирает тело как JSON, у обычного текста результат nil
+    /// Parses the body as JSON, nil for plain text
     static func json(_ body: String?) -> LogValue? {
         guard let body = body else {
             return nil
@@ -182,44 +182,44 @@ private extension NetworkDetailView {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension NetworkDetailView {
     enum Constants {
-        /// Ключ названия вкладки запроса
+        /// Request tab title key
         static let requestTabKey = "entry.request"
 
-        /// Ключ названия вкладки ответа
+        /// Response tab title key
         static let responseTabKey = "entry.response"
 
-        /// Ключ названия вкладки cURL
+        /// cURL tab title key
         static let curlTabKey = "entry.curl"
 
-        /// Формат ошибки обмена: домен, код и описание
+        /// Exchange error format: domain, code and description
         static let failureFormat = "%@ %d: %@"
 
-        /// Ключ заголовка карточки заголовков
+        /// Headers card title key
         static let headersKey = "entry.headers"
 
-        /// Ключ заголовка карточки тела
+        /// Body card title key
         static let bodyKey = "entry.body"
 
-        /// Ключ заголовка карточки ошибки
+        /// Error card title key
         static let failureKey = "entry.failure"
 
-        /// Ключ заголовка карточки ошибки разбора
+        /// Parse error card title key
         static let decodingErrorKey = "entry.decodingError"
 
-        /// Ключ пустого тела
+        /// Empty body key
         static let noBodyKey = "entry.noBody"
 
-        /// Ключ пустых заголовков
+        /// Empty headers key
         static let noHeadersKey = "entry.noHeaders"
 
-        /// Расстояние между блоками
+        /// Spacing between blocks
         static let spacing: CGFloat = 12
 
-        /// Добавка под сегментом, вместе с расстоянием 14 как в макете
+        /// Extra space under the segment, 14 together with the spacing as in the design
         static let segmentBottomPadding: CGFloat = 2
     }
 }

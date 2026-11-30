@@ -2,10 +2,10 @@ import SwiftUI
 import MothCore
 import MothUI
 
-/// Демо-приложение Moth с журналом, который открывается из стартового экрана
+/// Moth demo app with a log opened from the start screen
 @main
 struct MothDemoApp: App {
-    /// Журнал с маскированием ключей и заголовков авторизации
+    /// Log that masks keys and authorization headers
     private let moth = Moth(configuration: Moth.Configuration(
         masking: Moth.Masking(
             keys: Constants.maskedKeys,
@@ -13,7 +13,7 @@ struct MothDemoApp: App {
         )
     ))
 
-    /// Сцена с корневым экраном
+    /// Scene with the root screen
     var body: some Scene {
         WindowGroup {
             DemoRootView(moth: self.moth)
@@ -21,36 +21,19 @@ struct MothDemoApp: App {
     }
 }
 
-/// Стартовый экран с переключателем темы и кнопкой открытия журнала
+/// Start screen with a button that opens the log
 struct DemoRootView: View {
-    /// Журнал, который показывает демо
+    /// Log the demo shows
     let moth: Moth
 
-    /// Показан ли журнал
+    /// Whether the log is shown
     @State private var isLogPresented = false
 
-    /// Включена ли тема с жёлтым акцентом
-    @State private var isCustomTheme = false
-
-    /// Тема журнала по состоянию переключателя
-    private var theme: MothTheme {
-        switch self.isCustomTheme {
-        case true:
-            return DemoTheme.yellow
-
-        case false:
-            return MothTheme.system
-        }
-    }
-
-    /// Стартовый экран
+    /// Start screen
     var body: some View {
         VStack(spacing: Constants.spacing) {
             Text(Constants.title)
                 .font(Font.largeTitle.bold())
-
-            Toggle(Constants.themeToggle, isOn: self.$isCustomTheme)
-                .padding(.horizontal, Constants.spacing)
 
             Button(Constants.openButton) {
                 self.isLogPresented = true
@@ -60,7 +43,6 @@ struct DemoRootView: View {
         .sheet(isPresented: self.$isLogPresented) {
             MothView(
                 moth: self.moth,
-                theme: self.theme,
                 onDismiss: { self.isLogPresented = false }
             )
         }
@@ -71,27 +53,24 @@ struct DemoRootView: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothDemoApp {
     enum Constants {
-        /// Ключи метаданных, query и JSON, значения которых маскируются
+        /// Query and JSON keys whose values are masked
         static let maskedKeys: Set<String> = ["password", "phone", "token"]
     }
 }
 
 private extension DemoRootView {
     enum Constants {
-        /// Отступ между элементами стартового экрана
+        /// Spacing between start screen elements
         static let spacing: CGFloat = 16
 
-        /// Заголовок стартового экрана
+        /// Start screen title
         static let title = String(localized: "Moth Demo")
 
-        /// Подпись переключателя темы
-        static let themeToggle = String(localized: "Yellow accent theme")
-
-        /// Подпись кнопки открытия журнала
+        /// Label of the button that opens the log
         static let openButton = String(localized: "Open logs")
     }
 }

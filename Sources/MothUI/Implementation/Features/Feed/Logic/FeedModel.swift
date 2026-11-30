@@ -2,123 +2,123 @@
 import Foundation
 import MothCore
 
-/// Модель ленты
+/// Feed model
 @MainActor
 final class FeedModel: ObservableObject {
-    /// Загруженные записи в порядке ленты, только прочитанные страницы
+    /// Loaded entries in feed order, read pages only
     @Published private(set) var items: [LogEntry] = []
 
-    /// Сводка по фильтрам без диапазона, nil – ещё не загружена
+    /// Summary for the filters without a range, nil until loaded
     @Published private(set) var summary: LogSummary?
 
-    /// Счётчики плашек уровней: сводка без фильтра уровней
+    /// Level chip counters: summary without the level filter
     @Published private(set) var levelCounts: [LogLevel: Int] = [:]
 
-    /// Счётчики плашек категорий: сводка без фильтра категорий
+    /// Category chip counters: summary without the category filter
     @Published private(set) var categoryCounts: [LogCategory: Int] = [:]
 
-    /// Число записей под все фильтры, X в «Показано X из Y»
+    /// Number of entries matching all filters, X in "Showing X of Y"
     @Published private(set) var shownCount = Int.zero
 
-    /// Число записей во всём журнале, Y в «Показано X из Y»
+    /// Number of entries in the whole log, Y in "Showing X of Y"
     @Published private(set) var totalCount = Int.zero
 
-    /// Запуски приложения по идентификатору
+    /// App launches by ID
     @Published private(set) var launches: [UUID: LogLaunch] = [:]
 
-    /// Ошибки и медленные запросы текущего запуска без фильтров, nil – их нет
+    /// Current launch errors and slow requests without filters, nil if there are none
     @Published private(set) var launchProblems: (errors: Int, slow: Int)?
 
-    /// Число новых записей, отложенных до показа, пока лента не у начала
+    /// Number of new entries held back while the feed isn't at the top
     @Published private(set) var pendingCount = Int.zero
 
-    /// Идёт ли загрузка страницы, до первой загрузки тоже да, чтобы пустое состояние не мигало
+    /// Whether a page is loading, true before the first load too so the empty state doesn't flash
     @Published private(set) var isLoading = true
 
-    /// Текст последней ошибки, nil – ошибки нет
+    /// Last error text, nil if there is no error
     @Published var errorText: String?
 
-    /// Выбранные уровни, пустой набор – все уровни
+    /// Selected levels, an empty set means all levels
     @Published var levels: Set<LogLevel> = [] {
         didSet { self.restart() }
     }
 
-    /// Выбранные категории, пустой набор – все категории
+    /// Selected categories, an empty set means all categories
     @Published var categories: Set<LogCategory> = [] {
         didSet { self.restart() }
     }
 
-    /// Только медленные сетевые запросы
+    /// Slow network requests only
     @Published var isSlowOnly = false {
         didSet { self.restart() }
     }
 
-    /// Текст поиска, лента перечитывается с задержкой
+    /// Search text, the feed reloads after a delay
     @Published var searchText = String() {
         didSet { self.scheduleSearch() }
     }
 
-    /// Выбранный на полосе активности диапазон дат
+    /// Date range selected on the activity bar
     @Published var range: Range<Date>? {
         didSet { self.restart() }
     }
 
-    /// Порядок ленты
+    /// Feed order
     @Published var order = LogOrder.newestFirst {
         didSet { self.restart() }
     }
 
-    /// Часовой пояс времени записей, выбранный в настройках
+    /// Entry time zone selected in settings
     @Published private(set) var timeZone: TimeZone
 
-    /// Логгер, из которого читается журнал
+    /// Logger the log is read from
     let store: any LogStore
 
-    /// Задержка поиска после правки текста в секундах
+    /// Search delay after a text edit in seconds
     private let searchDelay: TimeInterval
 
-    /// Задержка обновления после изменения журнала в секундах
+    /// Refresh delay after a log change in seconds
     private let refreshDelay: TimeInterval
 
-    /// Запрос, которым загружены записи и курсоры
+    /// Query used to load the entries and cursors
     private var loadedQuery = LogQuery()
 
-    /// Курсор, после которого запрошена последняя загруженная страница
+    /// Cursor after which the last loaded page was requested
     private var lastPageCursor: LogCursor?
 
-    /// Курсор следующей страницы, nil – лента загружена до конца
+    /// Next page cursor, nil once the feed is fully loaded
     private var nextCursor: LogCursor?
 
-    /// Поколение загрузки, растёт при каждом перезапуске, ответы прошлых поколений отбрасываются
+    /// Load generation, bumped on every restart so responses from older generations are dropped
     private var generation = Int.zero
 
-    /// Загрузка первой страницы
+    /// First page load
     private var loadTask: Task<Void, Never>?
 
-    /// Отложенный поиск
+    /// Debounced search
     private var searchTask: Task<Void, Never>?
 
-    /// Отложенное обновление по изменению журнала
+    /// Debounced refresh on log changes
     private var refreshTask: Task<Void, Never>?
 
-    /// Подписка на изменения журнала
+    /// Log change subscription
     private var changesTask: Task<Void, Never>?
 
-    /// Пришли ли изменения журнала, пока обновление уже читало данные
+    /// Whether log changes arrived while a refresh was already reading data
     private var isRefreshPending = false
 
-    /// Новые записи над лентой в её порядке, ждут нажатия на плашку
+    /// New entries above the feed in its order, waiting for a pill tap
     private var pending: [LogEntry] = [] {
         didSet { self.pendingCount = self.pending.count }
     }
 
-    /// Видна ли лента, а не карточка записи или настройки поверх неё
+    /// Whether the feed is visible rather than an entry card or settings on top of it
     private var isVisible = true
 
-    /// Очищен ли журнал, пока лента была скрыта, при возврате она перечитывается
+    /// Whether the log was cleared while the feed was hidden, it reloads on return
     private(set) var isClearedWhileHidden = false
 
-    /// Создаёт модель ленты с задержками поиска и обновления
+    /// Creates the feed model with search and refresh delays
     init(
         store: any LogStore,
         searchDelay: TimeInterval = 0.25,
@@ -130,13 +130,13 @@ final class FeedModel: ObservableObject {
         self.refreshDelay = refreshDelay
     }
 
-    /// Сохраняет часовой пояс в логгере и показывает в нём время всех экранов
+    /// Saves the time zone in the logger and applies it to timestamps on all screens
     func setTimeZone(_ timeZone: TimeZone) {
         self.store.setTimeZone(timeZone)
         self.timeZone = timeZone
     }
 
-    /// Подписывается на изменения и загружает ленту, при повторном показе обновляет начало
+    /// Subscribes to changes and loads the feed, refreshes the top when shown again
     func start() async {
         self.subscribeToChanges()
 
@@ -148,7 +148,7 @@ final class FeedModel: ObservableObject {
         await self.refresh()
     }
 
-    /// Снимает подписку на изменения и отменяет отложенное обновление
+    /// Unsubscribes from changes and cancels the pending refresh
     func stop() {
         self.changesTask?.cancel()
         self.changesTask = nil
@@ -157,12 +157,12 @@ final class FeedModel: ObservableObject {
         self.isRefreshPending = false
     }
 
-    /// Идёт ли обновление по изменениям журнала, вместе с задержкой перед ним
+    /// Whether a refresh on log changes is in progress, including the delay before it
     var isRefreshing: Bool {
         return self.refreshTask != nil
     }
 
-    /// Загружает следующую страницу, если запись среди последних загруженных
+    /// Loads the next page if the entry is among the last loaded ones
     func loadMoreIfNeeded(after entry: LogEntry) async {
         let isNearEnd = self.items.suffix(Constants.prefetchDistance).contains { item in
             return item.id == entry.id
@@ -175,21 +175,21 @@ final class FeedModel: ObservableObject {
         await self.loadPage(after: cursor)
     }
 
-    /// Перечитывает ленту с первой страницы и счётчики
+    /// Reloads the feed from the first page and the counters
     func refresh() async {
         self.restart()
         await self.loadTask?.value
     }
 
-    /// Удаляет весь журнал, сбрасывает диапазон и перечитывает ленту
+    /// Deletes the whole log, resets the range and reloads the feed
     func clearJournal() async throws {
         try await self.store.clear(matching: LogQuery())
-        // Присваивание диапазона перезапускает ленту даже без смены значения
+        // Assigning the range restarts the feed even if the value is unchanged
         self.range = nil
         await self.loadTask?.value
     }
 
-    /// Вставляет отложенные новые записи сверху ленты без повторов
+    /// Inserts pending new entries at the top of the feed without duplicates
     func showPending() {
         let known = Set(self.items.map { item in return item.id })
 
@@ -199,7 +199,7 @@ final class FeedModel: ObservableObject {
         self.pending = []
     }
 
-    /// Запоминает, видна ли лента, при возврате перечитывает её, если журнал очистили
+    /// Remembers whether the feed is visible and reloads it on return if the log was cleared
     func setVisible(_ visible: Bool) {
         self.isVisible = visible
 
@@ -211,10 +211,10 @@ final class FeedModel: ObservableObject {
     }
 }
 
-// MARK: - Загрузка
+// MARK: - Loading
 
 private extension FeedModel {
-    /// Отменяет текущую загрузку и грузит первую страницу под текущие фильтры
+    /// Cancels the current load and loads the first page for the current filters
     func restart() {
         self.generation += 1
         self.loadTask?.cancel()
@@ -234,7 +234,7 @@ private extension FeedModel {
         }
     }
 
-    /// Загружает первую страницу и счётчики, применяет их, только если поколение не сменилось
+    /// Loads the first page and counters, applying them only if the generation hasn't changed
     func loadFirstPage(query: LogQuery, generation: Int) async {
         do {
             let page = try await self.store.page(matching: query, limit: Constants.pageSize)
@@ -261,7 +261,7 @@ private extension FeedModel {
         self.isLoading = false
     }
 
-    /// Дописывает страницу после курсора в конец ленты без повторов, одна загрузка за раз
+    /// Appends the page after the cursor to the feed end without duplicates, one load at a time
     func loadPage(after cursor: LogCursor?) async {
         guard self.isLoading == false else {
             return
@@ -297,7 +297,7 @@ private extension FeedModel {
         self.isLoading = false
     }
 
-    /// Читает сводку без диапазона, счётчики плашек, оба счётчика и запуски
+    /// Reads the summary without a range, chip counters, both counts and launches
     func fetchStats(for query: LogQuery) async throws -> Stats {
         let store = self.store
         let summaryQuery = FeedModel.summaryQuery(for: query)
@@ -307,7 +307,7 @@ private extension FeedModel {
         withoutCategories.categories = nil
 
         async let summary = store.summary(matching: summaryQuery)
-        // Без активного фильтра его счётчики совпадают с основной сводкой, лишний запрос не нужен
+        // Without an active filter its counters match the main summary, so no extra request
         async let levelSummary = FeedModel.chipSummary(
             store: store,
             query: withoutLevels,
@@ -321,7 +321,7 @@ private extension FeedModel {
         async let shownCount = store.count(matching: query)
         async let totalCount = store.count(matching: LogQuery())
         async let launches = store.launches()
-        // По идентификатору запуска, запись о нём удаляется очисткой и вытесняется первой
+        // By launch ID since its launch entry is removed by clearing and evicted first
         async let launchSummary = store.summary(
             matching: LogQuery(launchID: store.launchID),
             bucketCount: Constants.chipBucketCount
@@ -343,7 +343,7 @@ private extension FeedModel {
         )
     }
 
-    /// Публикует сводку, счётчики и запуски
+    /// Publishes the summary, counters and launches
     func apply(_ stats: Stats) {
         self.summary = stats.summary
         self.levelCounts = stats.levelCounts
@@ -355,10 +355,10 @@ private extension FeedModel {
     }
 }
 
-// MARK: - Живые обновления
+// MARK: - Live updates
 
 private extension FeedModel {
-    /// Подписывается на изменения журнала заново
+    /// Resubscribes to log changes
     func subscribeToChanges() {
         self.changesTask?.cancel()
 
@@ -375,7 +375,7 @@ private extension FeedModel {
         }
     }
 
-    /// Очистка перезапускает видимую ленту или ждёт её возврата, новая запись планирует обновление
+    /// Clearing restarts the visible feed or waits for its return, a new entry schedules a refresh
     func handle(_ change: LogChange) {
         switch change {
         case .appended:
@@ -391,7 +391,7 @@ private extension FeedModel {
         }
     }
 
-    /// Планирует обновление после задержки, одно за раз, события во время чтения дают ещё одно
+    /// Schedules a refresh after a delay, one at a time, events during a read trigger another
     func scheduleRefresh() {
         guard self.refreshTask == nil else {
             self.isRefreshPending = true
@@ -407,7 +407,7 @@ private extension FeedModel {
                 return
             }
 
-            // События во время задержки уже войдут в это чтение
+            // Events during the delay are included in this read
             self?.isRefreshPending = false
             await self?.refreshLoaded()
 
@@ -424,7 +424,7 @@ private extension FeedModel {
         }
     }
 
-    /// Обновляет счётчики и новые записи: сверху при «сначала новые», снизу у загруженной до конца
+    /// Refreshes counters and new entries: top for newest first, bottom for a fully loaded feed
     func refreshLoaded() async {
         let generation = self.generation
         let query = self.loadedQuery
@@ -439,7 +439,7 @@ private extension FeedModel {
                     return
                 }
 
-                // Пустой ленте нечего сдвигать, первая страница встаёт сразу
+                // An empty feed has nothing to shift, the first page goes in at once
                 self.apply(stats)
                 self.items = page.entries
                 self.nextCursor = page.next
@@ -475,7 +475,7 @@ private extension FeedModel {
 
                 self.apply(stats)
 
-                // shortcut: при идущей подгрузке хвост ждёт события, дописывать сразу, если заметно
+                // shortcut: the tail waits for an event while paging, append at once if it shows
                 if self.nextCursor == nil {
                     await self.loadPage(after: self.lastPageCursor)
                 }
@@ -489,19 +489,19 @@ private extension FeedModel {
         }
     }
 
-    /// Ответ ещё актуален: поколение то же и запрос совпадает с нужным по фильтрам сейчас
+    /// Response is current: same generation and the query matches what the filters need now
     func isCurrent(generation: Int, query: LogQuery) -> Bool {
-        // Отбрасывает и обновление, начатое до прихода первой страницы перезапуска
+        // Also drops a refresh started before the restart's first page arrived
         return generation == self.generation && query == self.query
     }
 
-    /// Новые записи начала ленты до первой знакомой, nil – знакомые удалены или новых слишком много
+    /// New top entries up to the first known one, nil if known ones are gone or there are too many
     func fetchFreshHead(query: LogQuery, generation: Int) async throws -> [LogEntry]? {
         let known = Set((self.pending + self.items).map { entry in return entry.id })
         var fresh: [LogEntry] = []
         var cursor: LogCursor?
 
-        // shortcut: до 10 страниц новых за обновление, дальше лента с начала, поднять при жалобах
+        // shortcut: up to 10 new pages per refresh, then the feed restarts, raise on complaints
         for _ in 0..<Constants.gapPageLimit {
             let page = try await self.store.page(
                 matching: query,
@@ -509,7 +509,7 @@ private extension FeedModel {
                 limit: Constants.pageSize
             )
 
-            // Дальше не читать, устаревший ответ вызывающий отбросит своей проверкой
+            // Stop reading here, the caller drops the stale response with its own check
             guard self.isCurrent(generation: generation, query: query) else {
                 return []
             }
@@ -523,7 +523,7 @@ private extension FeedModel {
                 return fresh
             }
 
-            // Журнал кончился без знакомых записей – они удалены
+            // The log ended without known entries, so they were removed
             guard let next = page.next else {
                 return nil
             }
@@ -534,9 +534,9 @@ private extension FeedModel {
         return nil
     }
 
-    /// Копит новые записи над прежними отложенными до нажатия на плашку, уже известные пропускает
+    /// Accumulates new entries above earlier pending ones until the pill tap, skipping known ones
     func addPending(_ fresh: [LogEntry]) {
-        // Обновление после stop() и новое после start() могут прочитать одни и те же записи
+        // A refresh after stop() and a new one after start() can read the same entries
         let known = Set((self.pending + self.items).map { entry in return entry.id })
         let unknown = fresh.filter { entry in return known.contains(entry.id) == false }
 
@@ -547,7 +547,7 @@ private extension FeedModel {
         self.pending = unknown + self.pending
     }
 
-    /// Перечитывает ленту после задержки поиска, новая правка отменяет прошлую
+    /// Reloads the feed after the search delay, a new edit cancels the previous one
     func scheduleSearch() {
         self.searchTask?.cancel()
 
@@ -565,34 +565,34 @@ private extension FeedModel {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension FeedModel {
-    /// Сводка, счётчики и запуски одного чтения
+    /// Summary, counters and launches from one read
     struct Stats {
-        /// Сводка по фильтрам без диапазона
+        /// Summary for the filters without a range
         let summary: LogSummary
 
-        /// Счётчики плашек уровней
+        /// Level chip counters
         let levelCounts: [LogLevel: Int]
 
-        /// Счётчики плашек категорий
+        /// Category chip counters
         let categoryCounts: [LogCategory: Int]
 
-        /// Число записей под все фильтры
+        /// Number of entries matching all filters
         let shownCount: Int
 
-        /// Число записей во всём журнале
+        /// Number of entries in the whole log
         let totalCount: Int
 
-        /// Запуски по идентификатору
+        /// Launches by ID
         let launches: [UUID: LogLaunch]
 
-        /// Ошибки и медленные запросы текущего запуска, nil – их нет
+        /// Current launch errors and slow requests, nil if there are none
         let launchProblems: (errors: Int, slow: Int)?
     }
 
-    /// Сводка для счётчиков плашек, nil – фильтр не активен и подходит основная сводка
+    /// Summary for chip counters, nil if the filter is inactive and the main summary fits
     static func chipSummary(
         store: any LogStore,
         query: LogQuery,
@@ -605,7 +605,7 @@ private extension FeedModel {
         return try await store.summary(matching: query, bucketCount: Constants.chipBucketCount)
     }
 
-    /// Ошибки и медленные запросы сводки, nil – нет ни тех, ни других
+    /// Summary errors and slow requests, nil if there are neither
     static func problems(in summary: LogSummary) -> (errors: Int, slow: Int)? {
         let errors = summary.levels[LogLevel.error] ?? .zero
 
@@ -616,29 +616,29 @@ private extension FeedModel {
         return (errors: errors, slow: summary.slow)
     }
 
-    /// Задержка в наносекундах для Task.sleep
+    /// Delay in nanoseconds for Task.sleep
     static func nanoseconds(_ seconds: TimeInterval) -> UInt64 {
         return UInt64(seconds * Constants.nanosecondsInSecond)
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedModel {
     enum Constants {
-        /// Размер страницы ленты
+        /// Feed page size
         static let pageSize = 100
 
-        /// Интервалов в сводках плашек и баннера, гистограмма у них не нужна
+        /// Interval count in chip and banner summaries, which need no histogram
         static let chipBucketCount = 1
 
-        /// Сколько страниц новых записей дочитывается до знакомой, дальше лента с начала
+        /// Pages of new entries read up to a known one before the feed restarts
         static let gapPageLimit = 10
 
-        /// За сколько последних строк начинается подгрузка
+        /// How many last rows trigger loading the next page
         static let prefetchDistance = 5
 
-        /// Наносекунд в секунде
+        /// Nanoseconds per second
         static let nanosecondsInSecond: TimeInterval = 1_000_000_000
     }
 }

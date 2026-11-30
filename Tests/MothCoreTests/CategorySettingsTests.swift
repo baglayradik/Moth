@@ -115,29 +115,29 @@ struct CategorySettingsTests {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension CategorySettingsTests {
-    /// Уникальное имя набора UserDefaults для теста
+    /// Unique UserDefaults suite name for a test
     static func makeSuite() -> String {
         return "moth.tests.\(UUID())"
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension CategorySettingsTests {
     enum Constants {
-        /// Ключ UserDefaults, под которым хранятся настройки
+        /// UserDefaults key that stores the settings
         static let settingsKey = "moth.settings"
 
-        /// Категория с настройками
+        /// Category with settings
         static let payments: LogCategory = "payments"
 
-        /// Категория, чьи настройки сохраняются в другом экземпляре
+        /// Category whose settings are saved in another instance
         static let chat: LogCategory = "chat"
 
-        /// Категория, которой нет в конфигурации
+        /// Category missing from the configuration
         static let legacy: LogCategory = "legacy"
     }
 }

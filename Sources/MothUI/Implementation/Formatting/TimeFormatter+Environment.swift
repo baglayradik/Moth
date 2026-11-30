@@ -1,14 +1,14 @@
 #if os(iOS)
 import SwiftUI
 
-/// Ключ окружения с часовым поясом времени записей
+/// Environment key with the time zone of entry times
 private struct TimeZoneKey: EnvironmentKey {
-    /// Часовой пояс по умолчанию, устройства
+    /// Default time zone, the device's one
     static let defaultValue = TimeZone.current
 }
 
 extension EnvironmentValues {
-    /// Часовой пояс, в котором экраны MothUI показывают время записей
+    /// Time zone in which MothUI screens show entry times
     var mothTimeZone: TimeZone {
         get {
             return self[TimeZoneKey.self]

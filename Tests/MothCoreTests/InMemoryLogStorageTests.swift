@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 @Suite struct InMemoryLogStorageTests {
-    // MARK: - Лимит
+    // MARK: - Limit
 
     @Test("Entries over the limit evict the oldest ones")
     func limitEvictsOldestEntries() async throws {
@@ -18,7 +18,7 @@ import Testing
         #expect(result.map { entry in return entry.id } == [list[2].id, list[1].id])
     }
 
-    // MARK: - Страницы выгрузки
+    // MARK: - Export pages
 
     @Test("Export pages keep every surviving entry when the limit evicts between pages")
     func exportPagesKeepSurvivorsWhenLimitEvicts() async throws {
@@ -54,20 +54,20 @@ import Testing
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension InMemoryLogStorageTests {
     enum Constants {
-        /// Лимит записей в проверяемом хранилище
+        /// Entry limit of the storage under test
         static let limit = 2
 
-        /// Лимит записей в хранилище для проверки страниц
+        /// Entry limit of the storage for the page check
         static let pagedLimit = 10
 
-        /// Размер страницы выгрузки
+        /// Export page size
         static let pageSize = 4
 
-        /// Сколько записей пишется всего, три последние вытесняют старые между страницами
+        /// Total entries written, the last three evict old ones between pages
         static let pagedEntryCount = 13
     }
 }

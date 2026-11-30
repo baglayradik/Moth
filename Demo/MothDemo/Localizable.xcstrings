@@ -34,23 +34,6 @@
           }
         }
       }
-    },
-    "Yellow accent theme" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yellow accent theme"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тема с жёлтым акцентом"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

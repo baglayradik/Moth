@@ -2,39 +2,39 @@
 import Foundation
 import MothCore
 
-/// Плоский список видимых узлов JSON-дерева
+/// Flat list of visible JSON tree nodes
 extension JSONView {
-    /// Видимая строка дерева
+    /// Visible tree row
     struct Node: Equatable, Identifiable {
-        /// Уникальный индексный путь от корня, не пересекается даже при ключах с точкой и скобкой
+        /// Unique index path from the root, distinct even for keys with dots and brackets
         let id: [Int]
 
-        /// Путь вида `items[0].id`, у скалярного корня пустой
+        /// Path like `items[0].id`, empty for a scalar root
         let path: String
 
-        /// Глубина вложенности, у верхнего уровня ноль
+        /// Nesting depth, zero at the top level
         let depth: Int
 
-        /// Ключ объекта, у элементов массива и скалярного корня nil
+        /// Object key, nil for array elements and a scalar root
         let key: String?
 
-        /// Номер элемента массива, у остальных узлов nil
+        /// Array element index, nil for other nodes
         let index: Int?
 
-        /// Текст значения: JSON скаляра, скобка раскрытого контейнера или `{…} 3` у свёрнутого
+        /// Value text: scalar JSON, an expanded container bracket or `{…} 3` when collapsed
         let preview: String
 
-        /// Строка раскрывает или сворачивает контейнер
+        /// The row expands or collapses a container
         let isContainer: Bool
 
-        /// После значения стоит запятая: за ним в контейнере есть ещё элементы
+        /// A comma follows the value: more elements come after it in the container
         let hasComma: Bool
 
-        /// Значение узла целиком, для копирования
+        /// Whole node value, for copying
         let value: LogValue
     }
 
-    /// Строки дерева в синтаксисе JSON: корень всегда раскрыт, у свёрнутых контейнеров нет детей
+    /// Tree rows in JSON syntax: the root is always expanded, collapsed containers have no children
     nonisolated static func nodes(of value: LogValue, expanded: Set<[Int]>) -> [Node] {
         let root = Entry(key: nil, index: nil, path: String(), value: value)
 
@@ -53,10 +53,10 @@ extension JSONView {
     }
 }
 
-// MARK: - Текст
+// MARK: - Text
 
 extension JSONView {
-    /// Отформатированный JSON для копирования: отступы, ключи по алфавиту, слэши без экранирования
+    /// Formatted JSON for copying: indented, keys sorted, slashes not escaped
     nonisolated static func text(of value: LogValue) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [
@@ -73,25 +73,25 @@ extension JSONView {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension JSONView {
-    /// Элемент контейнера: ключ или номер, путь и значение
+    /// Container element: key or index, path and value
     struct Entry {
-        /// Ключ объекта, у элементов массива nil
+        /// Object key, nil for array elements
         let key: String?
 
-        /// Номер элемента массива, у элементов объекта nil
+        /// Array element index, nil for object elements
         let index: Int?
 
-        /// Путь вида `items[0].id`
+        /// Path like `items[0].id`
         let path: String
 
-        /// Значение элемента
+        /// Element value
         let value: LogValue
     }
 
-    /// Является ли значение объектом или массивом
+    /// Whether the value is an object or an array
     nonisolated static func isContainer(_ value: LogValue) -> Bool {
         switch value {
         case .object, .array:
@@ -102,7 +102,7 @@ private extension JSONView {
         }
     }
 
-    /// Элементы контейнера по порядку: ключи объекта по алфавиту, элементы массива по номеру
+    /// Container elements in order: object keys alphabetically, array elements by index
     nonisolated static func entries(of value: LogValue, path: String) -> [Entry] {
         switch value {
         case let .object(object):
@@ -129,7 +129,7 @@ private extension JSONView {
         }
     }
 
-    /// Строки элемента: скаляр, свёрнутый контейнер или раскрытый со скобками и детьми
+    /// Element rows: a scalar, a collapsed container or an expanded one with brackets and children
     nonisolated static func entryNodes(
         _ entry: Entry,
         id: [Int],
@@ -171,7 +171,7 @@ private extension JSONView {
         )
     }
 
-    /// Раскрытый контейнер: строка с открывающей скобкой, дети и строка с закрывающей
+    /// Expanded container: an opening bracket row, the children and a closing bracket row
     nonisolated static func expandedNodes(
         _ entry: Entry,
         id: [Int],
@@ -223,7 +223,7 @@ private extension JSONView {
         return nodes
     }
 
-    /// Строка скалярного значения с его JSON-текстом
+    /// Scalar value row with its JSON text
     nonisolated static func scalarNode(
         _ entry: Entry,
         id: [Int],
@@ -265,7 +265,7 @@ private extension JSONView {
         )
     }
 
-    /// Открывающая и закрывающая скобки контейнера
+    /// Opening and closing brackets of a container
     nonisolated static func brackets(of value: LogValue) -> (open: String, close: String) {
         switch value {
         case .array:
@@ -277,44 +277,44 @@ private extension JSONView {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension JSONView {
     enum Constants {
-        /// Разделитель ключей в пути
+        /// Key separator in a path
         static let separator = "."
 
-        /// Открывающая скобка массива и индекса в пути
+        /// Opening bracket of an array and of an index in a path
         static let indexOpen = "["
 
-        /// Закрывающая скобка массива и индекса в пути
+        /// Closing bracket of an array and of an index in a path
         static let indexClose = "]"
 
-        /// Открывающая скобка объекта
+        /// Opening brace of an object
         static let objectOpen = "{"
 
-        /// Закрывающая скобка объекта
+        /// Closing brace of an object
         static let objectClose = "}"
 
-        /// Многоточие свёрнутого контейнера
+        /// Ellipsis of a collapsed container
         static let ellipsis = "…"
 
-        /// Пробел перед числом элементов свёрнутого контейнера
+        /// Space before the element count of a collapsed container
         static let space = " "
 
-        /// Последний номер в идентификаторе строки с закрывающей скобкой
+        /// Last index in the identifier of a closing bracket row
         static let closingID = -1
 
-        /// Кавычка строки
+        /// String quote
         static let quote = "\""
 
-        /// Текст значения null
+        /// Text of the null value
         static let null = "null"
 
-        /// Текст значения true
+        /// Text of the true value
         static let `true` = "true"
 
-        /// Текст значения false
+        /// Text of the false value
         static let `false` = "false"
     }
 }

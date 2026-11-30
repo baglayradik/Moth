@@ -1,21 +1,21 @@
 #if os(iOS)
 import Foundation
 
-/// Быстрый диапазон шторки «Время»
+/// Quick range of the "Time" sheet
 enum QuickRange: CaseIterable {
-    /// Последние 5 минут
+    /// Last 5 minutes
     case fiveMinutes
 
-    /// Последние 15 минут
+    /// Last 15 minutes
     case fifteenMinutes
 
-    /// Последний час
+    /// Last hour
     case hour
 
-    /// Весь текущий запуск
+    /// Whole current launch
     case launch
 
-    /// Диапазон до новейшей записи, nil – журнал пуст или начало запуска неизвестно
+    /// Range up to the newest entry, nil if the log is empty or the launch start is unknown
     nonisolated func range(latest: Date?, launchStart: Date?) -> Range<Date>? {
         guard let latest = latest else {
             return nil
@@ -36,12 +36,12 @@ enum QuickRange: CaseIterable {
                 return nil
             }
 
-            // Новейшая запись под фильтры бывает старше запуска, тогда диапазон пуст
+            // The newest filtered entry can be older than the launch, then the range is empty
             return launchStart..<max(latest, launchStart)
         }
     }
 
-    /// Локализованное название капсулы
+    /// Localized chip title
     var title: String {
         switch self {
         case .fiveMinutes:
@@ -59,29 +59,29 @@ enum QuickRange: CaseIterable {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension QuickRange {
     enum Constants {
-        /// Ключ «5 мин»
+        /// "5 min" key
         static let fiveMinutesKey = "time.fiveMinutes"
 
-        /// Ключ «15 мин»
+        /// "15 min" key
         static let fifteenMinutesKey = "time.fifteenMinutes"
 
-        /// Ключ «1 час»
+        /// "1 hour" key
         static let hourKey = "time.hour"
 
-        /// Ключ «Весь запуск»
+        /// "Whole launch" key
         static let launchKey = "time.launch"
 
-        /// Пять минут в секундах
+        /// Five minutes in seconds
         static let fiveMinutes: TimeInterval = 300
 
-        /// Пятнадцать минут в секундах
+        /// Fifteen minutes in seconds
         static let fifteenMinutes: TimeInterval = 900
 
-        /// Час в секундах
+        /// An hour in seconds
         static let hour: TimeInterval = 3_600
     }
 }

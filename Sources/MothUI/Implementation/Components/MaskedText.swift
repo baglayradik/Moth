@@ -2,31 +2,31 @@
 import Foundation
 import SwiftUI
 
-/// Текст, в котором замаскированные значения показаны приглушённо с замком
+/// Text in which masked values are shown dimmed with a lock
 struct MaskedText: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Исходный текст
+    /// Source text
     private let text: String
 
-    /// Переносить в любом месте, без дефисов по слогам
+    /// Break anywhere, without syllable hyphenation
     private let breaksAnywhere: Bool
 
-    /// Хвост второстепенным цветом в той же строке, например запятая JSON
+    /// Trailing text in the secondary color on the same line, such as a JSON comma
     private let suffix: String?
 
-    /// Создаёт текст с подсветкой замаскированных значений
-    /// - parameter text: Исходный текст
-    /// - parameter breaksAnywhere: Переносить в любом месте, как значения в моноширинном шрифте
-    /// - parameter suffix: Хвост второстепенным цветом, переносится вместе с текстом
+    /// Creates text with masked values highlighted
+    /// - parameter text: Source text
+    /// - parameter breaksAnywhere: Break anywhere, like values in a monospaced font
+    /// - parameter suffix: Trailing text in the secondary color, wraps along with the text
     init(_ text: String, breaksAnywhere: Bool = false, suffix: String? = nil) {
         self.text = text
         self.breaksAnywhere = breaksAnywhere
         self.suffix = suffix
     }
 
-    /// Содержимое текста
+    /// Text content
     var body: some View {
         let segments = Self.segments(of: self.text)
         let spoken = segments.map { segment -> String in
@@ -52,16 +52,16 @@ struct MaskedText: View {
 }
 
 extension MaskedText {
-    /// Часть текста, обычная или замаскированная
+    /// Part of the text, regular or masked
     enum Segment: Equatable {
-        /// Обычный текст
+        /// Regular text
         case plain(String)
 
-        /// Замаскированное значение, `***` и до двух символов
+        /// Masked value, `***` and up to two characters
         case masked(String)
     }
 
-    /// Делит текст на обычные и замаскированные части по правилу HTML-экспорта
+    /// Splits the text into regular and masked parts by the HTML export rule
     nonisolated static func segments(of text: String) -> [Segment] {
         let source = text as NSString
         var result = [Segment]()
@@ -87,25 +87,25 @@ extension MaskedText {
     }
 }
 
-// MARK: - Перенос
+// MARK: - Line breaking
 
 extension MaskedText {
-    /// Ставит невидимый разрыв между символами: строка переносится где угодно и без дефисов
+    /// Inserts an invisible break between characters so the line wraps anywhere without hyphens
     nonisolated static func breakable(_ text: String) -> String {
         return text.map { character in return String(character) }
             .joined(separator: Constants.breakOpportunity)
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension MaskedText {
-    /// Часть текста в том виде, в каком её показывать
+    /// Part of the text as it should be shown
     func shown(_ string: String) -> String {
         return self.breaksAnywhere ? MaskedText.breakable(string) : string
     }
 
-    /// Собирает стилизованный фрагмент текста для части
+    /// Builds a styled text fragment for the part
     func run(for segment: Segment) -> Text {
         switch segment {
         case .plain(let string):
@@ -121,29 +121,29 @@ private extension MaskedText {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MaskedText {
     enum Constants {
-        /// Правило маски как в HTML-экспорте
+        /// Mask rule as in the HTML export
         // swiftlint:disable:next force_try
         static let mask = try! NSRegularExpression(pattern: #"\*{3}[^\s'"&,;)\]}]{0,2}"#)
 
-        /// Ключ озвучки замаскированного значения
+        /// Accessibility label key of a masked value
         static let maskedKey = "mask.masked"
 
-        /// Системное имя картинки замка
+        /// System name of the lock image
         static let lockImage = "lock.fill"
 
-        /// Зазор между замком и значением
+        /// Gap between the lock and the value
         static let gap = " "
 
-        /// Невидимый пробел нулевой ширины, место возможного переноса
+        /// Invisible zero-width space, a possible line break point
         static let breakOpportunity = "\u{200B}"
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct MaskedText_Previews: PreviewProvider {

@@ -1,42 +1,42 @@
 #if os(iOS)
 import Foundation
 
-/// Форматтер времени записей и меток полосы в заданном часовом поясе
+/// Formatter of entry times and strip labels in the given time zone
 @MainActor
 struct TimeFormatter {
-    /// Дата для форматирования
+    /// Date to format
     private let date: Date
 
-    /// Часовой пояс, в котором показывается время
+    /// Time zone in which the time is shown
     private let timeZone: TimeZone
 
-    /// Создаёт форматтер времени
+    /// Creates a time formatter
     init(date: Date, timeZone: TimeZone) {
         self.date = date
         self.timeZone = timeZone
     }
 
-    /// Время записи с миллисекундами в фиксированном формате: `20:59:19.456`
+    /// Entry time with milliseconds in a fixed format: `20:59:19.456`
     var entry: String {
         return self.format(.entry)
     }
 
-    /// Только время по настройкам устройства: `20:59:19`
+    /// Time only, per device settings: `20:59:19`
     var time: String {
         return self.format(.time)
     }
 
-    /// Дата и время по настройкам устройства: `28.11.2026, 20:59:19`
+    /// Date and time per device settings: `28.11.2026, 20:59:19`
     var dateTime: String {
         return self.format(.dateTime)
     }
 
-    /// Дата и время без секунд по настройкам устройства: `28.11.2026, 20:59`
+    /// Date and time without seconds per device settings: `28.11.2026, 20:59`
     var dateShortTime: String {
         return self.format(.dateShortTime)
     }
 
-    /// Только дата по настройкам устройства: `28.11.2026`
+    /// Date only, per device settings: `28.11.2026`
     var day: String {
         return self.format(.day)
     }
@@ -46,39 +46,39 @@ struct TimeFormatter {
 
 extension TimeFormatter {
     enum FormatStyle: Hashable {
-        /// Время записи с миллисекундами: `20:59:19.456`
+        /// Entry time with milliseconds: `20:59:19.456`
         case entry
 
-        /// Только время: `20:59:19`
+        /// Time only: `20:59:19`
         case time
 
-        /// Дата и время: `28.11.2026, 20:59:19`
+        /// Date and time: `28.11.2026, 20:59:19`
         case dateTime
 
-        /// Дата и время без секунд: `28.11.2026, 20:59`
+        /// Date and time without seconds: `28.11.2026, 20:59`
         case dateShortTime
 
-        /// Только дата: `28.11.2026`
+        /// Date only: `28.11.2026`
         case day
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension TimeFormatter {
-    /// Ключ форматтера в кэше: стиль и часовой пояс
+    /// Cache key of a formatter: style and time zone
     struct Key: Hashable {
-        /// Стиль форматирования
+        /// Formatting style
         let formatStyle: FormatStyle
 
-        /// Часовой пояс
+        /// Time zone
         let timeZone: TimeZone
     }
 
-    /// Форматтеры по стилю и часовому поясу, создаются один раз, их создание дорогое
+    /// Formatters by style and time zone, created once since creating them is expensive
     static var formatters: [Key: DateFormatter] = [:]
 
-    /// Форматирует дату в заданном стиле
+    /// Formats the date in the given style
     func format(_ formatStyle: FormatStyle) -> String {
         let key = Key(formatStyle: formatStyle, timeZone: self.timeZone)
 
@@ -93,7 +93,7 @@ private extension TimeFormatter {
         return formatter.string(from: self.date)
     }
 
-    /// Новый форматтер стиля в часовом поясе устройства
+    /// New formatter of the style in the device time zone
     static func makeFormatter(_ formatStyle: FormatStyle) -> DateFormatter {
         let formatter = DateFormatter()
 
@@ -123,14 +123,14 @@ private extension TimeFormatter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension TimeFormatter {
     enum Constants {
-        /// Фиксированная локаль, чтобы формат не зависел от настроек
+        /// Fixed locale so the format does not depend on settings
         static let posixLocale = "en_US_POSIX"
 
-        /// Формат времени записи
+        /// Entry time format
         static let entryFormat = "HH:mm:ss.SSS"
     }
 }

@@ -5,7 +5,7 @@ import UIKit
 
 /// Presents the journal viewer in UIKit, the close button dismisses the controller
 public final class MothViewController: UIHostingController<MothView> {
-    /// Действие после закрытия, nil – уже вызвано или не передано
+    /// Action to run after dismissal, nil if already called or not provided
     private var onDismiss: (() -> Void)?
 
     /// Creates the journal controller for the given logger, onDismiss runs once after it is closed
@@ -24,7 +24,7 @@ public final class MothViewController: UIHostingController<MothView> {
         )
     }
 
-    /// Создаёт контроллер с заданным действием «Готово», шов для тестов
+    /// Creates the controller with the given Done action, a seam for tests
     init(
         store: any LogStore,
         theme: MothTheme,
@@ -33,7 +33,7 @@ public final class MothViewController: UIHostingController<MothView> {
     ) {
         self.onDismiss = onDismiss
         super.init(rootView: MothView(store: store, theme: theme))
-        // Замыкание нужно self, которого нет до super.init, поэтому корень заменяется после него
+        // The closure captures self, unavailable before super.init, so the root is set after it
         self.rootView = MothView(
             store: store,
             theme: theme,
@@ -45,13 +45,13 @@ public final class MothViewController: UIHostingController<MothView> {
         )
     }
 
-    /// Создание из storyboard не поддерживается
+    /// Creating from a storyboard is not supported
     @available(*, unavailable)
     required dynamic init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) is not supported")
     }
 
-    /// Сообщает о закрытии и кнопкой «Готово», и свайпом листа, в том числе из навигации
+    /// Reports dismissal by both the Done button and a sheet swipe, including from navigation
     override public func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
 
@@ -60,7 +60,7 @@ public final class MothViewController: UIHostingController<MothView> {
         }
     }
 
-    /// Вызывает действие после закрытия не больше одного раза
+    /// Calls the dismissal action at most once
     func notifyDismissed() {
         let onDismiss = self.onDismiss
         self.onDismiss = nil

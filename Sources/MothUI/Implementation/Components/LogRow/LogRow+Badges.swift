@@ -3,15 +3,15 @@ import MothCore
 import SwiftUI
 
 extension LogRow {
-    /// Ряд бейджей карточки, общий для строки ленты и шапки записи
+    /// Card badge row shared by the feed row and the entry header
     struct Badges: View {
-        /// Тема из окружения
+        /// Theme from the environment
         @Environment(\.mothTheme) private var theme
 
-        /// Бейджи по порядку
+        /// Badges in order
         let items: [LogRow.Badges.Item]
 
-        /// Бейджи в ряд
+        /// Badges in a row
         var body: some View {
             return HStack(spacing: Constants.spacing) {
                 ForEach(Array(self.items.enumerated()), id: \.offset) { _, badge in
@@ -26,44 +26,44 @@ extension LogRow {
     }
 }
 
-// MARK: - Данные бейджей
+// MARK: - Badge data
 
 extension LogRow.Badges {
-    /// Тон бейджа, в цвет темы его превращает вью
+    /// Badge tone, the view turns it into a theme color
     enum Tone: Equatable {
-        /// Серый
+        /// Gray
         case neutral
 
-        /// Успех
+        /// Success
         case success
 
-        /// Предупреждение
+        /// Warning
         case warning
 
-        /// Ошибка
+        /// Error
         case error
 
-        /// Уровень записи, цвет берётся из цветов уровней темы
+        /// Entry level, the color comes from the theme level colors
         case level(LogLevel)
     }
 
-    /// Бейдж ряда: текст, тон и шрифт
+    /// Row badge: text, tone and font
     struct Item: Equatable {
-        /// Текст бейджа
+        /// Badge text
         let text: String
 
-        /// Тон бейджа
+        /// Badge tone
         let tone: Tone
 
-        /// Набирается ли текст моноширинным шрифтом
+        /// Whether the text uses a monospaced font
         let monospaced: Bool
     }
 }
 
-// MARK: - Цвета
+// MARK: - Colors
 
 private extension LogRow.Badges {
-    /// Цвет темы для тона бейджа, серый (nil) у нейтрального
+    /// Theme color for a badge tone, gray (nil) for the neutral one
     func color(for tone: LogRow.Badges.Tone) -> Color? {
         switch tone {
         case .neutral:
@@ -84,11 +84,11 @@ private extension LogRow.Badges {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogRow.Badges {
     enum Constants {
-        /// Расстояние между бейджами
+        /// Spacing between badges
         static let spacing: CGFloat = 5
     }
 }

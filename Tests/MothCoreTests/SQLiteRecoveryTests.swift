@@ -1,10 +1,13 @@
 import Foundation
 import SQLite3
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import MothCore
 
 final class SQLiteRecoveryTests: Sendable {
-    /// Временный каталог базы, удаляется после теста
+    /// Temporary database directory, removed after the test
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
@@ -12,7 +15,7 @@ final class SQLiteRecoveryTests: Sendable {
         try? FileManager.default.removeItem(at: self.directory)
     }
 
-    // MARK: - Недоступная база
+    // MARK: - Unavailable database
 
     @Test("Entries are buffered while database cannot open")
     func entriesAreBufferedWhileDatabaseCannotOpen() async throws {
@@ -26,26 +29,65 @@ final class SQLiteRecoveryTests: Sendable {
         #expect(try await storage.count(matching: LogQuery()) == 1)
     }
 
-    @Test("Page while database cannot open keeps the order and limit from the buffer")
-    func pageWhileDatabaseCannotOpenKeepsOrderAndLimit() async throws {
+    @Test("Pages while database cannot open go through the whole buffer in order")
+    func pagesWhileDatabaseCannotOpenGoThroughBuffer() async throws {
         try self.blockDirectory()
         let storage = SQLiteLogStorage(directory: self.directory)
-        let entries = (0..<3).map { index in
-            return Fixtures.entry(
-                message: "\(index)",
-                date: Fixtures.Constants.baseDate.addingTimeInterval(Double(index))
-            )
-        }
+        let entries = self.datedEntries()
         try await storage.append(entries)
+        let query = LogQuery(order: .newestFirst)
 
-        let page = try await storage.page(
-            matching: LogQuery(order: .newestFirst),
-            after: nil,
+        let first = try await storage.page(matching: query, after: nil, limit: 2)
+        let second = try await storage.page(
+            matching: query,
+            after: try #require(first.next),
             limit: 2
         )
 
-        #expect(page.entries == [entries[2], entries[1]])
-        #expect(page.next == nil)
+        #expect(first.entries == [entries[2], entries[1]])
+        #expect(second.entries == [entries[0]])
+        #expect(second.next == nil)
+    }
+
+    @Test("Buffer export ends when database opens between pages")
+    func bufferExportEndsWhenDatabaseOpensBetweenPages() async throws {
+        try self.blockDirectory()
+        let storage = SQLiteLogStorage(directory: self.directory)
+        try await storage.append(self.datedEntries())
+        let query = LogQuery(order: .newestFirst)
+        let first = try await storage.page(matching: query, after: nil, limit: 2)
+
+        try FileManager.default.removeItem(at: self.directory)
+        await storage.reopenIfNeeded()
+        let second = try await storage.page(
+            matching: query,
+            after: try #require(first.next),
+            limit: 2
+        )
+
+        // Buffer cursor does not fit the database, insertion numbers differ there
+        #expect(second.entries.isEmpty)
+        #expect(second.next == nil)
+    }
+
+    @Test("Database export ends when database becomes unavailable between pages")
+    func databaseExportEndsWhenDatabaseBecomesUnavailable() async throws {
+        let storage = SQLiteLogStorage(directory: self.directory)
+        try await storage.append(self.datedEntries())
+        let query = LogQuery(order: .newestFirst)
+        let first = try await storage.page(matching: query, after: nil, limit: 2)
+
+        _ = await storage.runCorruptingAction(failures: Int.max)
+        try await storage.append([Fixtures.entry(message: Constants.message)])
+        let second = try await storage.page(
+            matching: query,
+            after: try #require(first.next),
+            limit: 2
+        )
+
+        // Database cursor does not fit the buffer, insertion numbers differ there
+        #expect(second.entries.isEmpty)
+        #expect(second.next == nil)
     }
 
     @Test("Removing while database cannot open removes from buffer")
@@ -60,10 +102,12 @@ final class SQLiteRecoveryTests: Sendable {
         #expect(try await storage.entries(matching: LogQuery()) == [kept])
     }
 
-    @Test("Buffer is flushed after reopen")
+    @Test("Reopen right after a failed write ignores the retry pause and flushes the buffer")
     func bufferIsFlushedAfterReopen() async throws {
         try self.blockDirectory()
-        let storage = SQLiteLogStorage(directory: self.directory)
+        // Clock is stopped, so the write retry pause has not passed yet
+        let clock = StubClock(start: Fixtures.Constants.baseDate)
+        let storage = SQLiteLogStorage(directory: self.directory, now: { return clock.now })
         let entries = [
             Fixtures.entry(message: Constants.message),
             Fixtures.entry(message: Constants.laterMessage)
@@ -77,10 +121,37 @@ final class SQLiteRecoveryTests: Sendable {
         #expect(try await reopened.entries(matching: LogQuery(order: .oldestFirst)) == entries)
     }
 
+    #if canImport(UIKit)
+    @Test("Protected data notification reopens the database and flushes the buffer")
+    func protectedDataNotificationReopens() async throws {
+        try self.blockDirectory()
+        // Own notification center so storages of parallel tests are not reopened
+        let center = NotificationCenter()
+        let storage = SQLiteLogStorage(directory: self.directory, notificationCenter: center)
+        let entry = Fixtures.entry(message: Constants.message)
+        try await storage.append([entry])
+        try FileManager.default.removeItem(at: self.directory)
+
+        center.post(
+            name: UIApplication.protectedDataDidBecomeAvailableNotification,
+            object: nil
+        )
+
+        // Polls the storage itself: the second instance could fail on a schema migration race
+        for _ in 0..<Constants.reopenPollAttempts where await storage.isConnectionOpen == false {
+            try await Task.sleep(nanoseconds: Constants.reopenPollNanoseconds)
+        }
+        // Connection opens and the buffer flushes in a single actor call
+        #expect(await storage.isConnectionOpen)
+        #expect(await storage.pending.isEmpty)
+        #expect(try await storage.entries(matching: LogQuery()) == [entry])
+    }
+    #endif
+
     @Test("Retry happens only after interval")
     func retryHappensAfterInterval() async throws {
         try self.blockDirectory()
-        let clock = FakeClock(start: Fixtures.Constants.baseDate)
+        let clock = StubClock(start: Fixtures.Constants.baseDate)
         let storage = SQLiteLogStorage(directory: self.directory, now: { return clock.now })
         let first = Fixtures.entry(message: Constants.message)
         let second = Fixtures.entry(message: Constants.laterMessage)
@@ -127,27 +198,29 @@ final class SQLiteRecoveryTests: Sendable {
         #expect(buffered == Array(entries.dropFirst()))
     }
 
-    @Test("Backward clock jump still retries opening")
+    @Test("Backward clock jump still retries opening on write")
     func backwardClockJumpStillRetries() async throws {
         try self.blockDirectory()
-        let clock = FakeClock(start: Fixtures.Constants.baseDate)
+        let clock = StubClock(start: Fixtures.Constants.baseDate)
         let storage = SQLiteLogStorage(directory: self.directory, now: { return clock.now })
-        let entry = Fixtures.entry(message: Constants.message)
-        try await storage.append([entry])
+        let first = Fixtures.entry(message: Constants.message)
+        let second = Fixtures.entry(message: Constants.laterMessage)
+        try await storage.append([first])
         try FileManager.default.removeItem(at: self.directory)
 
         clock.advance(by: -Constants.backwardJump)
-        await storage.reopenIfNeeded()
+        try await storage.append([second])
 
         let reopened = SQLiteLogStorage(directory: self.directory)
-        #expect(try await reopened.entries(matching: LogQuery()) == [entry])
+        let stored = try await reopened.entries(matching: LogQuery(order: .oldestFirst))
+        #expect(stored == [first, second])
     }
 
-    // MARK: - Ошибка записи
+    // MARK: - Write error
 
     @Test("Disk full retries with pause")
     func diskFullRetriesWithPause() async throws {
-        let clock = FakeClock(start: Fixtures.Constants.baseDate)
+        let clock = StubClock(start: Fixtures.Constants.baseDate)
         let storage = SQLiteLogStorage(directory: self.directory, now: { return clock.now })
         let body = String(repeating: "x", count: Constants.bigMessageLength)
         let first = Fixtures.entry(message: Constants.message)
@@ -167,7 +240,7 @@ final class SQLiteRecoveryTests: Sendable {
         #expect(try self.storedCount() == 4)
     }
 
-    // MARK: - Повреждённая база
+    // MARK: - Corrupted database
 
     @Test("Corrupted database is set aside and recreated")
     func corruptedDatabaseIsSetAsideAndRecreated() async throws {
@@ -227,32 +300,42 @@ final class SQLiteRecoveryTests: Sendable {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension SQLiteRecoveryTests {
-    /// Адрес файла базы во временном каталоге
+    /// Database file URL in the temporary directory
     var databaseURL: URL {
         return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 
-    /// Путь файла базы во временном каталоге
+    /// Database file path in the temporary directory
     var databasePath: String {
         return self.databaseURL.path
     }
 
-    /// Путь, по которому откладывается повреждённая база
+    /// Path where the corrupted database is set aside
     var corruptedPath: String {
         return self.directory
             .appendingPathComponent(SQLiteLogStorage.corruptedFileName)
             .path
     }
 
-    /// Кладёт обычный файл на место каталога, из-за чего база не открывается
+    /// Three entries with dates ascending one second apart
+    func datedEntries() -> [LogEntry] {
+        return (0..<Constants.datedEntryCount).map { index in
+            return Fixtures.entry(
+                message: "\(index)",
+                date: Fixtures.Constants.baseDate.addingTimeInterval(Double(index))
+            )
+        }
+    }
+
+    /// Puts a regular file in place of the directory so the database fails to open
     func blockDirectory() throws {
         try Data(Constants.garbage.utf8).write(to: self.directory)
     }
 
-    /// Число записей в файле базы через отдельное соединение
+    /// Number of entries in the database file via a separate connection
     func storedCount() throws -> Int64 {
         let connection = try SQLiteConnection(url: self.databaseURL)
         let counts = try connection.query("SELECT COUNT(*) FROM entries", []) { row in
@@ -263,15 +346,15 @@ private extension SQLiteRecoveryTests {
     }
 }
 
-// MARK: - Действие с порчей
+// MARK: - Corrupting action
 
 private extension SQLiteLogStorage {
-    /// Запускает действие с базой, которое бросает порчу первые failures раз, и считает запуски
+    /// Runs a database action that throws corruption the first failures times and counts runs
     func runCorruptingAction(failures: Int) -> (runs: Int, succeeded: Bool) {
         var runs = Int.zero
 
         do {
-            try self.withDatabase(retryingOpenAfter: nil) { _ in
+            try self.withDatabase(SQLiteLogStorage.Access.read) { _ in
                 runs += 1
 
                 guard runs > failures else {
@@ -288,12 +371,12 @@ private extension SQLiteLogStorage {
         return (runs: runs, succeeded: true)
     }
 
-    /// Признак открытого соединения с базой
+    /// Whether the database connection is open
     var isConnectionOpen: Bool {
         return self.connection != nil
     }
 
-    /// Запрещает базе расти дальше текущего размера, из-за чего запись падает с SQLITE_FULL
+    /// Stops the database from growing past its current size so writes fail with SQLITE_FULL
     func limitDatabaseToCurrentSize(_ isLimited: Bool) throws {
         guard let connection = self.connection else {
             throw SQLiteLogStorage.UnavailableError()
@@ -310,35 +393,44 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteRecoveryTests {
     enum Constants {
-        /// Сообщение первой записи
+        /// First entry message
         static let message = "first"
 
-        /// Сообщение второй записи
+        /// Number of entries with different dates for paged reading
+        static let datedEntryCount = 3
+
+        /// Reopen wait attempts after a notification, with headroom up to 10 s under load
+        static let reopenPollAttempts = 200
+
+        /// Pause between reopen checks, 50 ms
+        static let reopenPollNanoseconds: UInt64 = 50_000_000
+
+        /// Second entry message
         static let laterMessage = "second"
 
-        /// Сообщение третьей записи
+        /// Third entry message
         static let lastMessage = "third"
 
-        /// Шаг часов до границы интервала повторной попытки в секундах
+        /// Clock step to the retry interval boundary in seconds
         static let step: TimeInterval = 1
 
-        /// Насколько часы переводятся назад в секундах
+        /// How far the clock is set back in seconds
         static let backwardJump: TimeInterval = 60
 
-        /// Текст ошибки порчи, которую бросает тестовое действие
+        /// Text of the corruption error thrown by the test action
         static let corruptMessage = "database disk image is malformed"
 
-        /// Длина сообщения, которому нужны новые страницы базы
+        /// Length of a message that needs new database pages
         static let bigMessageLength = 200_000
 
-        /// Наибольшее число страниц базы SQLite по умолчанию
+        /// Default maximum SQLite database page count
         static let maxPageCount: Int64 = 4_294_967_294
 
-        /// Содержимое, которое не является базой SQLite
+        /// Content that is not an SQLite database
         static let garbage = String(repeating: "garbage ", count: 512)
     }
 }

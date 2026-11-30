@@ -3,7 +3,7 @@ import SwiftUI
 
 #if DEBUG
 extension MothTheme {
-    /// Тема превью с жёлтым акцентом F5C400 и шрифтами Avenir Next и Menlo
+    /// Preview theme with the yellow F5C400 accent and Avenir Next and Menlo fonts
     static let preview: MothTheme = {
         var colors = MothTheme.Colors.system
         colors.accent = Color(
@@ -22,7 +22,7 @@ extension MothTheme {
         )
     }()
 
-    /// Пары схемы и темы для превью: светлая, тёмная и кастомная
+    /// Scheme and theme pairs for previews: light, dark and custom
     static let previewVariants: [(scheme: ColorScheme, theme: MothTheme, name: String)] = [
         (ColorScheme.light, MothTheme.system, PreviewConstants.lightName),
         (ColorScheme.dark, MothTheme.system, PreviewConstants.darkName),
@@ -30,35 +30,35 @@ extension MothTheme {
     ]
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothTheme {
     enum PreviewConstants {
-        /// Красная составляющая жёлтого акцента F5C400
+        /// Red component of the yellow F5C400 accent
         static let accentRed = 245.0 / 255.0
 
-        /// Зелёная составляющая жёлтого акцента F5C400
+        /// Green component of the yellow F5C400 accent
         static let accentGreen = 196.0 / 255.0
 
-        /// Синяя составляющая жёлтого акцента F5C400
+        /// Blue component of the yellow F5C400 accent
         static let accentBlue = 0.0
 
-        /// Обычный шрифт кастомной темы
+        /// Regular font of the custom theme
         static let regularFont = "AvenirNext-Regular"
 
-        /// Полужирный шрифт кастомной темы
+        /// Bold font of the custom theme
         static let semiboldFont = "AvenirNext-DemiBold"
 
-        /// Моноширинный шрифт кастомной темы
+        /// Monospaced font of the custom theme
         static let monospacedFont = "Menlo-Regular"
 
-        /// Название светлого превью
+        /// Light preview name
         static let lightName = "Светлая"
 
-        /// Название тёмного превью
+        /// Dark preview name
         static let darkName = "Тёмная"
 
-        /// Название превью кастомной темы
+        /// Custom theme preview name
         static let customName = "Жёлтый акцент"
     }
 }

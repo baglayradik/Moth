@@ -2,36 +2,36 @@
 import MothCore
 import SwiftUI
 
-/// Полоса активности: столбики по интервалам, выделение с ручками, подписи краёв и шкала времени
+/// Activity strip: bucket bars, selection with handles, edge labels and a time scale
 struct ActivityStrip: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry times
     @Environment(\.mothTimeZone) private var timeZone
 
-    /// Интервалы от старых записей к новым
+    /// Buckets from older entries to newer ones
     private let buckets: [LogSummary.Bucket]
 
-    /// Диапазон, который рисует жест в данный момент, сам сбрасывается при отмене жеста
+    /// Range the gesture is drawing right now, reset automatically when the gesture is cancelled
     @GestureState private var dragRange: Range<Date>?
 
-    /// Выбранный диапазон, края – точное время, а не границы интервалов
+    /// Selected range, its edges are exact times rather than bucket bounds
     @Binding private var selection: Range<Date>?
 
-    /// Ширина подписи начала диапазона, нужна, чтобы подписи не налезали друг на друга
+    /// Width of the range start label, needed to keep the labels from overlapping
     @State private var lowerLabelWidth: CGFloat = .zero
 
-    /// Ширина подписи конца диапазона
+    /// Width of the range end label
     @State private var upperLabelWidth: CGFloat = .zero
 
-    /// Создаёт полосу по интервалам и привязке к выбранному диапазону
+    /// Creates a strip from buckets and a binding to the selected range
     init(buckets: [LogSummary.Bucket], selection: Binding<Range<Date>?>) {
         self.buckets = buckets
         self._selection = selection
     }
 
-    /// Содержимое полосы
+    /// Strip content
     var body: some View {
         let period = ActivityStrip.Selection.period(of: self.buckets)
 
@@ -49,15 +49,15 @@ struct ActivityStrip: View {
     }
 }
 
-// MARK: - Выделение
+// MARK: - Selection
 
 private extension ActivityStrip {
-    /// Диапазон, который сейчас виден: тянущийся жестом или выбранный
+    /// Range visible right now: the one being dragged or the selected one
     var activeRange: Range<Date>? {
         return self.dragRange ?? self.selection
     }
 
-    /// Время начала и конца диапазона над его краями, не выходят за полосу и не налезают
+    /// Range start and end times above its edges, kept within the strip and not overlapping
     @ViewBuilder
     func edgeLabels(width: CGFloat, period: Range<Date>?) -> some View {
         if let range = self.activeRange,
@@ -96,7 +96,7 @@ private extension ActivityStrip {
         }
     }
 
-    /// Подпись края, сообщает свою ширину
+    /// Edge label that reports its width
     func edgeLabel(_ text: String) -> some View {
         return Text(verbatim: text)
             .font(self.theme.fonts.monospacedCaption)
@@ -109,7 +109,7 @@ private extension ActivityStrip {
             )
     }
 
-    /// Подсвеченный отрезок диапазона с ручками на краях
+    /// Highlighted range segment with handles at the edges
     @ViewBuilder
     func brush(width: CGFloat, period: Range<Date>?) -> some View {
         if let range = self.activeRange,
@@ -139,7 +139,7 @@ private extension ActivityStrip {
         }
     }
 
-    /// Ручка края выделения
+    /// Selection edge handle
     func handle(color: Color) -> some View {
         return Capsule()
             .fill(color)
@@ -147,10 +147,10 @@ private extension ActivityStrip {
     }
 }
 
-// MARK: - Столбики и жест
+// MARK: - Bars and gesture
 
 private extension ActivityStrip {
-    /// Столбики под выделением, жест выбирает и правит диапазон
+    /// Bars under the selection, the gesture selects and edits the range
     func bars(width: CGFloat, period: Range<Date>?) -> some View {
         let peak = max(self.buckets.map(\.total).max() ?? Int.zero, 1)
 
@@ -165,7 +165,7 @@ private extension ActivityStrip {
         .gesture(self.gesture(width: width, period: period))
     }
 
-    /// Один столбик: ошибки, предупреждения и остальное друг над другом, вне диапазона бледнее
+    /// One bar: errors, warnings and the rest stacked, dimmer outside the range
     func bar(for bucket: LogSummary.Bucket, peak: Int) -> some View {
         let colors = self.theme.colors
         let total = Constants.barsHeight * CGFloat(bucket.total) / CGFloat(peak)
@@ -176,7 +176,7 @@ private extension ActivityStrip {
 
             return total * CGFloat(count) / CGFloat(bucket.total)
         }
-        // Интервал, который диапазон задевает хотя бы краем, остаётся ярким
+        // A bucket the range touches even with an edge stays bright
         let isDimmed = self.activeRange.map { range in
             return bucket.to <= range.lowerBound || bucket.from >= range.upperBound
         } ?? false
@@ -190,7 +190,7 @@ private extension ActivityStrip {
         .opacity(isDimmed ? Constants.dimmedOpacity : 1)
     }
 
-    /// Жест: тап – интервал столбика, протяжка от края – правка края, иначе – новый диапазон
+    /// Gesture: tap selects a bucket, drag from an edge moves it, otherwise draws a new range
     func gesture(width: CGFloat, period: Range<Date>?) -> some Gesture {
         return DragGesture(minimumDistance: CGFloat.zero)
             .updating(self.$dragRange) { value, state, _ in
@@ -213,7 +213,7 @@ private extension ActivityStrip {
             }
     }
 
-    /// Диапазон под протяжкой: правка края, если палец взялся за край, иначе новый
+    /// Range under a drag: edits an edge if the finger grabbed one, otherwise a new range
     func draggedRange(
         _ value: DragGesture.Value,
         width: CGFloat,
@@ -248,7 +248,7 @@ private extension ActivityStrip {
         )
     }
 
-    /// Касание короче порога по обеим осям – это тап
+    /// A touch shorter than the threshold on both axes is a tap
     func isTap(_ value: DragGesture.Value) -> Bool {
         let distance = hypot(value.translation.width, value.translation.height)
 
@@ -256,10 +256,10 @@ private extension ActivityStrip {
     }
 }
 
-// MARK: - Шкала
+// MARK: - Scale
 
 private extension ActivityStrip {
-    /// Шкала из равноотстоящих меток времени
+    /// Scale of evenly spaced time labels
     var scale: some View {
         let dates = self.scaleDates
 
@@ -277,7 +277,7 @@ private extension ActivityStrip {
         .frame(height: Constants.scaleHeight)
     }
 
-    /// Даты меток шкалы от начала первого интервала до конца последнего
+    /// Scale label dates from the start of the first bucket to the end of the last
     var scaleDates: [Date] {
         guard let start = self.buckets.first?.from, let end = self.buckets.last?.to else {
             return []
@@ -290,7 +290,7 @@ private extension ActivityStrip {
         }
     }
 
-    /// Время метки, с датой если полоса длиннее суток
+    /// Label time, with a date if the strip is longer than a day
     @MainActor func timeText(_ date: Date) -> String {
         let end = self.buckets.last?.to ?? date
         let span = end.timeIntervalSince(self.buckets.first?.from ?? date)
@@ -299,7 +299,7 @@ private extension ActivityStrip {
         return span >= Constants.day ? formatter.dateTime : formatter.time
     }
 
-    /// Озвучка полосы с общими счётчиками
+    /// Strip accessibility label with total counts
     var summaryLabel: String {
         let total = self.buckets.reduce(Int.zero) { return $0 + $1.total }
         let warnings = self.buckets.reduce(Int.zero) { return $0 + $1.warnings }
@@ -314,76 +314,76 @@ private extension ActivityStrip {
     }
 }
 
-/// Ширина подписи края выделения
+/// Width of a selection edge label
 private struct LabelWidthKey: PreferenceKey {
-    /// Подпись ещё не измерена
+    /// The label is not measured yet
     static let defaultValue: CGFloat = .zero
 
-    /// Подпись одна на ключ, берётся наибольшая ширина
+    /// One label per key, the largest width wins
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension ActivityStrip {
     enum Constants {
-        /// Ключ озвучки полосы
+        /// Strip accessibility label key
         static let summaryKey = "strip.summary"
 
-        /// Расстояние между подписями, столбиками и шкалой
+        /// Spacing between the labels, bars and scale
         static let spacing: CGFloat = 6
 
-        /// Высота ряда подписей выбранного диапазона
+        /// Height of the selected range label row
         static let labelHeight: CGFloat = 16
 
-        /// Высота ряда шкалы
+        /// Height of the scale row
         static let scaleHeight: CGFloat = 16
 
-        /// Высота области столбиков
+        /// Height of the bar area
         static let barsHeight: CGFloat = 56
 
-        /// Зазор между столбиками
+        /// Gap between bars
         static let barSpacing: CGFloat = 1
 
-        /// Прозрачность столбиков вне выбранного диапазона
+        /// Opacity of bars outside the selected range
         static let dimmedOpacity = 0.3
 
-        /// Наименьшая ширина выделения, чтобы короткий диапазон был виден
+        /// Minimum selection width so a short range stays visible
         static let minimumBrushWidth: CGFloat = 8
 
-        /// Прозрачность заливки выделения
+        /// Selection fill opacity
         static let brushOpacity = 0.18
 
-        /// Скругление выделения
+        /// Selection corner radius
         static let brushCornerRadius: CGFloat = 6
 
-        /// Ширина ручки края
+        /// Edge handle width
         static let handleWidth: CGFloat = 4
 
-        /// Высота ручки края
+        /// Edge handle height
         static let handleHeight: CGFloat = 22
 
-        /// Наименьший зазор между подписями краёв
+        /// Minimum gap between edge labels
         static let labelGap: CGFloat = 6
 
-        /// Смещение в пунктах, короче которого касание считается тапом
+        /// Offset in points below which a touch counts as a tap
         static let tapThreshold: CGFloat = 6
 
-        /// Число меток шкалы
+        /// Number of scale labels
         static let scaleLabels = 5
 
-        /// Секунд в сутках
+        /// Seconds in a day
         static let day: TimeInterval = 86_400
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct ActivityStrip_Previews: PreviewProvider {
-    /// Интервалы для превью
+    /// Buckets for previews
     private static let buckets = (0..<24).map { index in
         let from = Date(timeIntervalSince1970: Double(index) * 60)
 

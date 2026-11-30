@@ -4,9 +4,9 @@ import Testing
 @testable import MothCore
 @testable import MothUI
 
-/// Тесты выбора диапазона на полосе активности
+/// Activity strip range selection tests
 struct ActivitySelectionTests {
-    /// Четыре интервала по секунде, начало в нуле
+    /// Four one-second intervals starting at zero
     private let buckets = (0..<4).map { index in
         return LogSummary.Bucket(
             from: Date(timeIntervalSince1970: Double(index)),
@@ -17,19 +17,19 @@ struct ActivitySelectionTests {
         )
     }
 
-    /// Период полосы шириной 400, по 100 пунктов на секунду
+    /// Strip period 400 wide, 100 points per second
     private var period: Range<Date> {
         return Date(timeIntervalSince1970: 0)..<Date(timeIntervalSince1970: 4)
     }
 
-    /// Период полосы – от начала первого интервала до конца последнего
+    /// Strip period is from the start of the first interval to the end of the last
     @Test("Интервалы → период от начала первого до конца последнего, без интервалов – нет")
     func periodSpansAllBuckets() {
         #expect(ActivityStrip.Selection.period(of: self.buckets) == self.period)
         #expect(ActivityStrip.Selection.period(of: []) == nil)
     }
 
-    /// Протягивание даёт точное время под пальцем, а не границы интервалов
+    /// Dragging gives the exact time under the finger, not interval bounds
     @Test("Протягивание с 120 до 210 → диапазон 1,2–2,1 с, без привязки к интервалам")
     func dragSelectsExactTimes() {
         let range = ActivityStrip.Selection.range(
@@ -42,7 +42,7 @@ struct ActivitySelectionTests {
         #expect(range == Date(timeIntervalSince1970: 1.2)..<Date(timeIntervalSince1970: 2.1))
     }
 
-    /// Протягивание справа налево даёт тот же диапазон
+    /// Dragging right to left gives the same range
     @Test("Протягивание справа налево → тот же диапазон")
     func dragRightToLeftIsSameRange() {
         let forward = ActivityStrip.Selection.range(
@@ -61,7 +61,7 @@ struct ActivitySelectionTests {
         #expect(forward == backward)
     }
 
-    /// Точки за краями полосы прижимаются к краям периода
+    /// Points beyond the strip edges clamp to the period edges
     @Test("Протягивание за края полосы → весь период")
     func dragClampsToPeriod() {
         let range = ActivityStrip.Selection.range(
@@ -74,7 +74,7 @@ struct ActivitySelectionTests {
         #expect(range == self.period)
     }
 
-    /// Тап выбирает один интервал, повторный тап по нему снимает выбор
+    /// Tap selects one interval, a second tap on it clears the selection
     @Test("Тап по интервалу → он выбран, второй тап → выбор снят")
     func tapSelectsSingleBucketAndSecondTapClears() {
         let first = ActivityStrip.Selection.range(
@@ -96,7 +96,7 @@ struct ActivitySelectionTests {
         #expect(second == nil)
     }
 
-    /// Тап по другому интервалу заменяет выбор
+    /// Tap on another interval replaces the selection
     @Test("Тап по другому интервалу при выборе → выбран новый интервал")
     func tapOnOtherBucketReplacesSelection() {
         let current = self.buckets[0].from..<self.buckets[0].to
@@ -110,7 +110,7 @@ struct ActivitySelectionTests {
         #expect(range == self.buckets[3].from..<self.buckets[3].to)
     }
 
-    /// Касание рядом с краем выбора хватает этот край, в середине – ни один
+    /// Touch near a selection edge grabs that edge, in the middle none
     @Test("Касание у левого края → нижний край, у правого → верхний, в середине → ни один")
     func touchNearEdgeGrabsIt() {
         let selection = Date(timeIntervalSince1970: 1)..<Date(timeIntervalSince1970: 2)
@@ -130,7 +130,7 @@ struct ActivitySelectionTests {
         #expect(edge(300) == nil)
     }
 
-    /// У узкого выбора края рядом, хватается ближайший
+    /// Narrow selection has edges close together, the nearest is grabbed
     @Test("Узкий выбор → хватается ближайший к пальцу край")
     func narrowSelectionGrabsNearestEdge() {
         let selection = Date(timeIntervalSince1970: 1)..<Date(timeIntervalSince1970: 1.1)
@@ -144,7 +144,7 @@ struct ActivitySelectionTests {
         #expect(edge == ActivityStrip.Selection.Edge.upper)
     }
 
-    /// Без выбора хватать нечего
+    /// No selection → nothing to grab
     @Test("Нет выбора → край не хватается")
     func noSelectionHasNoEdge() {
         let edge = ActivityStrip.Selection.edge(
@@ -157,7 +157,7 @@ struct ActivitySelectionTests {
         #expect(edge == nil)
     }
 
-    /// Перетаскивание края двигает его, противоположный остаётся на месте
+    /// Dragging an edge moves it, the opposite one stays in place
     @Test("Нижний край на 50 → диапазон 0,5–2 с, верхний на месте")
     func movingEdgeKeepsOppositeBound() {
         let selection = Date(timeIntervalSince1970: 1)..<Date(timeIntervalSince1970: 2)
@@ -172,7 +172,7 @@ struct ActivitySelectionTests {
         #expect(range == Date(timeIntervalSince1970: 0.5)..<Date(timeIntervalSince1970: 2))
     }
 
-    /// Край, перетащенный за противоположный, меняется с ним местами
+    /// Edge dragged past the opposite one swaps places with it
     @Test("Нижний край за верхний, на 250 → диапазон 2–2,5 с")
     func movingEdgePastOppositeSwapsBounds() {
         let selection = Date(timeIntervalSince1970: 1)..<Date(timeIntervalSince1970: 2)
@@ -187,10 +187,10 @@ struct ActivitySelectionTests {
         #expect(range == Date(timeIntervalSince1970: 2)..<Date(timeIntervalSince1970: 2.5))
     }
 
-    /// Короткий диапазон на длинной полосе всё равно виден: выделение не уже минимума
+    /// Short range on a long strip stays visible: the highlight is not narrower than the minimum
     @Test("Диапазон меньше пункта → выделение шириной 8 вокруг него")
     func shortSelectionHasMinimumBrushWidth() {
-        // 1/128 секунды – 0,78125 пункта, двоичные дроби сравниваются точно
+        // 1/128 second is 0.78125 points, binary fractions compare exactly
         let selection = Date(timeIntervalSince1970: 1)..<Date(timeIntervalSince1970: 1.0078125)
         let brush = ActivityStrip.Selection.brush(
             for: selection,
@@ -202,7 +202,7 @@ struct ActivitySelectionTests {
         #expect(brush == 96.390625...104.390625)
     }
 
-    /// Выделение у края полосы не выходит за неё
+    /// Highlight at the strip edge does not go beyond it
     @Test("Короткий диапазон в самом конце → выделение прижато к правому краю")
     func shortSelectionAtEndStaysInside() {
         let selection = Date(timeIntervalSince1970: 3.999)..<Date(timeIntervalSince1970: 4)
@@ -216,7 +216,7 @@ struct ActivitySelectionTests {
         #expect(brush == 392...400)
     }
 
-    /// Выбор вне периода полосы не рисуется
+    /// Selection outside the strip period is not drawn
     @Test("Диапазон вне периода полосы → выделения нет")
     func selectionOutsidePeriodHasNoBrush() {
         let selection = Date(timeIntervalSince1970: 10)..<Date(timeIntervalSince1970: 20)
@@ -230,7 +230,7 @@ struct ActivitySelectionTests {
         #expect(brush == nil)
     }
 
-    /// Подписи краёв стоят по центру краёв, а у близких краёв расходятся
+    /// Edge labels are centered on the edges and spread apart when edges are close
     @Test("Далёкие края → подписи по центру, близкие края → подписи раздвинуты на зазор")
     func edgeLabelsCenterAndDoNotOverlap() {
         let apart = ActivityStrip.Selection.labelOffsets(
@@ -258,7 +258,7 @@ struct ActivitySelectionTests {
         #expect(close.upper == 236)
     }
 
-    /// Подписи у краёв полосы не выходят за неё
+    /// Labels at the strip edges do not go beyond it
     @Test("Края у границ полосы → подписи прижаты внутрь")
     func edgeLabelsStayInsideStrip() {
         let offsets = ActivityStrip.Selection.labelOffsets(
@@ -274,7 +274,7 @@ struct ActivitySelectionTests {
         #expect(offsets.upper == 340)
     }
 
-    /// Без интервалов выбирать нечего
+    /// No intervals → nothing to select
     @Test("Пустой список интервалов → тапом ничего не выбрать")
     func noBucketsGivesNoTapSelection() {
         #expect(

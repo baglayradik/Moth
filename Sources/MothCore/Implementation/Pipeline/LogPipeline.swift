@@ -2,9 +2,6 @@ import Foundation
 
 /// Single-consumer write queue that collects, masks, truncates and hands out entries in batches
 final class LogPipeline: Sendable {
-    /// Maximum number of pending entries, the oldest ones are dropped beyond it
-    static let backlogLimit = 10_000
-
     /// Entry storage
     private let storage: any LogStorage
 
@@ -38,7 +35,7 @@ final class LogPipeline: Sendable {
     /// Signals to the consumer that the queue has work
     private let wakeups: AsyncStream<Void>.Continuation
 
-    /// Number of entries stored since launch, drives periodic retention cleanup
+    /// Number of entries stored since the last periodic retention cleanup
     private let storedCount = Locked(0)
 
     /// `changes` subscribers by identifier
@@ -85,7 +82,7 @@ final class LogPipeline: Sendable {
     /// Enqueues an entry draft and returns immediately
     func enqueue(_ draft: @escaping Draft) {
         self.queue.withLock { queue in
-            queue.append(draft, limit: LogPipeline.backlogLimit)
+            queue.append(draft, limit: Constants.backlogLimit)
         }
 
         self.wakeups.yield()
@@ -254,7 +251,7 @@ private extension LogPipeline {
     /// Masks and truncates entries, sends them to sinks and stores them in one batch
     func process(_ entries: [LogEntry]) async {
         let stored = entries.compactMap { entry -> LogEntry? in
-            let outgoing = self.truncatedIfNeeded(self.masker?.mask(entry) ?? entry)
+            let outgoing = self.truncator.truncated(self.masker?.mask(entry) ?? entry)
 
             // Sinks go first so that storing and retention cleanup do not delay the console
             self.send(outgoing)
@@ -263,7 +260,10 @@ private extension LogPipeline {
                 return nil
             }
 
-            return self.storedVersion(of: entry, outgoing: outgoing)
+            // A truncated body is no longer valid JSON and could not be masked again on export
+            return self.storesUnmasked && self.truncator.truncated(entry) == entry
+                ? entry
+                : outgoing
         }
 
         await self.store(stored)
@@ -286,24 +286,6 @@ private extension LogPipeline {
         for sink in self.sinks where self.settings.isEnabled(sink.output, for: entry.category) {
             sink.receive(entry)
         }
-    }
-
-    /// Truncates the entry only if it has text over the limit
-    func truncatedIfNeeded(_ entry: LogEntry) -> LogEntry {
-        guard self.truncator.isOversized(entry) else {
-            return entry
-        }
-
-        return self.truncator.truncated(entry)
-    }
-
-    /// Entry version for storage, the original only with storesUnmasked and no truncation
-    func storedVersion(of entry: LogEntry, outgoing: LogEntry) -> LogEntry {
-        let keepsOriginal =
-            self.storesUnmasked &&
-            self.truncator.isOversized(entry) == false
-
-        return keepsOriginal ? entry : outgoing
     }
 
     /// Stores entries in one transaction, notifies subscribers and counts them for cleanup
@@ -345,16 +327,19 @@ private extension LogPipeline {
 
     /// Counts stored entries and runs retention cleanup once per interval
     func countStoredEntries(_ count: Int) async {
-        let (before, after) = self.storedCount.withLock { stored in
-            let before = stored
+        let isCleanupDue = self.storedCount.withLock { stored in
             stored += count
 
-            return (before, stored)
+            guard stored >= Constants.retentionInterval else {
+                return false
+            }
+
+            stored = .zero
+
+            return true
         }
 
-        let interval = Constants.retentionInterval
-
-        guard after / interval > before / interval else {
+        guard isCleanupDue else {
             return
         }
 
@@ -385,13 +370,16 @@ extension LogPipeline {
 
 // MARK: - Constants
 
-private extension LogPipeline {
+extension LogPipeline {
     enum Constants {
+        /// Maximum number of pending entries, the oldest ones are dropped beyond it
+        static let backlogLimit = 10_000
+
+        /// Minimum number of stored entries between retention cleanups
+        static let retentionInterval = 500
+
         /// Number of latest changes kept for a slow subscriber
         static let changesBufferLimit = 100
-
-        /// Number of stored entries between retention cleanups
-        static let retentionInterval = 500
 
         /// Maximum number of entries in one storage batch
         static let batchLimit = 200

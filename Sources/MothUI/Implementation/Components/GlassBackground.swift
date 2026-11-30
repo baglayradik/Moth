@@ -2,21 +2,21 @@
 import SwiftUI
 
 extension View {
-    /// Заливает фон стеклом на iOS 26 и тонким материалом на более ранних версиях
+    /// Fills the background with glass on iOS 26 and a thin material on earlier versions
     func mothGlass<S: Shape>(in shape: S) -> some View {
         return self.modifier(GlassModifier(shape: shape))
     }
 }
 
-/// Модификатор стекла заданной формы
+/// Glass modifier of the given shape
 private struct GlassModifier<S: Shape>: ViewModifier {
-    /// Форма стеклянной подложки
+    /// Shape of the glass background
     let shape: S
 
-    /// Содержимое на стеклянной подложке
+    /// Content on the glass background
     @ViewBuilder
     func body(content: Content) -> some View {
-        // Glass есть только в SDK iOS 26, старый Xcode собирает одну подложку из материала
+        // Glass exists only in the iOS 26 SDK, older Xcode builds a single material background
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
             content.glassEffect(Glass.regular, in: self.shape)

@@ -2,27 +2,27 @@
 import MothCore
 import SwiftUI
 
-/// Карточка ленты
+/// Feed card
 struct LogRow: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry times
     @Environment(\.mothTimeZone) private var timeZone
 
-    /// Запись лога
+    /// Log entry
     private let entry: LogEntry
 
-    /// Порог медленного запроса в секундах
+    /// Slow request threshold in seconds
     private let slowThreshold: TimeInterval
 
-    /// Создаёт строку записи, длительность подсвечивается по порогу медленных запросов
+    /// Creates an entry row, the duration is highlighted by the slow request threshold
     init(entry: LogEntry, slowThreshold: TimeInterval) {
         self.entry = entry
         self.slowThreshold = slowThreshold
     }
 
-    /// Содержимое строки
+    /// Row content
     var body: some View {
         let colors = self.theme.colors
         let content = LogRow.Props.make(entry: self.entry, slowThreshold: self.slowThreshold)
@@ -72,35 +72,35 @@ struct LogRow: View {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension LogRow {
-    /// Время записи с миллисекундами
+    /// Entry time with milliseconds
     @MainActor var timeText: String {
         return TimeFormatter(date: self.entry.date, timeZone: self.timeZone).entry
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogRow {
     enum Constants {
-        /// Число строк заголовка и подзаголовка
+        /// Number of title and subtitle lines
         static let lineLimit = 1
 
-        /// Расстояние между заголовком и временем
+        /// Spacing between the title and the time
         static let titleSpacing: CGFloat = 7
 
-        /// Расстояние между заголовком и подзаголовком
+        /// Spacing between the title and the subtitle
         static let subtitleSpacing: CGFloat = 1
 
-        /// Отступ бейджей от подзаголовка
+        /// Badge offset from the subtitle
         static let badgesTopPadding: CGFloat = 6
 
-        /// Радиус скругления карточки
+        /// Card corner radius
         static let cornerRadius: CGFloat = 14
 
-        /// Внутренние отступы карточки, слева с учётом полосы категории
+        /// Card insets, the left one includes the category stripe
         static let padding = EdgeInsets(
             top: 9,
             leading: 13 + CategoryLine.stripeWidth,
@@ -110,11 +110,11 @@ private extension LogRow {
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct LogRow_Previews: PreviewProvider {
-    /// Запись с заданной нагрузкой для превью
+    /// Entry with the given payload for previews
     private static func entry(
         level: LogLevel,
         category: LogCategory,

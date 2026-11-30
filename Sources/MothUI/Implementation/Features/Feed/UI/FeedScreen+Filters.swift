@@ -2,10 +2,10 @@
 import MothCore
 import SwiftUI
 
-// MARK: - Капсулы фильтров
+// MARK: - Filter chips
 
 extension FeedScreen {
-    /// Ряд капсул: уровень, категория, время и медленные
+    /// Chip row: level, category, time and slow
     var filterBar: some View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Constants.chipSpacing) {
@@ -33,10 +33,10 @@ extension FeedScreen {
     }
 }
 
-// MARK: - Капсулы уровня и категории
+// MARK: - Level and category chips
 
 private extension FeedScreen {
-    /// Капсула уровня или категории, нажатие открывает шторку выбора
+    /// Level or category chip, tapping opens the picker sheet
     func sheetChip(_ kind: FilterSheet.Kind) -> some View {
         let isLevel = kind == FilterSheet.Kind.level
 
@@ -53,13 +53,13 @@ private extension FeedScreen {
     }
 }
 
-// MARK: - Тени капсул
+// MARK: - Chip shadows
 
 private extension View {
-    /// Не обрезает тени стекла на iOS 26, иначе обрезка по краю прокрутки рисует серую полосу
+    /// Keeps glass shadows unclipped on iOS 26, where clipping at the scroll edge draws a gray band
     @ViewBuilder
     func mothUnclippedGlassShadows() -> some View {
-        // Без SDK iOS 26 стекла нет, капсулы на материале обрезку не замечают
+        // Without the iOS 26 SDK there's no glass, and material chips don't notice clipping
         #if compiler(>=6.2)
         if #available(iOS 26, *) {
             self.scrollClipDisabled()
@@ -72,26 +72,26 @@ private extension View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension FeedScreen {
     enum Constants {
-        /// Ключ капсулы времени
+        /// Time chip key
         static let timeKey = "feed.time"
 
-        /// Ключ капсулы медленных запросов
+        /// Slow requests chip key
         static let slowKey = "feed.slow"
 
-        /// Расстояние между капсулами
+        /// Spacing between chips
         static let chipSpacing: CGFloat = 8
 
-        /// Поля ряда капсул по краям
+        /// Chip row side margins
         static let barInset: CGFloat = 16
 
-        /// Отступ ряда капсул сверху
+        /// Chip row top padding
         static let barTopPadding: CGFloat = 8
 
-        /// Отступ ряда капсул снизу, вместе с расстоянием карточек – 12
+        /// Chip row bottom padding, 12 together with card spacing
         static let barBottomPadding: CGFloat = 6
     }
 }

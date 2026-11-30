@@ -4,23 +4,23 @@ import MothCore
 import SwiftUI
 import UIKit
 
-/// Сворачиваемое дерево JSON-значения с копированием значения и пути из меню строки
+/// Collapsible JSON value tree with copying of the value and path from the row menu
 struct JSONView: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Идентификаторы раскрытых контейнеров
+    /// Identifiers of expanded containers
     @State private var expanded = Set<[Int]>()
 
-    /// Показываемое значение
+    /// Displayed value
     private let value: LogValue
 
-    /// Создаёт дерево по значению, все контейнеры свёрнуты
+    /// Creates a tree from the value with all containers collapsed
     init(value: LogValue) {
         self.value = value
     }
 
-    /// Содержимое дерева
+    /// Tree content
     var body: some View {
         let nodes = JSONView.nodes(of: self.value, expanded: self.expanded)
 
@@ -33,10 +33,10 @@ struct JSONView: View {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension JSONView {
-    /// Строка узла с отступом по глубине и контекстным меню
+    /// Node row indented by depth with a context menu
     func row(for node: Node) -> some View {
         let colors = self.theme.colors
         let chevron = self.expanded.contains(node.id) ? Constants.opened : Constants.closed
@@ -48,14 +48,14 @@ private extension JSONView {
                 .frame(width: Constants.chevronWidth)
 
             if let label = self.label(for: node) {
-                // Ключ занимает свою ширину целиком, переносится только значение
+                // The key takes its full width, only the value wraps
                 Text(verbatim: label)
                     .fontWeight(Font.Weight.semibold)
                     .foregroundColor(colors.primaryText)
                     .layoutPriority(Constants.labelPriority)
             }
 
-            // Запятая – часть того же текста, чтобы при переносе она шла сразу за значением
+            // The comma is part of the same text so it stays right after the value when wrapping
             MaskedText(
                 node.preview,
                 breaksAnywhere: true,
@@ -81,7 +81,7 @@ private extension JSONView {
         }
     }
 
-    /// Цвет значения: скобки и счётчик контейнера серым, значения основным цветом без раскраски темой
+    /// Value color: container brackets and counter in gray, values in the primary color unthemed
     func valueColor(for node: Node) -> Color {
         let colors = self.theme.colors
 
@@ -94,14 +94,14 @@ private extension JSONView {
         }
     }
 
-    /// Подпись строки: ключ объекта в кавычках, у элементов массива и скобок подписи нет
+    /// Row label: a quoted object key, array elements and brackets have none
     func label(for node: Node) -> String? {
         return node.key.map { key in
             return Constants.quote + key + Constants.quote + Constants.colon
         }
     }
 
-    /// Раскрывает или сворачивает контейнер
+    /// Expands or collapses a container
     func toggle(_ node: Node) {
         guard node.isContainer else {
             return
@@ -114,7 +114,7 @@ private extension JSONView {
         }
     }
 
-    /// Текст для копирования: строка как есть, остальное JSON с отступами
+    /// Text to copy: a string as is, anything else as indented JSON
     func copyText(of value: LogValue) -> String {
         if case let .string(string) = value {
             return string
@@ -123,7 +123,7 @@ private extension JSONView {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [JSONEncoder.OutputFormatting.prettyPrinted, .sortedKeys]
 
-        // Скаляры верхнего уровня кодируются с iOS 13, ошибки здесь невозможны для LogValue
+        // Top-level scalars encode since iOS 13, so errors cannot happen here for LogValue
         guard let data = try? encoder.encode(value) else {
             return String()
         }
@@ -132,52 +132,52 @@ private extension JSONView {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension JSONView {
     enum Constants {
-        /// Ключ пункта «Скопировать значение»
+        /// Key of the Copy Value menu item
         static let copyValueKey = "json.copyValue"
 
-        /// Ключ пункта «Скопировать путь»
+        /// Key of the Copy Path menu item
         static let copyPathKey = "json.copyPath"
 
-        /// Кавычка вокруг ключа
+        /// Quote around a key
         static let quote = "\""
 
-        /// Запятая после элемента контейнера
+        /// Comma after a container element
         static let comma = ","
 
-        /// Сколько строк занимает значение, полный текст доступен через копирование
+        /// How many lines a value takes, the full text is available by copying
         static let lineLimit = 3
 
-        /// Ключ получает ширину раньше значения
+        /// The key gets its width before the value
         static let labelPriority: Double = 1
 
-        /// Двоеточие после подписи
+        /// Colon after the label
         static let colon = ":"
 
-        /// Картинка раскрытого контейнера
+        /// Image of an expanded container
         static let opened = "chevron.down"
 
-        /// Картинка свёрнутого контейнера
+        /// Image of a collapsed container
         static let closed = "chevron.right"
 
-        /// Расстояние между строками
+        /// Spacing between rows
         static let spacing: CGFloat = 6
 
-        /// Зазор внутри строки
+        /// Gap within a row
         static let gap: CGFloat = 4
 
-        /// Ширина места под стрелку
+        /// Width of the space for the arrow
         static let chevronWidth: CGFloat = 12
 
-        /// Отступ на уровень вложенности
+        /// Indent per nesting level
         static let indent: CGFloat = 16
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct JSONView_Previews: PreviewProvider {

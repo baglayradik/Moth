@@ -37,13 +37,13 @@ final class SupportService {
 }
 ```
 
-## Подделки
+## Заглушки
 
-Подделке достаточно реализовать требования протокола. Сокращения вроде `info(_:)` и `export(_:)`
+Заглушке достаточно реализовать требования протокола. Сокращения вроде `info(_:)` и `export(_:)`
 приходят из расширений протокола и вызывают эти требования:
 
 ```swift
-final class FakeLogWriter: LogWriter, @unchecked Sendable {
+final class StubLogWriter: LogWriter, @unchecked Sendable {
     var messages: [String] = []
 
     func log(

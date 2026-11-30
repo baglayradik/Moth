@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Library entry point for writing, reading and configuring the log
 public final class Moth: Sendable {
@@ -38,11 +35,6 @@ public final class Moth: Sendable {
     /// Current time for entry dates with millisecond precision
     let now: @Sendable () -> Date
 
-    #if canImport(UIKit)
-    /// Protected data availability observer, removed in deinit
-    nonisolated(unsafe) private let protectedDataObserver: any NSObjectProtocol
-    #endif
-
     /// Creates a logger and writes the launch entry
     public convenience init(configuration: Moth.Configuration = Moth.Configuration()) {
         self.init(configuration: configuration, now: { return Date() })
@@ -71,7 +63,7 @@ public final class Moth: Sendable {
         let threshold = configuration.slowRequestThreshold
         self.slowRequestThreshold = threshold.isFinite && threshold > .zero
             ? threshold
-            : Moth.Configuration.defaultSlowRequestThreshold
+            : Moth.Configuration.Constants.slowRequestThreshold
         self.configuredTimeZone = configuration.timeZone
         self.minimumLevel = configuration.minimumLevel
         self.storage = storage
@@ -93,17 +85,7 @@ public final class Moth: Sendable {
             launchID: launchID
         )
 
-        #if canImport(UIKit)
-        self.protectedDataObserver = Moth.observeProtectedData(reopening: storage)
-        #endif
-
         self.enqueueLaunchEntry(launchInfo: configuration.launchInfo)
-    }
-
-    deinit {
-        #if canImport(UIKit)
-        NotificationCenter.default.removeObserver(self.protectedDataObserver)
-        #endif
     }
 }
 
@@ -137,20 +119,6 @@ private extension Moth {
         #endif
     }
 
-    #if canImport(UIKit)
-    /// Reopens storage when protected files become available after unlock
-    static func observeProtectedData(reopening storage: any LogStorage) -> any NSObjectProtocol {
-        return NotificationCenter.default.addObserver(
-            forName: UIApplication.protectedDataDidBecomeAvailableNotification,
-            object: nil,
-            queue: nil
-        ) { _ in
-            Task {
-                await storage.reopenIfNeeded()
-            }
-        }
-    }
-    #endif
 }
 
 // MARK: - Constants

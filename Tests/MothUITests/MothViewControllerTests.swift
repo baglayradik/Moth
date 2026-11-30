@@ -4,10 +4,10 @@ import Testing
 import UIKit
 @testable import MothUI
 
-/// Тесты точек входа MothView и MothViewController
+/// MothView and MothViewController entry point tests
 @MainActor
 struct MothViewControllerTests {
-    /// Замыкание «Готово» запускает закрытие показанного контроллера
+    /// "Done" closure dismisses the presented controller
     @Test("замыкание «Готово» вызвано → контроллер закрывается")
     func viewControllerHostsFeedAndDismisses() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
@@ -36,7 +36,7 @@ struct MothViewControllerTests {
         withExtendedLifetime(window) {}
     }
 
-    /// Без onDismiss у вью нет замыкания закрытия
+    /// Without onDismiss the view has no dismiss closure
     @Test("onDismiss не передан → у вью нет замыкания закрытия")
     func viewWithoutDismissBuilds() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
@@ -45,7 +45,7 @@ struct MothViewControllerTests {
         #expect(view.onDismiss == nil)
     }
 
-    /// Повторная отметка закрытия не вызывает замыкание второй раз
+    /// Repeated dismiss mark does not call the closure a second time
     @Test("закрытие отмечено дважды → onDismiss вызван один раз")
     func onDismissRunsOnce() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
@@ -58,7 +58,7 @@ struct MothViewControllerTests {
         #expect(count == 1)
     }
 
-    /// Без onDismiss отметка закрытия ничего не делает
+    /// Without onDismiss the dismiss mark does nothing
     @Test("onDismiss не передан, закрытие отмечено → без падения")
     func notifyWithoutOnDismissDoesNothing() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)

@@ -2,9 +2,9 @@
 import Foundation
 import MothCore
 
-/// Тексты карточки записи
+/// Entry card texts
 enum DetailText {
-    /// Размер по основанию 1024 как в HTML-экспорте, байты целым числом, единица после округления
+    /// Size in base 1024 as in the HTML export, bytes as an integer, unit chosen after rounding
     nonisolated static func size(_ bytes: Int, locale: Locale? = nil) -> String {
         let numbers = locale ?? Locale.current
 
@@ -28,7 +28,7 @@ enum DetailText {
         return String(format: format, locale: numbers, megabytes)
     }
 
-    /// Схема, хост и порт адреса без пути, при адресе без хоста – сам адрес
+    /// Scheme, host and port of the URL without the path, the URL itself when it has no host
     nonisolated static func origin(of url: String) -> String {
         guard
             let components = URLComponents(string: url),
@@ -48,14 +48,14 @@ enum DetailText {
         return origin + Constants.colon + String(port)
     }
 
-    /// Имя файла без папок и строка, «PaymentService.swift:88»
+    /// File name without folders and the line, "PaymentService.swift:88"
     nonisolated static func source(_ source: LogSource) -> String {
         let file = (source.file as NSString).lastPathComponent
 
         return file + Constants.colon + String(source.line)
     }
 
-    /// Версия и сборка как в разделителе ленты, затем дата и время запуска, без них – только дата
+    /// Version and build as in the feed divider plus launch date and time, otherwise only the date
     @MainActor static func launch(_ launch: LogLaunch, timeZone: TimeZone) -> String {
         let date = TimeFormatter(date: launch.date, timeZone: timeZone).dateShortTime
 
@@ -66,12 +66,12 @@ enum DetailText {
         return version + Constants.joiner + date
     }
 
-    /// Заголовок с дополнением через точку, «Тело · 38 Б»
+    /// Title with a suffix after a dot, "Body · 38 B"
     nonisolated static func joined(_ title: String, _ detail: String) -> String {
         return title + Constants.joiner + detail
     }
 
-    /// Дата в формате языка системы и время с миллисекундами как в строке ленты
+    /// Date in the system language format and time with milliseconds as in the feed row
     @MainActor static func fullDate(_ date: Date, timeZone: TimeZone) -> String {
         let formatter = TimeFormatter(date: date, timeZone: timeZone)
 
@@ -79,15 +79,15 @@ enum DetailText {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension DetailText {
-    /// Округляет до десятых, чтобы единица выбиралась по показанному числу
+    /// Rounds to tenths so the unit is chosen by the displayed number
     nonisolated static func roundedToTenths(_ value: Double) -> Double {
         return (value * Constants.tenths).rounded() / Constants.tenths
     }
 
-    /// Строка на языке локали, nil – язык системы
+    /// String in the locale language, nil means the system language
     nonisolated static func text(_ key: String, locale: Locale?) -> String {
         return locale.map { locale in
             return Strings.text(key, locale: locale)
@@ -95,35 +95,35 @@ private extension DetailText {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DetailText {
     enum Constants {
-        /// Основание единиц размера
+        /// Size unit base
         static let unitBase = 1024
 
-        /// Множитель округления до десятых
+        /// Rounding multiplier for tenths
         static let tenths = 10.0
 
-        /// Ключ формата байтов
+        /// Bytes format key
         static let bytesKey = "size.bytes"
 
-        /// Ключ формата килобайтов
+        /// Kilobytes format key
         static let kilobytesKey = "size.kilobytes"
 
-        /// Ключ формата мегабайтов
+        /// Megabytes format key
         static let megabytesKey = "size.megabytes"
 
-        /// Разделитель схемы и хоста
+        /// Separator between scheme and host
         static let schemeSeparator = "://"
 
-        /// Разделитель хоста и порта, файла и строки
+        /// Separator between host and port, file and line
         static let colon = ":"
 
-        /// Разделитель частей подписи
+        /// Separator between caption parts
         static let joiner = " · "
 
-        /// Пробел между датой и временем
+        /// Space between the date and the time
         static let space = " "
     }
 }

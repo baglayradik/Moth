@@ -12,7 +12,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
   `LogPayload`; a string with JSON is stored as a JSON tree.
 - SQLite storage (default) and in-memory storage, retention by age and size.
 - Masking of headers and keys before storage (`Moth.Masking.defaultHeaders`: `authorization`,
-  `cookie`, `set-cookie`), truncation of oversized fields.
+  `cookie`, `set-cookie`), truncation of oversized fields; in JSON only the long values are cut.
 - Network records: request, response, failure, duration, cURL and slow request threshold
   (a value that is not finite or not above 0 falls back to the default).
 - Sinks: `OSLogSink` and custom `LogSink` receivers, per-category output settings.

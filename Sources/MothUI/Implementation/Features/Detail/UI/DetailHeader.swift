@@ -2,21 +2,21 @@
 import MothCore
 import SwiftUI
 
-/// Шапка-карточка записи
+/// Header card of the entry
 struct DetailHeader: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry timestamps
     @Environment(\.mothTimeZone) private var timeZone
 
-    /// Запись лога
+    /// Log entry
     let entry: LogEntry
 
-    /// Порог медленного запроса в секундах
+    /// Slow request threshold in seconds
     let slowThreshold: TimeInterval
 
-    /// Содержимое шапки
+    /// Header content
     var body: some View {
         let colors = self.theme.colors
         let content = LogRow.Props.make(entry: self.entry, slowThreshold: self.slowThreshold)
@@ -78,23 +78,23 @@ struct DetailHeader: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DetailHeader {
     enum Constants {
-        /// Расстояние между заголовком и временем
+        /// Spacing between the title and the time
         static let titleSpacing: CGFloat = 8
 
-        /// Расстояние между заголовком и подзаголовком
+        /// Spacing between the title and the subtitle
         static let subtitleSpacing: CGFloat = 2
 
-        /// Отступ бейджей от подзаголовка
+        /// Badge offset from the subtitle
         static let badgesTopPadding: CGFloat = 7
 
-        /// Радиус скругления карточки
+        /// Card corner radius
         static let cornerRadius: CGFloat = 18
 
-        /// Внутренние отступы карточки, слева с учётом полосы категории
+        /// Card insets, the leading one accounts for the category stripe
         static let padding = EdgeInsets(
             top: 13,
             leading: 15 + CategoryLine.stripeWidth,

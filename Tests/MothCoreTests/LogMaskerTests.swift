@@ -3,12 +3,12 @@ import Testing
 @testable import MothCore
 
 struct LogMaskerTests {
-    /// Маскировщик с ключами phone и token
+    /// Masker with the phone and token keys
     private let masker = LogMasker(
         masking: Moth.Masking(keys: [Constants.phoneKey, Constants.tokenKey])
     )
 
-    // MARK: - JSON и метаданные
+    // MARK: - JSON and metadata
 
     @Test("Masked keys inside arrays of JSON objects are masked")
     func nestedJSONInArraysIsMasked() throws {
@@ -36,6 +36,29 @@ struct LogMaskerTests {
         let request = try self.masked(body: #"{"phone":79991234567,"token":true}"#)
 
         #expect(request.body == #"{"phone":"***67","token":"***ue"}"#)
+    }
+
+    @Test("Masked key deep inside nested objects is masked")
+    func deepNestedKeyIsMasked() throws {
+        let request = try self.masked(body: #"{"a":{"b":{"c":{"token":"abcdef"}}}}"#)
+
+        #expect(request.body == #"{"a":{"b":{"c":{"token":"***ef"}}}}"#)
+    }
+
+    @Test("Unmasked strings, numbers, booleans and null keep their JSON form")
+    func unmaskedScalarsAreKept() throws {
+        let body = #"{"b":false,"d":1.5,"i":-42,"n":null,"s":"a/b \"q\"","t":true,"z":[0,"x"]}"#
+
+        let request = try self.masked(body: body)
+
+        #expect(request.body == body)
+    }
+
+    @Test("Body that only looks like JSON stays byte identical")
+    func invalidJSONBodyIsUntouched() throws {
+        let body = #"{"phone":"79991234567""#
+
+        #expect(try self.masked(body: body).body == body)
     }
 
     @Test("Plain text body and messages are untouched")
@@ -89,7 +112,7 @@ struct LogMaskerTests {
         #expect(twice == once)
     }
 
-    // MARK: - URL, формы и заголовки
+    // MARK: - URL, forms and headers
 
     @Test("Query parameter is masked in URL and in cURL")
     func queryParameterIsMasked() throws {
@@ -162,10 +185,10 @@ struct LogMaskerTests {
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension LogMaskerTests {
-    /// Запрос сетевой записи после маскирования
+    /// Network entry request after masking
     func masked(
         body: String? = nil,
         url: String = Fixtures.Constants.baseURLString,
@@ -179,41 +202,41 @@ private extension LogMaskerTests {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogMaskerTests {
     enum Constants {
-        /// Телефон, который маскируется
+        /// Phone that gets masked
         static let phone = Fixtures.Constants.phone
 
-        /// Телефон после маскирования
+        /// Phone after masking
         static let maskedPhone = Fixtures.Constants.maskedPhone
 
-        /// Ключ, значение которого маскируется как телефон
+        /// Key whose value is masked as a phone
         static let phoneKey = "phone"
 
-        /// Ключ, значение которого маскируется как токен
+        /// Key whose value is masked as a token
         static let tokenKey = "token"
 
-        /// Токен, который маскируется
+        /// Token that gets masked
         static let token = "abcdef"
 
-        /// Значение заголовка авторизации
+        /// Authorization header value
         static let bearer = "Bearer abcdef"
 
-        /// Тип содержимого формы
+        /// Form content type
         static let formContentType = "application/x-www-form-urlencoded"
 
-        /// Параметр с телефоном
+        /// Parameter with a phone
         static let phoneQuery = "phone=\(Constants.phone)"
 
-        /// Свободный текст с телефоном, который не похож на форму
+        /// Free text with a phone that does not look like a form
         static let phoneText = "call \(Constants.phoneQuery) now"
 
-        /// Адрес, к которому дописывается query
+        /// URL the query is appended to
         static let pathURL = "https://api.test/p"
 
-        /// Адрес без маскируемых параметров
+        /// URL without masked parameters
         static let unrelatedURL = "https://api.test/p?a=%20b&x=1"
     }
 }

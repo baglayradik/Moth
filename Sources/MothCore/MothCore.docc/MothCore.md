@@ -6,7 +6,7 @@ Structured logging for Swift apps with a journal on the device, masking, custom 
 
 `Moth` writes entries to SQLite or memory, hides sensitive values and keeps the journal within
 the limits you set. Feature modules write through ``LogWriter`` and read through ``LogReader``,
-so you can pass a fake in tests. The `MothUI` product shows the journal inside the app.
+so you can pass a stub in tests. The `MothUI` product shows the journal inside the app.
 
 ```swift
 let moth = Moth()

@@ -2,46 +2,46 @@
 import MothCore
 import SwiftUI
 
-/// Шторка «Время»
+/// "Time" sheet
 struct TimeSheet: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry timestamps
     @Environment(\.mothTimeZone) private var timeZone
 
-    /// Закрытие шторки
+    /// Sheet dismissal
     @Environment(\.dismiss) private var dismiss
 
-    /// Модель ленты, её диапазон меняется только по «Готово»
+    /// Feed model whose range changes only on "Done"
     @ObservedObject private var model: FeedModel
 
-    /// Диапазон, выбранный в шторке до «Готово»
+    /// Range picked in the sheet before "Done"
     @State private var draft: Range<Date>?
 
-    /// Начало текущего запуска для «Весь запуск», nil – ещё не прочитано
+    /// Current launch start for "Whole launch", nil means not read yet
     @State private var launchStart: Date?
 
-    /// Период полосы: текущий запуск или весь журнал
+    /// Bar period: current launch or the whole log
     @State private var scope = Scope.launch
 
-    /// Сводка текущего запуска для полосы, nil – ещё не прочитана
+    /// Current launch summary for the bar, nil means not read yet
     @State private var launchSummary: LogSummary?
 
-    /// Быстрый диапазон, который выбрали капсулой, и посчитанный тогда диапазон
+    /// Quick range picked with a chip and the range computed at that moment
     @State private var quickChoice: (quick: QuickRange, range: Range<Date>)?
 
-    /// Наибольшая высота шторки
+    /// Maximum sheet height
     private let maxHeight: CGFloat
 
-    /// Создаёт шторку с выбранным в ленте диапазоном и наибольшей высотой
+    /// Creates the sheet with the feed's selected range and a maximum height
     init(model: FeedModel, maxHeight: CGFloat) {
         self.model = model
         self.maxHeight = maxHeight
         self._draft = State(initialValue: model.range)
     }
 
-    /// Содержимое шторки
+    /// Sheet content
     var body: some View {
         return VStack(alignment: HorizontalAlignment.leading, spacing: Constants.spacing) {
             self.header
@@ -76,25 +76,25 @@ struct TimeSheet: View {
         .task {
             await self.loadLaunchStart()
         }
-        // Сводка запуска перечитывается при переключении на запуск и с каждым обновлением ленты
+        // The launch summary is reread on switching to launch and on every feed update
         .task(id: self.scope == Scope.launch ? self.model.summary : nil) {
             await self.loadLaunchSummaryIfNeeded()
         }
     }
 }
 
-// MARK: - Период полосы
+// MARK: - Bar period
 
 extension TimeSheet {
-    /// Что показывает полоса активности
+    /// What the activity bar shows
     enum Scope: CaseIterable {
-        /// Текущий запуск приложения
+        /// Current app launch
         case launch
 
-        /// Весь журнал
+        /// Whole log
         case all
 
-        /// Ключ названия в переключателе
+        /// Picker title key
         var titleKey: String {
             switch self {
             case .launch:
@@ -107,10 +107,10 @@ extension TimeSheet {
     }
 }
 
-// MARK: - Диапазон
+// MARK: - Range
 
 private extension TimeSheet {
-    /// Интервалы полосы выбранного периода
+    /// Bar intervals for the selected period
     var buckets: [LogSummary.Bucket] {
         switch self.scope {
         case .launch:
@@ -121,7 +121,7 @@ private extension TimeSheet {
         }
     }
 
-    /// Выбранный диапазон с длительностью и кнопкой сброса, без выбора – подсказка
+    /// Selected range with duration and a reset button, a hint without a selection
     @ViewBuilder var rangeRow: some View {
         if let draft = self.draft {
             HStack(spacing: Constants.rangeSpacing) {
@@ -148,7 +148,7 @@ private extension TimeSheet {
         }
     }
 
-    /// «11:05:12 – 11:10:30 · 5 мин», с датами, если диапазон не в пределах сегодняшнего дня
+    /// "11:05:12 – 11:10:30 · 5 min", with dates if the range isn't within today
     func rangeText(_ range: Range<Date>) -> String {
         var calendar = Calendar.current
         calendar.timeZone = self.timeZone
@@ -168,7 +168,7 @@ private extension TimeSheet {
         )
     }
 
-    /// Читает сводку текущего запуска, когда полоса показывает запуск, ошибку показывает в ленте
+    /// Reads the current launch summary when the bar shows the launch, shows errors in the feed
     func loadLaunchSummaryIfNeeded() async {
         guard self.scope == Scope.launch else {
             return
@@ -182,10 +182,10 @@ private extension TimeSheet {
     }
 }
 
-// MARK: - Части
+// MARK: - Parts
 
 private extension TimeSheet {
-    /// Шапка «Сбросить» / «Время» / «Готово»
+    /// "Reset" / "Time" / "Done" header
     var header: some View {
         return HStack {
             Button(Strings.text(Constants.resetKey)) {
@@ -211,11 +211,11 @@ private extension TimeSheet {
         .font(self.theme.fonts.body)
     }
 
-    /// Капсула быстрого диапазона, выбрана, если диапазон шторки совпадает с её
+    /// Quick range chip, selected if the sheet range matches its own
     func chip(_ quick: QuickRange) -> some View {
         let range = quick.range(latest: self.latest, launchStart: self.launchStart)
 
-        // Капсула выбрана, пока диапазон тот, что дала она: «последние 5 минут» сдвигаются
+        // The chip is selected while the range is the one it gave, since "last 5 minutes" moves
         let isSelected = self.quickChoice?.quick == quick && self.quickChoice?.range == self.draft
 
         return FilterChip(
@@ -229,18 +229,18 @@ private extension TimeSheet {
         .disabled(range == nil)
     }
 
-    /// Конец новейшего интервала сводки – сразу после новейшей записи
+    /// End of the newest summary interval, right after the newest entry
     var latest: Date? {
         return self.model.summary?.buckets.last?.to
     }
 
-    /// Читает начало текущего запуска, ошибку показывает в ленте
+    /// Reads the current launch start, shows errors in the feed
     func loadLaunchStart() async {
         do {
             let start = try await self.model.currentLaunchStart()
             self.launchStart = start
 
-            // Диапазон, начатый до текущего запуска, виден только на полосе всего журнала
+            // A range started before the current launch shows only on the whole log bar
             if let start, let draft = self.draft, draft.lowerBound < start {
                 self.scope = Scope.all
             }
@@ -250,68 +250,68 @@ private extension TimeSheet {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension TimeSheet {
     enum Constants {
-        /// Ключ кнопки «Сбросить»
+        /// "Reset" button key
         static let resetKey = "time.reset"
 
-        /// Ключ заголовка шторки
+        /// Sheet title key
         static let titleKey = "feed.time"
 
-        /// Ключ кнопки «Готово»
+        /// "Done" button key
         static let doneKey = "feed.done"
 
-        /// Ключ периода «Запуск»
+        /// "Launch" period key
         static let launchScopeKey = "time.scope.launch"
 
-        /// Ключ периода «Весь журнал»
+        /// "Whole log" period key
         static let allScopeKey = "time.scope.all"
 
-        /// Ключ подсказки без выбранного диапазона
+        /// Hint key without a selected range
         static let hintKey = "time.hint"
 
-        /// Ключ формата выбранного диапазона
+        /// Selected range format key
         static let rangeKey = "time.range"
 
-        /// Ключ озвучки кнопки сброса диапазона
+        /// Reset range accessibility label key
         static let clearRangeKey = "time.clearRange"
 
-        /// Значок сброса диапазона
+        /// Reset range icon
         static let clearIcon = "xmark.circle.fill"
 
-        /// Расстояние между шапкой, переключателем, полосой и капсулами
+        /// Spacing between the header, picker, bar and chips
         static let spacing: CGFloat = 14
 
-        /// Расстояние между подписью диапазона и полосой
+        /// Spacing between the range caption and the bar
         static let stripSpacing: CGFloat = 10
 
-        /// Расстояние между подписью диапазона и кнопкой сброса
+        /// Spacing between the range caption and the reset button
         static let rangeSpacing: CGFloat = 8
 
-        /// Подпись диапазона в одну строку
+        /// Single-line range caption
         static let rangeLineLimit = 1
 
-        /// Насколько подпись диапазона может ужаться, чтобы влезть в строку
+        /// How much the range caption may shrink to fit the line
         static let rangeScaleFactor: CGFloat = 0.8
 
-        /// Расстояние между капсулами
+        /// Spacing between chips
         static let chipSpacing: CGFloat = 8
 
-        /// Внутренние отступы карточки полосы
+        /// Bar card inner padding
         static let stripPadding = EdgeInsets(top: 10, leading: 12, bottom: 8, trailing: 12)
 
-        /// Скругление карточки полосы
+        /// Bar card corner radius
         static let stripCornerRadius: CGFloat = 12
 
-        /// Отступы шторки по краям
+        /// Sheet side padding
         static let horizontalPadding: CGFloat = 16
 
-        /// Отступ шторки сверху, под ручкой
+        /// Sheet top padding below the grabber
         static let topPadding: CGFloat = 20
 
-        /// Отступ шторки снизу, над краем экрана
+        /// Sheet bottom padding above the screen edge
         static let bottomPadding: CGFloat = 16
     }
 }

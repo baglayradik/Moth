@@ -37,13 +37,13 @@ final class SupportService {
 }
 ```
 
-## Fakes
+## Stubs
 
-A fake implements only the protocol requirements. Shortcuts such as `info(_:)` and `export(_:)`
+A stub implements only the protocol requirements. Shortcuts such as `info(_:)` and `export(_:)`
 come from protocol extensions and call the requirements:
 
 ```swift
-final class FakeLogWriter: LogWriter, @unchecked Sendable {
+final class StubLogWriter: LogWriter, @unchecked Sendable {
     var messages: [String] = []
 
     func log(

@@ -52,20 +52,20 @@ extension MothTheme {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothTheme.Fonts {
     enum Constants {
-        /// Размер title3 в пунктах
+        /// title3 size in points
         static let titleSize = 20.0
 
-        /// Размер body и headline в пунктах
+        /// body and headline size in points
         static let bodySize = 17.0
 
-        /// Размер subheadline в пунктах
+        /// subheadline size in points
         static let subheadlineSize = 15.0
 
-        /// Размер caption в пунктах
+        /// caption size in points
         static let captionSize = 12.0
     }
 }

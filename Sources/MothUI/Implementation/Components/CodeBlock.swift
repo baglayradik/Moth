@@ -1,20 +1,20 @@
 #if os(iOS)
 import SwiftUI
 
-/// Моноширинный блок текста на подложке кода
+/// Monospaced text block on a code background
 struct CodeBlock: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Копируемый текст
+    /// Copyable text
     private let text: String
 
-    /// Создаёт блок с заданным текстом
+    /// Creates a block with the given text
     init(_ text: String) {
         self.text = text
     }
 
-    /// Содержимое блока
+    /// Block content
     var body: some View {
         return Text(verbatim: self.text)
             .font(self.theme.fonts.monospacedCaption)
@@ -27,19 +27,19 @@ struct CodeBlock: View {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension CodeBlock {
     enum Constants {
-        /// Внутренний отступ
+        /// Inner padding
         static let padding: CGFloat = 12
 
-        /// Радиус скругления
+        /// Corner radius
         static let cornerRadius: CGFloat = 10
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct CodeBlock_Previews: PreviewProvider {

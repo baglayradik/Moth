@@ -2,17 +2,17 @@
 import SwiftUI
 import UIKit
 
-/// Возвращает навбару просмотрщика системный вид: глобальный UIAppearance приложения его не красит
+/// Restores the system look of the viewer's navigation bar, the app's UIAppearance does not apply
 struct NavigationBarReset: UIViewControllerRepresentable {
-    /// Контроллер-метка, через который виден навигационный контроллер просмотрщика
+    /// Marker controller that exposes the viewer's navigation controller
     func makeUIViewController(context: Context) -> Controller {
         return Controller()
     }
 
-    /// Обновлять нечего, навбар сбрасывается при появлении
+    /// Nothing to update, the navigation bar is reset on appearance
     func updateUIViewController(_ controller: Controller, context: Context) { }
 
-    /// Сбрасывает фон, заголовок и прозрачность навбара, цвет кнопок остаётся цветом приложения
+    /// Resets the bar background, title and transparency, buttons keep the app tint color
     static func apply(to bar: UINavigationBar) {
         let standard = UINavigationBarAppearance()
         standard.configureWithDefaultBackground()
@@ -30,12 +30,12 @@ struct NavigationBarReset: UIViewControllerRepresentable {
     }
 }
 
-// MARK: - Контроллер
+// MARK: - Controller
 
 extension NavigationBarReset {
-    /// Невидимый контроллер внутри стека просмотрщика
+    /// Invisible controller inside the viewer's stack
     final class Controller: UIViewController {
-        /// Сбрасывает навбар, когда контроллер уже в стеке и навбар доступен
+        /// Resets the navigation bar once the controller is in the stack and the bar is available
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
 

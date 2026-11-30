@@ -2,32 +2,32 @@
 import MothCore
 import SwiftUI
 
-/// Модель экрана настроек
+/// Settings screen model
 @MainActor
 final class SettingsModel: ObservableObject {
-    /// Категории, для которых показаны настройки
+    /// Categories whose settings are shown
     @Published private(set) var categories: [LogCategory]
 
-    /// Снимок числа записей по категориям на открытии экрана и после очистки, не живой
+    /// Snapshot of entry counts per category taken on open and after clearing, not live
     @Published private(set) var counts: [LogCategory: Int] = [:]
 
-    /// Действующие лимиты хранения
+    /// Current storage limits
     @Published private(set) var retention: LogRetention
 
-    /// Занятый журналом размер в байтах, nil – не считается или ещё не прочитан
+    /// Log size on disk in bytes, nil when not computed or not read yet
     @Published private(set) var usedSize: Int?
 
-    /// Логгер, настройки и записи которого меняет экран
+    /// Logger whose settings and entries the screen changes
     private let store: any LogStore
 
-    /// Создаёт модель по логгеру
+    /// Creates the model from a logger
     init(store: any LogStore) {
         self.store = store
         self.categories = store.categories
         self.retention = store.retention
     }
 
-    /// Перечитывает список категорий и число записей каждой из логгера
+    /// Reloads the category list and each category's entry count from the logger
     func reload() async throws {
         let categories = self.store.categories
         var counts = [LogCategory: Int]()
@@ -43,7 +43,7 @@ final class SettingsModel: ObservableObject {
         self.usedSize = await self.store.storageSize()
     }
 
-    /// Сохраняет возраст записей, удаляет записи старше него и перечитывает счётчики
+    /// Saves the entry age, removes older entries and reloads the counts
     func setMaxAge(_ maxAge: TimeInterval?) async throws {
         try await self.setRetention(
             LogRetention(
@@ -53,7 +53,7 @@ final class SettingsModel: ObservableObject {
         )
     }
 
-    /// Сохраняет размер журнала, удаляет самые старые записи сверх него и перечитывает счётчики
+    /// Saves the log size, removes the oldest entries beyond it and reloads the counts
     func setMaxSize(_ maxSize: Int?) async throws {
         try await self.setRetention(
             LogRetention(
@@ -63,24 +63,24 @@ final class SettingsModel: ObservableObject {
         )
     }
 
-    /// Возвращает, включён ли вывод для категории
+    /// Returns whether output is enabled for the category
     func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool {
         return self.store.isEnabled(output, for: category)
     }
 
-    /// Сразу записывает переключатель в настройки логгера и обновляет экран
+    /// Writes the toggle to the logger settings right away and updates the screen
     func setEnabled(_ isEnabled: Bool, output: LogOutput, for category: LogCategory) {
         self.store.setEnabled(isEnabled, output: output, for: category)
         self.objectWillChange.send()
     }
 
-    /// Удаляет из журнала все записи категории и перечитывает счётчики
+    /// Removes all entries of the category from the log and reloads the counts
     func clear(category: LogCategory) async throws {
         try await self.store.clear(matching: LogQuery(categories: [category]))
         try await self.reload()
     }
 
-    /// Заголовок карточки категории «network · 842 записи», до загрузки – только имя
+    /// Category card title "network · 842 entries", only the name before loading
     nonisolated static func title(
         for category: LogCategory,
         count: Int?,
@@ -99,15 +99,15 @@ final class SettingsModel: ObservableObject {
     }
 }
 
-// MARK: - Хранение
+// MARK: - Storage
 
 extension SettingsModel {
-    /// Варианты возраста записей: готовые и текущий, если его среди них нет
+    /// Entry age options: presets plus the current one if it is not among them
     nonisolated static func ageOptions(including current: TimeInterval?) -> [TimeInterval?] {
         return SettingsModel.options(Constants.ages, including: current, isUnlimitedOffered: true)
     }
 
-    /// Варианты размера журнала: готовые и текущий, «без ограничения» – только если он текущий
+    /// Log size options: presets plus the current one, "no limit" only when it is current
     nonisolated static func sizeOptions(including current: Int?) -> [Int?] {
         return SettingsModel.options(
             Constants.sizes,
@@ -116,7 +116,7 @@ extension SettingsModel {
         )
     }
 
-    /// Возраст записей полными словами «7 дней»
+    /// Entry age in full words, "7 days"
     nonisolated static func ageText(_ maxAge: TimeInterval?, locale: Locale? = nil) -> String {
         guard let maxAge = maxAge else {
             return Strings.text(Constants.unlimitedKey, locale: locale)
@@ -125,7 +125,7 @@ extension SettingsModel {
         return DurationFormatter(duration: maxAge, locale: locale).full
     }
 
-    /// Размер журнала «50 МБ», некруглый – с десятыми, nil – «Без ограничения»
+    /// Log size "50 MB", with tenths when not round, nil gives "No limit"
     nonisolated static func sizeText(_ maxSize: Int?, locale: Locale? = nil) -> String {
         guard let maxSize = maxSize else {
             return Strings.text(Constants.unlimitedKey, locale: locale)
@@ -142,7 +142,7 @@ extension SettingsModel {
         )
     }
 
-    /// Подпись «Занято 1,2 МБ из 50 МБ», без лимита размера – «Занято 1,2 МБ»
+    /// Caption "Used 1.2 MB of 50 MB", or "Used 1.2 MB" without a size limit
     nonisolated static func usedText(_ used: Int, limit: Int?, locale: Locale? = nil) -> String {
         let usedSize = DetailText.size(used, locale: locale)
 
@@ -161,10 +161,10 @@ extension SettingsModel {
     }
 }
 
-// MARK: - Часовой пояс
+// MARK: - Time zone
 
 extension SettingsModel {
-    /// Идентификаторы поясов меню: из конфигурации, системный, UTC и выбранный, без повторов
+    /// Menu time zone identifiers: configured, system, UTC and selected, without duplicates
     func timeZoneOptions(selected: TimeZone) -> [String] {
         return SettingsModel.timeZoneOptions(
             configured: self.store.configuredTimeZone,
@@ -172,7 +172,7 @@ extension SettingsModel {
         )
     }
 
-    /// Идентификаторы поясов меню без повторов, порядок – конфигурация, система, UTC, выбранный
+    /// Unique menu time zone identifiers ordered as configuration, system, UTC, selected
     nonisolated static func timeZoneOptions(
         configured: TimeZone,
         selected: TimeZone,
@@ -186,7 +186,7 @@ extension SettingsModel {
         return identifiers.filter { identifier in return seen.insert(identifier).inserted }
     }
 
-    /// Название пояса в меню: «Системный», «UTC» или идентификатор, `Europe/Moscow`
+    /// Time zone name in the menu: "System", "UTC" or the identifier, `Europe/Moscow`
     nonisolated static func timeZoneTitle(
         _ identifier: String,
         locale: Locale? = nil,
@@ -204,20 +204,20 @@ extension SettingsModel {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension SettingsModel {
-    /// Всемирное координированное время, Foundation называет его GMT
+    /// Coordinated Universal Time, which Foundation calls GMT
     nonisolated static let utc = TimeZone(secondsFromGMT: .zero) ?? TimeZone.current
 
-    /// Сохраняет лимиты, ждёт чистки по ним и перечитывает счётчики и занятый размер
+    /// Saves the limits, waits for the cleanup and reloads the counts and used size
     func setRetention(_ retention: LogRetention) async throws {
         self.retention = retention
         await self.store.setRetention(retention)
         try await self.reload()
     }
 
-    /// Готовые значения по возрастанию с текущим, «без ограничения» в конце
+    /// Presets in ascending order with the current value, "no limit" last
     nonisolated static func options<Value: Comparable>(
         _ presets: [Value],
         including current: Value?,
@@ -242,41 +242,41 @@ private extension SettingsModel {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SettingsModel {
     enum Constants {
-        /// Ключ числа записей, склоняется
+        /// Entry count key, pluralized
         static let entriesKey = "settings.entries"
 
-        /// Ключ значения без ограничения
+        /// No limit value key
         static let unlimitedKey = "settings.storage.unlimited"
 
-        /// Ключ размера в целых мегабайтах
+        /// Whole megabytes size key
         static let megabytesKey = "settings.storage.megabytes"
 
-        /// Ключ занятого размера с лимитом
+        /// Used size with limit key
         static let usedKey = "settings.storage.used"
 
-        /// Ключ системного часового пояса
+        /// System time zone key
         static let deviceTimeZoneKey = "settings.timeZone.device"
 
-        /// Ключ UTC
+        /// UTC key
         static let utcTimeZoneKey = "settings.timeZone.utc"
 
-        /// Ключ занятого размера без лимита
+        /// Used size without limit key
         static let usedUnlimitedKey = "settings.storage.usedUnlimited"
 
-        /// Сутки в секундах
+        /// One day in seconds
         static let day: TimeInterval = 24 * 60 * 60
 
-        /// Мегабайт в байтах
+        /// One megabyte in bytes
         static let megabyte = 1024 * 1024
 
-        /// Готовые варианты возраста записей: 1, 3, 7 и 30 дней
+        /// Preset entry age options: 1, 3, 7 and 30 days
         static let ages: [TimeInterval] = [1, 3, 7, 30].map { days in return days * day }
 
-        /// Готовые варианты размера журнала: 10, 50, 100 и 250 МБ
+        /// Preset log size options: 10, 50, 100 and 250 MB
         static let sizes: [Int] = [10, 50, 100, 250].map { megabytes in
             return megabytes * megabyte
         }

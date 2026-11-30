@@ -2,31 +2,31 @@
 import MothCore
 import SwiftUI
 
-/// Карточка записи
+/// Entry card
 struct DetailScreen: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Часовой пояс времени записей
+    /// Time zone of entry timestamps
     @Environment(\.mothTimeZone) private var timeZone
 
-    /// Показываемая запись
+    /// Displayed entry
     private let entry: LogEntry
 
-    /// Запуск, в котором создана запись
+    /// Launch in which the entry was created
     private let launch: LogLaunch?
 
-    /// Порог медленного запроса в секундах
+    /// Slow request threshold in seconds
     private let slowThreshold: TimeInterval
 
-    /// Создаёт карточку записи, длительность в шапке подсвечивается по порогу
+    /// Creates the entry card, highlighting the header duration by the threshold
     init(entry: LogEntry, launch: LogLaunch?, slowThreshold: TimeInterval) {
         self.entry = entry
         self.launch = launch
         self.slowThreshold = slowThreshold
     }
 
-    /// Содержимое экрана
+    /// Screen content
     var body: some View {
         let titleKey = self.entry.network == nil ? Constants.titleKey : Constants.requestTitleKey
 
@@ -61,19 +61,19 @@ struct DetailScreen: View {
     }
 }
 
-// MARK: - Блоки
+// MARK: - Blocks
 
 private extension DetailScreen {
-    /// Строка карточки «Подробности»
+    /// Row of the "Details" card
     struct DetailRow {
-        /// Название
+        /// Title
         let key: String
 
-        /// Значение
+        /// Value
         let value: String
     }
 
-    /// Строки «Подробностей»: у запроса запуск и источник, у записи время, запуск, файл и функция
+    /// "Details" rows: launch and source for a request, time, launch, file, function for an entry
     var details: [DetailRow] {
         let source = self.entry.source
         let launch = self.launch.map { launch in
@@ -110,47 +110,47 @@ private extension DetailScreen {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DetailScreen {
     enum Constants {
-        /// Ключ названия экрана обычной записи
+        /// Regular entry screen title key
         static let titleKey = "entry.title"
 
-        /// Ключ названия экрана запроса
+        /// Request screen title key
         static let requestTitleKey = "entry.request"
 
-        /// Ключ запуска
+        /// Launch key
         static let launchKey = "entry.launch"
 
-        /// Ключ источника
+        /// Source key
         static let sourceKey = "entry.source"
 
-        /// Ключ нагрузки
+        /// Payload key
         static let payloadKey = "entry.payload"
 
-        /// Ключ подробностей
+        /// Details key
         static let detailsKey = "entry.details"
 
-        /// Ключ времени
+        /// Time key
         static let timeKey = "entry.time"
 
-        /// Ключ файла
+        /// File key
         static let fileKey = "entry.file"
 
-        /// Ключ функции
+        /// Function key
         static let functionKey = "entry.function"
 
-        /// Расстояние между карточками
+        /// Spacing between cards
         static let spacing: CGFloat = 12
 
-        /// Поля по краям экрана
+        /// Screen edge margins
         static let horizontalInset: CGFloat = 16
 
-        /// Отступ шапки от навбара
+        /// Header offset from the navigation bar
         static let topInset: CGFloat = 8
 
-        /// Отступ последней карточки от низа
+        /// Bottom offset of the last card
         static let bottomInset: CGFloat = 16
     }
 }

@@ -4,13 +4,13 @@ import Testing
 @testable import MothCore
 @testable import MothUI
 
-/// Тесты модели выгрузки на временной папке
+/// Export model tests on a temporary folder
 @MainActor
 final class ExportModelTests {
-    /// Имя набора UserDefaults, уникальное для каждого теста
+    /// UserDefaults suite name, unique per test
     private let suite = "\(Fixtures.Constants.suitePrefix)\(UUID())"
 
-    /// Временная папка теста
+    /// Test temporary folder
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
@@ -19,7 +19,7 @@ final class ExportModelTests {
         try? FileManager.default.removeItem(at: self.directory)
     }
 
-    /// HTML-файл лежит в папке и называется по дате
+    /// HTML file lies in the folder and is named by date
     @Test("Выгрузка в HTML → файл с датой в имени и разметкой внутри")
     func shareWritesHTMLFileWithDatedName() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -35,7 +35,7 @@ final class ExportModelTests {
         #expect(text.contains("<html"))
     }
 
-    /// Повторная выгрузка не копит файлы в папке
+    /// Repeated export does not pile up files in the folder
     @Test("Две выгрузки подряд → в папке ровно один файл")
     func sharingTwiceLeavesOneFile() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -49,7 +49,7 @@ final class ExportModelTests {
         #expect(names.first?.hasSuffix(".jsonl") == true)
     }
 
-    /// В JSONL с фильтром только подходящие записи
+    /// JSONL with a filter has only matching entries
     @Test("Выгрузка в JSONL с фильтром → в файле только записи категории")
     func shareWithFiltersExportsOnlyMatchingEntries() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -68,7 +68,7 @@ final class ExportModelTests {
         #expect(text.contains("net-one") == false)
     }
 
-    /// Пустая выборка не даёт пустого файла, а бросает ошибку
+    /// Empty selection throws an error instead of giving an empty file
     @Test("Выгрузка под фильтр без записей → ошибка empty, файла нет")
     func sharingEmptySelectionThrowsEmpty() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
@@ -87,10 +87,10 @@ final class ExportModelTests {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension ExportModelTests {
-    /// Модель с зафиксированным временем 2026-11-27 09:30:05 по местному календарю
+    /// Model with time fixed at 2026-11-27 09:30:05 in the local calendar
     func makeModel(moth: Moth) -> ExportModel {
         let date = Calendar.current.date(
             from: DateComponents(year: 2026, month: 11, day: 27, hour: 9, minute: 30, second: 5)

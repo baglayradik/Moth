@@ -33,7 +33,4 @@ protocol LogStorage: Sendable {
 
     /// Size taken by the log in bytes
     func size() async -> Int?
-
-    /// Reopens storage that was unavailable, for example before the device was unlocked
-    func reopenIfNeeded() async
 }

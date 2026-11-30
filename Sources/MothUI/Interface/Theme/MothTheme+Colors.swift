@@ -66,7 +66,7 @@ extension MothTheme {
             ]
         )
 
-        /// Возвращает цвет категории: из словаря, иначе по оттенку категории, как в HTML-выгрузке
+        /// Returns the category color from the dictionary, else by its hue as in the HTML export
         func color(for category: LogCategory) -> Color {
             guard let color = self.categories[category] else {
                 return Color(
@@ -81,17 +81,17 @@ extension MothTheme {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension MothTheme.Colors {
     enum Constants {
-        /// Полный круг оттенков в градусах
+        /// Full hue circle in degrees
         static let hueDegrees = 360.0
 
-        /// Насыщенность цвета по оттенку, hsl(h, 62%, 56%) из HTML-выгрузки в HSB
+        /// Saturation of a hue color, hsl(h, 62%, 56%) from the HTML export in HSB
         static let hueSaturation = 0.655
 
-        /// Яркость цвета по оттенку, hsl(h, 62%, 56%) из HTML-выгрузки в HSB
+        /// Brightness of a hue color, hsl(h, 62%, 56%) from the HTML export in HSB
         static let hueBrightness = 0.833
     }
 }
@@ -119,7 +119,7 @@ extension MothTheme.Colors {
             error: Color(UIColor.systemRed)
         )
 
-        /// Возвращает цвет заданного уровня
+        /// Returns the color of the given level
         func color(for level: LogLevel) -> Color {
             switch level {
             case .debug:

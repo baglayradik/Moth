@@ -3,7 +3,7 @@ import Testing
 @testable import MothCore
 
 final class SQLiteLogStorageTests: Sendable {
-    /// Временный каталог базы, удаляется после теста
+    /// Temporary database directory, removed after the test
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent(UUID().uuidString, isDirectory: true)
 
@@ -11,7 +11,7 @@ final class SQLiteLogStorageTests: Sendable {
         try? FileManager.default.removeItem(at: self.directory)
     }
 
-    // MARK: - Запись и чтение
+    // MARK: - Writing and reading
 
     @Test("Entries of two launches survive reopening in stable order")
     func entriesSurviveReopening() async throws {
@@ -48,7 +48,7 @@ final class SQLiteLogStorageTests: Sendable {
         #expect(try await storage.count(matching: LogQuery(text: Constants.message)) == 1)
     }
 
-    // MARK: - Служебные возможности
+    // MARK: - Internal features
 
     @Test("Schema version is set")
     func schemaVersionIsSet() async throws {
@@ -67,7 +67,7 @@ final class SQLiteLogStorageTests: Sendable {
         _ = try await SQLiteLogStorage(directory: self.directory).count(matching: LogQuery())
 
         let connection = try SQLiteConnection(url: self.databaseURL)
-        // В PRAGMA table_info имя столбца второе, признак первичного ключа шестой
+        // In PRAGMA table_info the column name is second and the primary key flag is sixth
         let keys = try connection.query("PRAGMA table_info(entries)", []) { row in
             return (name: row.text(1), type: row.text(2), isKey: row.integer(5) == 1)
         }
@@ -116,7 +116,7 @@ final class SQLiteLogStorageTests: Sendable {
         try connection.execute(Constants.createTrigramTable)
     }
 
-    // MARK: - Страницы выгрузки
+    // MARK: - Export pages
 
     @Test("Export pages join without gaps or duplicates after the oldest rows are deleted")
     func exportPagesJoinAfterOldestRowsAreDeleted() async throws {
@@ -145,51 +145,51 @@ final class SQLiteLogStorageTests: Sendable {
             limit: Constants.pageSize
         )
 
-        // Граница первой страницы лежит внутри записей с одной датой, дальше работает ветка seq
+        // First page boundary falls inside same-date entries, then the seq branch takes over
         #expect(first.next?.date == tiedDate.timeIntervalSince1970)
         #expect((first.entries + second.entries + third.entries) == old + tied)
         #expect(third.next == nil)
     }
 }
 
-// MARK: - Вспомогательные методы
+// MARK: - Helpers
 
 private extension SQLiteLogStorageTests {
-    /// Адрес файла базы во временном каталоге
+    /// Database file URL in the temporary directory
     var databaseURL: URL {
         return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorageTests {
     enum Constants {
-        /// Адрес базы в памяти, путь которого SQLite понимает как :memory:
+        /// In-memory database URL whose path SQLite reads as :memory:
         static let inMemoryURL = URL(string: "file::memory:")!
 
-        /// Версия схемы базы, которую хранилище записывает при создании
+        /// Database schema version the storage writes on creation
         static let schemaVersion: Int64 = 1
 
-        /// Сдвиг даты записей второго запуска относительно первого в секундах
+        /// Date offset of the second launch entries from the first in seconds
         static let launchGap: TimeInterval = 1
 
-        /// Категория старых записей, которые удаляются между страницами
+        /// Category of old entries deleted between pages
         static let oldCategory = LogCategory(rawValue: "old")
 
-        /// Размер страницы выгрузки в тестах
+        /// Export page size in tests
         static let pageSize = 4
 
-        /// Сообщение, по которому ищется запись
+        /// Message used to search for the entry
         static let message = "payment"
 
-        /// Сообщение читаемой записи
+        /// Message of the entry being read
         static let goodMessage = "good"
 
-        /// Содержимое, которое не декодируется в запись
+        /// Content that does not decode into an entry
         static let garbage = "garbage"
 
-        /// Запрос, который проверяет наличие токенайзера trigram
+        /// Query that checks for the trigram tokenizer
         static let createTrigramTable =
             "CREATE VIRTUAL TABLE probe USING fts5(text, tokenize = 'trigram')"
     }

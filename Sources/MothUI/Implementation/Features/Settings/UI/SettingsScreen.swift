@@ -2,30 +2,30 @@
 import MothCore
 import SwiftUI
 
-/// Настройки хранения, часового пояса и категорий
+/// Storage, time zone and category settings
 struct SettingsScreen: View {
-    /// Тема из окружения
+    /// Theme from the environment
     @Environment(\.mothTheme) private var theme
 
-    /// Модель настроек
+    /// Settings model
     @StateObject private var model: SettingsModel
 
-    /// Категория, для которой запрошено подтверждение очистки
+    /// Category whose clearing confirmation is requested
     @State private var clearingCategory: LogCategory?
 
-    /// Текст последней ошибки загрузки или очистки
+    /// Text of the last loading or clearing error
     @State private var errorText: String?
 
-    /// Часовой пояс времени записей, его читают все экраны просмотрщика
+    /// Time zone of entry timestamps, read by every viewer screen
     @Binding private var timeZone: TimeZone
 
-    /// Создаёт экран по логгеру и привязке к часовому поясу
+    /// Creates the screen from a logger and a time zone binding
     init(store: any LogStore, timeZone: Binding<TimeZone>) {
         self._model = StateObject(wrappedValue: SettingsModel(store: store))
         self._timeZone = timeZone
     }
 
-    /// Содержимое экрана
+    /// Screen content
     var body: some View {
         return ScrollView {
             VStack(alignment: HorizontalAlignment.leading, spacing: Constants.spacing) {
@@ -70,19 +70,19 @@ struct SettingsScreen: View {
     }
 }
 
-// MARK: - Хранение и отображение
+// MARK: - Storage and display
 
 private extension SettingsScreen {
-    /// Строка карточки «Хранение»
+    /// Row of the "Storage" card
     enum StorageRow: CaseIterable {
-        /// Возраст записей
+        /// Entry age
         case age
 
-        /// Размер журнала
+        /// Log size
         case size
     }
 
-    /// Карточка «Хранение»: возраст записей, размер журнала и занятое место
+    /// "Storage" card: entry age, log size and used space
     var storageCard: some View {
         return SectionCard(title: Strings.text(Constants.storageKey)) {
             VStack(alignment: HorizontalAlignment.leading, spacing: CGFloat.zero) {
@@ -107,7 +107,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Строка карточки «Хранение» по её виду
+    /// "Storage" card row by its kind
     @ViewBuilder func storageRow(_ row: StorageRow) -> some View {
         switch row {
         case .age:
@@ -132,7 +132,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Карточка «Отображение» с часовым поясом
+    /// "Display" card with the time zone
     var displayCard: some View {
         return SectionCard(title: Strings.text(Constants.displayKey)) {
             self.picker(
@@ -146,7 +146,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Строка с подписью слева и меню выбора значения справа
+    /// Row with a label on the left and a value picker menu on the right
     func picker<Value: Hashable>(
         _ key: String,
         selection: Binding<Value>,
@@ -179,7 +179,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Привязка к лимиту хранения: читает модель, запись сохраняет лимит и показывает ошибку
+    /// Storage limit binding: reads the model, a write saves the limit and shows the error
     func retentionBinding<Value: Sendable>(
         _ keyPath: KeyPath<LogRetention, Value>,
         save: @escaping (Value) async throws -> Void
@@ -199,7 +199,7 @@ private extension SettingsScreen {
         )
     }
 
-    /// Привязка меню к идентификатору часового пояса, неизвестный идентификатор не сохраняется
+    /// Menu binding to the time zone identifier, an unknown identifier is not saved
     var timeZoneBinding: Binding<String> {
         return Binding(
             get: { return self.timeZone.identifier },
@@ -214,22 +214,22 @@ private extension SettingsScreen {
     }
 }
 
-// MARK: - Строки
+// MARK: - Rows
 
 private extension SettingsScreen {
-    /// Строка карточки категории
+    /// Category card row
     enum Row: CaseIterable {
-        /// Переключатель записи в журнал
+        /// Log write toggle
         case storage
 
-        /// Переключатель вывода в консоль
+        /// Console output toggle
         case console
 
-        /// Красная кнопка очистки
+        /// Red clear button
         case clear
     }
 
-    /// Карточка категории «network · 842 записи» с переключателями и очисткой
+    /// Category card "network · 842 entries" with toggles and clearing
     func card(for category: LogCategory) -> some View {
         let title = SettingsModel.title(for: category, count: self.model.counts[category])
 
@@ -242,7 +242,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Строка карточки по её виду
+    /// Card row by its kind
     @ViewBuilder func row(_ row: Row, for category: LogCategory) -> some View {
         switch row {
         case .storage:
@@ -264,7 +264,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Переключатель вывода, цвет включённого – `accent` темы
+    /// Output toggle, its on color is the theme `accent`
     func toggle(_ key: String, output: LogOutput, for category: LogCategory) -> some View {
         return Toggle(isOn: self.binding(output, for: category)) {
             Text(verbatim: Strings.text(key))
@@ -273,7 +273,7 @@ private extension SettingsScreen {
         .tint(self.theme.colors.accent)
     }
 
-    /// Привязка переключателя, которая читает и пишет настройку логгера напрямую
+    /// Toggle binding that reads and writes the logger setting directly
     func binding(_ output: LogOutput, for category: LogCategory) -> Binding<Bool> {
         return Binding(
             get: { return self.model.isEnabled(output, for: category) },
@@ -281,7 +281,7 @@ private extension SettingsScreen {
         )
     }
 
-    /// Привязка показа подтверждения, закрытие сбрасывает категорию
+    /// Confirmation presentation binding, dismissing it resets the category
     var isConfirmationPresented: Binding<Bool> {
         return Binding(
             get: { return self.clearingCategory != nil },
@@ -293,7 +293,7 @@ private extension SettingsScreen {
         )
     }
 
-    /// Перечитывает категории и счётчики, ошибку показывает над карточками
+    /// Reloads categories and counts, showing an error above the cards
     func reload() async {
         do {
             try await self.model.reload()
@@ -303,7 +303,7 @@ private extension SettingsScreen {
         }
     }
 
-    /// Очищает выбранную категорию, ошибку показывает над карточками
+    /// Clears the selected category, showing an error above the cards
     func clearSelectedCategory() {
         guard let category = self.clearingCategory else {
             return
@@ -320,83 +320,83 @@ private extension SettingsScreen {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SettingsScreen {
     enum Constants {
-        /// Ключ названия экрана
+        /// Screen title key
         static let titleKey = "settings.title"
 
-        /// Ключ переключателя записи
+        /// Write toggle key
         static let recordKey = "settings.record"
 
-        /// Ключ переключателя вывода в консоль
+        /// Console output toggle key
         static let consoleKey = "settings.console"
 
-        /// Ключ очистки категории
+        /// Clear category key
         static let clearKey = "settings.clear"
 
-        /// Ключ текста подтверждения очистки
+        /// Clear confirmation message key
         static let clearConfirmKey = "settings.clear.confirm"
 
-        /// Ключ заголовка подтверждения очистки
+        /// Clear confirmation title key
         static let clearTitleKey = "settings.clear.title"
 
-        /// Ключ кнопки отмены подтверждения
+        /// Confirmation cancel button key
         static let cancelKey = "alert.cancel"
 
-        /// Ключ кнопки очистки в подтверждении
+        /// Confirmation clear button key
         static let clearActionKey = "alert.clear"
 
-        /// Ключ заголовка карточки хранения
+        /// Storage card title key
         static let storageKey = "settings.storage"
 
-        /// Ключ строки возраста записей
+        /// Entry age row key
         static let ageKey = "settings.storage.age"
 
-        /// Ключ строки размера журнала
+        /// Log size row key
         static let sizeKey = "settings.storage.size"
 
-        /// Ключ заголовка карточки отображения
+        /// Display card title key
         static let displayKey = "settings.display"
 
-        /// Ключ строки часового пояса
+        /// Time zone row key
         static let timeZoneKey = "settings.timeZone"
 
-        /// Значок меню выбора
+        /// Picker menu icon
         static let chevronImage = "chevron.up.chevron.down"
 
-        /// Расстояние между подписью и значением строки выбора
+        /// Spacing between the label and the value of a picker row
         static let pickerSpacing: CGFloat = 12
 
-        /// Расстояние между значением и значком меню
+        /// Spacing between the value and the menu icon
         static let chevronSpacing: CGFloat = 4
 
-        /// Отступ подписи занятого места от строк
+        /// Used space caption offset from the rows
         static let usedTopPadding: CGFloat = 4
 
-        /// Расстояние между карточками
+        /// Spacing between cards
         static let spacing: CGFloat = 12
 
-        /// Поля по краям экрана
+        /// Screen edge margins
         static let horizontalInset: CGFloat = 16
 
-        /// Отступ первой карточки от навбара
+        /// First card offset from the navigation bar
         static let topInset: CGFloat = 8
 
-        /// Отступ последней карточки от низа
+        /// Bottom offset of the last card
         static let bottomInset: CGFloat = 16
 
-        /// Вертикальный отступ строки
+        /// Row vertical padding
         static let rowVerticalPadding: CGFloat = 11
     }
 }
 
-// MARK: - Превью
+// MARK: - Previews
 
 #if DEBUG
 struct SettingsScreen_Previews: PreviewProvider {
-    /// Логгер в памяти с записями трёх категорий
+    /// In-memory logger with entries in three categories
     private static let store: Moth = {
         let store = Moth(
             configuration: Moth.Configuration(
@@ -431,13 +431,13 @@ struct SettingsScreen_Previews: PreviewProvider {
 
 private extension SettingsScreen_Previews {
     enum Constants {
-        /// Лимит хранилища превью
+        /// Preview storage limit
         static let storageLimit = 100
 
-        /// Число сетевых записей превью
+        /// Number of network entries in the preview
         static let entryCount = 3
 
-        /// Сообщение аналитики
+        /// Analytics message
         static let message = "Event app_open"
     }
 }

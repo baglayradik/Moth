@@ -3,15 +3,15 @@ import Foundation
 import Testing
 @testable import MothUI
 
-/// Тесты длительности длинных периодов
+/// Long period duration tests
 struct DurationFormatterTests {
-    /// Русская локаль
+    /// Russian locale
     private let russian = Locale(identifier: "ru_RU")
 
-    /// Английская локаль
+    /// English locale
     private let english = Locale(identifier: "en_US")
 
-    /// Период показывается не больше чем двумя единицами времени на языке локали
+    /// Period is shown with at most two time units in the locale language
     @Test("Периоды → «45 с», «5 мин», «1 ч 20 мин», en – «5 min»")
     func spanUsesTwoUnitsAtMost() {
         #expect(DurationFormatter(duration: 45, locale: self.russian).span == "45 с")

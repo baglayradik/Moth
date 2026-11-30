@@ -1,9 +1,9 @@
 import Foundation
 import MothCore
 
-/// Начальные и «живые» записи журнала для демо
+/// Initial and live log entries for the demo
 enum DemoSeed {
-    /// Заполняет журнал записями разных категорий и сетевыми запросами
+    /// Fills the log with entries of different categories and network requests
     static func seed(_ moth: any LogWriter) {
         moth.info(Constants.launchMessage, category: .lifecycle)
         moth.debug(Constants.flagsMessage, payload: Constants.flagsPayload)
@@ -54,7 +54,7 @@ enum DemoSeed {
         Self.failedRequest(moth)
     }
 
-    /// Раз в несколько секунд пишет новую запись, пока задача не отменена
+    /// Writes a new entry every few seconds until the task is cancelled
     static func runLive(_ moth: any LogWriter) async {
         var index = Int.zero
         while Task.isCancelled == false {
@@ -65,10 +65,10 @@ enum DemoSeed {
     }
 }
 
-// MARK: - Записи
+// MARK: - Entries
 
 private extension DemoSeed {
-    /// Пишет одну «живую» запись: запрос, сообщение или предупреждение по кругу
+    /// Writes one live entry, cycling through a request, a message and a warning
     static func live(_ moth: any LogWriter, index: Int) {
         switch index % Constants.liveKinds {
         case Int.zero:
@@ -97,7 +97,7 @@ private extension DemoSeed {
         }
     }
 
-    /// Пишет запрос без ответа с ошибкой отсутствия сети
+    /// Writes a request with no response that fails with a no-network error
     static func failedRequest(_ moth: any LogWriter) {
         var request = URLRequest(url: Constants.profileURL)
         request.httpMethod = Constants.getMethod
@@ -110,7 +110,7 @@ private extension DemoSeed {
         )
     }
 
-    /// Пишет запрос с ответом, заголовком авторизации и телами
+    /// Writes a request with a response, an authorization header and bodies
     static func request(
         _ moth: any LogWriter,
         path: String,
@@ -140,7 +140,7 @@ private extension DemoSeed {
         )
     }
 
-    /// Статус ответа списка: каждый девятый 500, каждый седьмой 404
+    /// List response status: every ninth is 500, every seventh is 404
     static func status(index: Int) -> Int {
         if index % Constants.serverErrorEvery == Int.zero {
             return Constants.serverErrorStatus
@@ -153,7 +153,7 @@ private extension DemoSeed {
         return Constants.okStatus
     }
 
-    /// Тело ответа списка с одним элементом
+    /// List response body with a single item
     static func itemsBody(index: Int) -> String {
         let item = #"{"id":\#(index),"title":"Item \#(index)","tags":["a","b"]}"#
 
@@ -161,177 +161,177 @@ private extension DemoSeed {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension DemoSeed {
     enum Constants {
-        /// Адрес выдуманного сервера
+        /// Address of the fake server
         static let baseURL = "https://api.example.com"
 
-        /// Адрес запроса профиля, который падает без сети
+        /// Profile request address that fails without a network
         static let profileURL = URL(string: "https://api.example.com/api/v1/profile")
             ?? URL(fileURLWithPath: Constants.rootPath)
 
-        /// Метод GET
+        /// GET method
         static let getMethod = "GET"
 
-        /// Заголовок авторизации, значение которого маскируется
+        /// Authorization header whose value is masked
         static let authorization = "Bearer eyJhbGciOiJIUzI1NiJ9.secret"
 
-        /// Статус успешного ответа
+        /// Success response status
         static let okStatus = 200
 
-        /// Статус ошибки сервера
+        /// Server error status
         static let serverErrorStatus = 500
 
-        /// Статус «не найдено»
+        /// Not found status
         static let notFoundStatus = 404
 
-        /// Количество запросов списка
+        /// Number of list requests
         static let listRequestCount = 30
 
-        /// Каждый какой по счёту запрос завершается ошибкой сервера
+        /// Every Nth list request fails with a server error
         static let serverErrorEvery = 9
 
-        /// Каждый какой по счёту запрос завершается кодом «не найдено»
+        /// Every Nth list request fails with not found
         static let notFoundEvery = 7
 
-        /// Количество ступеней длительности запросов списка
+        /// Number of list request duration steps
         static let durationSteps = 6
 
-        /// Шаг длительности запросов списка в секундах
+        /// List request duration step in seconds
         static let durationStep = 0.45
 
-        /// Минимальная длительность запроса списка в секундах
+        /// Minimum list request duration in seconds
         static let durationBase = 0.08
 
-        /// Длительность медленного входа в секундах
+        /// Slow sign-in duration in seconds
         static let slowDuration = 3.4
 
-        /// Длительность запроса без ответа в секундах
+        /// Duration of the request with no response in seconds
         static let failedDuration = 0.02
 
-        /// Длительность опроса в секундах
+        /// Polling duration in seconds
         static let pollDuration = 0.2
 
-        /// Количество видов «живых» записей
+        /// Number of live entry kinds
         static let liveKinds = 3
 
-        /// Интервал «живых» записей в наносекундах
+        /// Live entry interval in nanoseconds
         static let liveIntervalNanoseconds: UInt64 = 3_000_000_000
 
-        /// Шаг счётчика «живых» записей
+        /// Live entry counter step
         static let liveStep = 1
 
-        /// Номер вида «живой» записи с сообщением
+        /// Index of the live entry kind that writes a message
         static let heartbeatCase = 1
 
-        /// Корневой путь на случай неразобранного адреса
+        /// Root path used when the address cannot be parsed
         static let rootPath = "/"
 
-        /// Метод POST
+        /// POST method
         static let postMethod = "POST"
 
-        /// Имя заголовка авторизации
+        /// Authorization header name
         static let authorizationHeader = "Authorization"
 
-        /// Имя заголовка типа содержимого
+        /// Content type header name
         static let contentTypeHeader = "Content-Type"
 
-        /// Тип содержимого JSON
+        /// JSON content type
         static let jsonType = "application/json"
 
-        /// Версия протокола ответов
+        /// Response protocol version
         static let httpVersion = "HTTP/1.1"
 
-        /// Категория платежей
+        /// Payments category
         static let paymentsCategory = "payments"
 
-        /// Начало пути запроса списка
+        /// Start of the list request path
         static let itemsPath = "/api/v1/items?page="
 
-        /// Конец запроса списка с секретным токеном
+        /// End of the list request with a secret token
         static let itemsQuery = "&token=abc123secret"
 
-        /// Путь входа
+        /// Sign-in path
         static let loginPath = "/api/v1/login"
 
-        /// Начало пути опроса
+        /// Start of the polling path
         static let pollPath = "/api/v1/poll?tick="
 
-        /// Тело запроса входа с паролем
+        /// Sign-in request body with a password
         static let loginRequestBody = #"{"login":"user","password":"hunter2"}"#
 
-        /// Тело ответа входа с токеном
+        /// Sign-in response body with a token
         static let loginResponseBody = #"{"token":"eyJhbGciOiJIUzI1NiJ9.payload","expiresIn":3600}"#
 
-        /// Начало тела ответа списка
+        /// Start of the list response body
         static let itemsBodyHead = #"{"items":["#
 
-        /// Конец тела ответа списка
+        /// End of the list response body
         static let itemsBodyTail = #"],"total":30}"#
 
-        /// Сообщение о запуске приложения
+        /// App launch message
         static let launchMessage = "App did finish launching"
 
-        /// Сообщение о загрузке флагов
+        /// Feature flags loading message
         static let flagsMessage = "Feature flags loaded"
 
-        /// Данные загрузки флагов
+        /// Feature flags loading payload
         static let flagsPayload = LogValue.object([
             "count": LogValue.int(42),
             "source": LogValue.string("remote"),
         ])
 
-        /// Сообщение об открытии экрана
+        /// Screen open message
         static let screenMessage = "Opened screen Home"
 
-        /// Данные открытия экрана
+        /// Screen open payload
         static let screenPayload = LogValue.object([
             "screen": LogValue.string("Home"),
         ])
 
-        /// Сообщение события аналитики
+        /// Analytics event message
         static let eventMessage = "Event app_open"
 
-        /// Данные события аналитики
+        /// Analytics event payload
         static let eventPayload = LogValue.object([
             "user_type": LogValue.string("returning"),
         ])
 
-        /// Сообщение о незарегистрированном пуш-токене
+        /// Unregistered push token message
         static let pushMessage = "Push token is not registered yet"
 
-        /// Сообщение об открытии диплинка
+        /// Deep link open message
         static let deeplinkMessage = "Deeplink moth://loan/42"
 
-        /// Сообщение об отправке формы платежа
+        /// Payment form submission message
         static let paymentMessage = "Payment form submitted"
 
-        /// Данные формы платежа с телефоном
+        /// Payment form payload with a phone number
         static let paymentPayload = LogValue.object([
             "phone": LogValue.string("+79991234567"),
             "amount": LogValue.int(15000),
         ])
 
-        /// Сообщение об ошибке проверки карты
+        /// Card validation error message
         static let cardMessage = "Card validation failed"
 
-        /// Данные ошибки проверки карты
+        /// Card validation error payload
         static let cardPayload = LogValue.object([
             "reason": LogValue.string("expired"),
         ])
 
-        /// Начало сообщения о пульсе
+        /// Start of the heartbeat message
         static let heartbeatPrefix = "Heartbeat "
 
-        /// Ключ счётчика в данных пульса
+        /// Counter key in the heartbeat payload
         static let tickKey = "tick"
 
-        /// Сообщение о медленном кадре
+        /// Slow frame message
         static let slowFrameMessage = "Slow frame detected"
 
-        /// Данные медленного кадра
+        /// Slow frame payload
         static let slowFramePayload = LogValue.object(["ms": LogValue.int(48)])
     }
 }

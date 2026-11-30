@@ -3,10 +3,10 @@ import Testing
 import UIKit
 @testable import MothUI
 
-/// Тесты сброса оформления навбара просмотрщика
+/// Viewer navigation bar appearance reset tests
 @MainActor
 struct NavigationBarResetTests {
-    /// Оформление приложения на навбаре заменяется системным
+    /// App appearance on the navigation bar is replaced with the system one
     @Test("навбар покрашен приложением → фон, заголовок и непрозрачность сброшены")
     func appStylingIsReplacedWithSystemDefaults() {
         let bar = UINavigationBar()
@@ -28,7 +28,7 @@ struct NavigationBarResetTests {
         #expect(bar.isTranslucent)
     }
 
-    /// Цвет кнопок остаётся цветом приложения
+    /// Button color stays the app color
     @Test("у навбара цвет кнопок приложения → цвет кнопок сохранён")
     func appTintIsKept() {
         let bar = UINavigationBar()

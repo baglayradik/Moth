@@ -4,9 +4,9 @@ import Testing
 @testable import MothCore
 @testable import MothUI
 
-/// Тесты текстов ленты: баннера проблем запуска и плашки новых записей
+/// Feed text tests: launch problems banner and new entries pill
 struct FeedTextTests {
-    /// Баннер склоняет оба числа и делает их кнопками-ссылками
+    /// Banner declines both numbers and makes them link buttons
     @Test("6 ошибок и 16 медленных → русские формы, числа – ссылки на свои фильтры")
     func bannerWithBothCountsLinksEachPart() {
         let text = FeedText.banner(errors: 6, slow: 16, locale: FeedTextTests.russian)
@@ -24,7 +24,7 @@ struct FeedTextTests {
         ])
     }
 
-    /// Русские формы one, few и many у ошибок и медленных запросов, 11–14 – many
+    /// Russian one, few and many forms for errors and slow requests, 11–14 are many
     @Test("2, 21, 11 и 14 → «2 ошибки», «21 медленный запрос», «11 ошибок», «14 медленных»")
     func bannerUsesRussianPluralForms() {
         let russian = FeedTextTests.russian
@@ -47,7 +47,7 @@ struct FeedTextTests {
         )
     }
 
-    /// Часть с нулевым счётчиком не показывается вместе с союзом
+    /// Part with a zero counter is hidden together with the conjunction
     @Test("Ноль ошибок или ноль медленных → эта часть и «и» опущены")
     func bannerOmitsZeroPart() {
         let russian = FeedTextTests.russian
@@ -64,7 +64,7 @@ struct FeedTextTests {
         ])
     }
 
-    /// Английские формы единственного и множественного числа
+    /// English singular and plural forms
     @Test("en: 1 и 16 → «1 error», «16 slow requests»")
     func bannerUsesEnglishPluralForms() {
         let english = FeedTextTests.english
@@ -79,7 +79,7 @@ struct FeedTextTests {
         )
     }
 
-    /// Плашка новых записей склоняет число по-русски и по-английски
+    /// New entries pill declines the number in Russian and English
     @Test("Новые записи → «↑ 1 новая», «↑ 3 новые», «↑ 11 новых», en – «↑ 1 new», «↑ 5 new»")
     func pendingTextUsesPluralForms() {
         let russian = FeedTextTests.russian
@@ -94,7 +94,7 @@ struct FeedTextTests {
         #expect(FeedText.pending(5, locale: FeedTextTests.english) == "↑ 5\u{00A0}new")
     }
 
-    /// Подпись шторки фильтра склоняет число записей по-русски и по-английски
+    /// Filter sheet label declines the entry count in Russian and English
     @Test("Записи в выборке → «1 запись», «3 записи», «11 записей», en – «1 entry», «5 entries»")
     func filterTotalUsesPluralForms() {
         let russian = FeedTextTests.russian
@@ -108,10 +108,10 @@ struct FeedTextTests {
     }
 }
 
-// MARK: - Капсулы фильтров
+// MARK: - Filter chips
 
 extension FeedTextTests {
-    /// Уровни в капсуле идут от серьёзных к простым, без выбора – «все»
+    /// Chip levels go from severe to simple, no selection → "all"
     @Test("Нет выбора → «Уровень: все», инфо и ошибка → «Уровень: Ошибка, Инфо»")
     func levelChipListsLevelsFromSevere() {
         let russian = FeedTextTests.russian
@@ -127,7 +127,7 @@ extension FeedTextTests {
         )
     }
 
-    /// Категории в капсуле идут в порядке списка шторки, без выбора – только «Категория»
+    /// Chip categories follow the sheet list order, no selection → only "Category"
     @Test("Нет выбора → «Категория», push и network → в порядке списка шторки")
     func categoryChipFollowsChoicesOrder() {
         let russian = FeedTextTests.russian
@@ -144,25 +144,25 @@ extension FeedTextTests {
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension FeedTextTests {
-    /// Часть текста со ссылкой
+    /// Text part with a link
     struct Link: Equatable {
-        /// Текст части
+        /// Part text
         let text: String
 
-        /// Ссылка части
+        /// Part link
         let link: FeedText.Link
     }
 
-    /// Русская локаль
+    /// Russian locale
     static let russian = Locale(identifier: "ru_RU")
 
-    /// Английская локаль
+    /// English locale
     static let english = Locale(identifier: "en_US")
 
-    /// Части текста со ссылками баннера по порядку
+    /// Banner text parts with links in order
     static func links(in text: AttributedString) -> [Link] {
         return text.runs.compactMap { run in
             guard let url = run.link, let link = FeedText.Link(url: url) else {

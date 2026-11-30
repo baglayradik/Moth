@@ -3,7 +3,7 @@ import Foundation
 extension Moth {
     /// Where log entries are stored
     public struct Storage: Sendable {
-        /// Вид хранилища с его параметрами
+        /// Storage kind with its parameters
         let kind: Kind
 
         /// SQLite database in the directory, Application Support by default
@@ -18,15 +18,15 @@ extension Moth {
     }
 }
 
-// MARK: - Вид хранилища
+// MARK: - Kind
 
 extension Moth.Storage {
-    /// Вид хранилища, закрыт от приложения, чтобы новые виды не ломали его код
+    /// Storage kind, hidden from the app so new kinds do not break its code
     enum Kind: Sendable {
-        /// База SQLite в каталоге, nil – каталог по умолчанию
+        /// SQLite database in the directory, nil for the default directory
         case sqlite(directory: URL?)
 
-        /// Массив в памяти с лимитом числа записей
+        /// In-memory array limited by the number of entries
         case inMemory(limit: Int)
     }
 }

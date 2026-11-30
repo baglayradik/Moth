@@ -82,4 +82,14 @@ actor FakeStorage: LogStorage {
     func applyRetention(_ retention: LogRetention, now: Date) {
         return
     }
+
+    /// Размер не измеряется
+    func size() -> Int? {
+        return nil
+    }
+
+    /// Переоткрывать нечего
+    func reopenIfNeeded() {
+        return
+    }
 }

@@ -1,15 +1,15 @@
 import Foundation
 import SQLite3
 
-/// Ошибка SQLite с кодом и текстом
+/// SQLite error with a code and a message
 struct SQLiteError: Error {
-    /// Код результата SQLite
+    /// SQLite result code
     let code: Int32
 
-    /// Текст ошибки от SQLite
+    /// Error message from SQLite
     let message: String
 
-    /// Признак повреждённого файла базы или файла, который не является базой
+    /// Whether the database file is corrupted or is not a database
     var isCorruption: Bool {
         let primaryCode = self.code & Constants.primaryCodeMask
 
@@ -18,7 +18,7 @@ struct SQLiteError: Error {
 }
 
 extension SQLiteError {
-    /// Создаёт ошибку по коду и тексту последней ошибки соединения
+    /// Creates an error from the code and the connection's last error message
     init(code: Int32, database: OpaquePointer?) {
         self.code = code
         self.message = database.map { database in
@@ -27,11 +27,11 @@ extension SQLiteError {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteError {
     enum Constants {
-        /// Маска основного кода в расширенном коде результата
+        /// Mask of the primary code in an extended result code
         static let primaryCodeMask: Int32 = 0xFF
     }
 }

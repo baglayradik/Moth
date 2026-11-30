@@ -20,7 +20,7 @@ public struct AnyLogPayload: Hashable, Sendable, Codable {
         self.value = AnyLogPayload.jsonValue(of: payload)
     }
 
-    /// Создаёт нагрузку из готового вида и JSON-значения
+    /// Creates a payload from a ready kind and JSON value
     init(kind: String, value: LogValue) {
         self.kind = kind
         self.value = value
@@ -40,12 +40,12 @@ public struct AnyLogPayload: Hashable, Sendable, Codable {
     }
 }
 
-// MARK: - Преобразование
+// MARK: - Conversion
 
 private extension AnyLogPayload {
-    /// Переводит модель в JSON-значение, модель, которая не кодируется, становится null
+    /// Converts a model into a JSON value, a model that fails to encode becomes null
     static func jsonValue<P: Encodable>(of payload: P) -> LogValue {
-        // Например, Double со значением NaN или бесконечностью не кодируется в JSON
+        // For example, a Double that is NaN or infinite does not encode to JSON
         guard
             let data = try? JSONEncoder.moth().encode(payload),
             let value = try? JSONDecoder.moth().decode(LogValue.self, from: data)
@@ -56,7 +56,7 @@ private extension AnyLogPayload {
         return value
     }
 
-    /// Разбирает строку в JSON, только объект или массив, остальное – nil
+    /// Parses a string as a JSON object or array, nil for anything else
     static func jsonTree(from text: String) -> LogValue? {
         let data = Data(text.utf8)
 

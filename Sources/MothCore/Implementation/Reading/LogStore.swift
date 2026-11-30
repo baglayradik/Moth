@@ -1,61 +1,61 @@
 import Foundation
 
-/// Внутренний контракт MothCore и MothUI: к LogReader добавляет страницы, сводку и настройки
+/// Internal MothCore and MothUI contract that adds pages, summary and settings to LogReader
 package protocol LogStore: LogReader {
-    /// Идентификатор текущего запуска приложения
+    /// Current app launch identifier
     var launchID: UUID { get }
 
-    /// Порог медленного запроса в секундах, всегда конечный и больше нуля
+    /// Slow request threshold in seconds, always finite and greater than zero
     var slowRequestThreshold: TimeInterval { get }
 
-    /// Часовой пояс из конфигурации, действует, пока на устройстве не выбран другой
+    /// Time zone from the configuration, in effect until another one is chosen on the device
     var configuredTimeZone: TimeZone { get }
 
-    /// Страница записей в порядке запроса без его лимита и сдвига, limit меньше единицы – единица
+    /// Page of entries in query order without its limit and offset, a limit below one counts as one
     func page(
         matching query: LogQuery,
         after cursor: LogCursor?,
         limit: Int
     ) async throws -> LogPage
 
-    /// Сводка под фильтры запроса без лимита, сдвига и порядка, интервалов не больше bucketCount
+    /// Summary for the query filters without limit, offset and order, at most bucketCount buckets
     func summary(matching query: LogQuery, bucketCount: Int) async throws -> LogSummary
 
-    /// Запуски приложения от новых к старым
+    /// App launches from newest to oldest
     func launches() async throws -> [LogLaunch]
 
-    /// Новый поток изменений журнала, медленный подписчик хранит только 100 последних событий
+    /// New stream of journal changes, a slow subscriber keeps only the last 100 events
     var changes: AsyncStream<LogChange> { get }
 
-    /// Возвращает, включён ли вывод для категории
+    /// Returns whether the output is enabled for the category
     func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool
 
-    /// Включает или выключает вывод для категории и сохраняет настройку
+    /// Enables or disables the output for the category and saves the setting
     func setEnabled(_ isEnabled: Bool, output: LogOutput, for category: LogCategory)
 
-    /// Действующие лимиты хранения: выбранные на устройстве или из конфигурации
+    /// Retention limits in effect, chosen on the device or taken from the configuration
     var retention: LogRetention { get }
 
-    /// Сохраняет лимиты хранения на устройстве и сразу удаляет записи сверх них
+    /// Saves retention limits on the device and removes entries beyond them right away
     func setRetention(_ retention: LogRetention) async
 
-    /// Занятый журналом размер в байтах, nil – размер не считается или журнал недоступен
+    /// Journal size in bytes, nil when the size is not computed or the journal is unavailable
     func storageSize() async -> Int?
 
-    /// Сохраняет часовой пояс времени записей на устройстве
+    /// Saves the entry time zone on the device
     func setTimeZone(_ timeZone: TimeZone)
     
-    /// Часовой пояс времени записей: выбранный на устройстве или из конфигурации
+    /// Entry time zone, chosen on the device or taken from the configuration
     var timeZone: TimeZone { get }
     
-    /// Встроенные, сконфигурированные и сохранённые категории
+    /// Built-in, configured and saved categories
     var categories: [LogCategory] { get }
 }
 
-// MARK: - Значения по умолчанию
+// MARK: - Defaults
 
 extension LogStore {
-    /// Первая страница записей под запрос, по умолчанию 100 записей всего журнала
+    /// First page of entries for the query, by default 100 entries of the whole journal
     package func page(
         matching query: LogQuery = LogQuery(),
         limit: Int = 100
@@ -63,20 +63,15 @@ extension LogStore {
         return try await self.page(matching: query, after: nil, limit: limit)
     }
 
-    /// Сводка под фильтры запроса, по умолчанию всего журнала, не больше 60 интервалов
+    /// Summary for the query filters, by default of the whole journal with at most 60 buckets
     package func summary(matching query: LogQuery = LogQuery()) async throws -> LogSummary {
         return try await self.summary(matching: query, bucketCount: Constants.bucketCount)
     }
-
-    /// Сводка всего журнала, интервалов не больше bucketCount
-    package func summary(bucketCount: Int) async throws -> LogSummary {
-        return try await self.summary(matching: LogQuery(), bucketCount: bucketCount)
-    }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private enum Constants {
-    /// Наибольшее число интервалов сводки по умолчанию
+    /// Default maximum number of summary buckets
     static let bucketCount = 60
 }

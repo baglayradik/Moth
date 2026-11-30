@@ -29,7 +29,7 @@ extension LogValue: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
 
-        // Цепочки ?? ленивые и идут до первой удачи, их две, иначе Xcode не успевает вывести тип
+        // Lazy ?? chains stop at the first success, split in two so the compiler can infer the type
         let scalar: LogValue? = (container.decodeNil() ? LogValue.null : nil)
             ?? (try? container.decode(Bool.self)).map(LogValue.bool)
             ?? (try? container.decode(Int64.self)).map(LogValue.int)
@@ -71,10 +71,10 @@ extension LogValue: Codable {
     }
 }
 
-// MARK: - Обход дерева
+// MARK: - Tree traversal
 
 extension LogValue {
-    /// Строковые значения на любой глубине, без ключей объектов
+    /// String values at any depth, without object keys
     var stringLeaves: [String] {
         switch self {
         case let .string(value):

@@ -28,10 +28,10 @@ extension NetworkRecord {
             self.body = body
         }
 
-        /// Создаёт запрос из URLRequest
+        /// Creates a request from a URLRequest
         init(_ request: URLRequest) {
             self.url = request.url?.absoluteString ?? String()
-            // У URLRequest метод по умолчанию GET, String? здесь только из-за типа свойства
+            // URLRequest defaults to GET, the optional comes only from the property type
             self.method = request.httpMethod ?? Constants.defaultMethod
             self.headers = request.allHTTPHeaderFields ?? [:]
             self.body = NetworkRecord.text(request.httpBody)
@@ -39,11 +39,11 @@ extension NetworkRecord {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension NetworkRecord.Request {
     enum Constants {
-        /// Метод URLRequest по умолчанию
+        /// Default URLRequest method
         static let defaultMethod = "GET"
     }
 }

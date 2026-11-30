@@ -26,7 +26,7 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
     /// Attached app model
     public var payload: AnyLogPayload?
 
-    /// Версия формата записи при сохранении
+    /// Format version written with a stored entry
     static let formatVersion = 1
 
     /// Network record when the payload is a `NetworkRecord`
@@ -64,7 +64,7 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
 // MARK: - Codable
 
 extension LogEntry: Codable {
-    /// Ключи полей записи при кодировании
+    /// Coding keys of the entry fields
     private enum CodingKeys: String, CodingKey {
         case version
         case id
@@ -116,11 +116,11 @@ extension LogEntry: Codable {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogEntry {
     enum Constants {
-        /// Начало сообщения об ошибке для записи из более новой версии формата
+        /// Error message prefix for an entry with a newer format version
         static let unsupportedVersionMessage = "Unsupported log entry format version "
     }
 }

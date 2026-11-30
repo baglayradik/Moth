@@ -1,8 +1,8 @@
-/// Изменение журнала для живой ленты
+/// Journal change for the live feed
 package enum LogChange: Hashable, Sendable {
-    /// Запись сохранена в хранилище, записи только для консоли сюда не попадают
+    /// Entry saved to storage, console-only entries do not get here
     case appended(LogEntry)
 
-    /// Удалены записи, подходящие под запрос
+    /// Entries matching the query were removed
     case cleared(LogQuery)
 }

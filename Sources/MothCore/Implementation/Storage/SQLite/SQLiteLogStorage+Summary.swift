@@ -1,24 +1,22 @@
 import Foundation
 
-// MARK: - Сводка
+// MARK: - Summary
 
 extension SQLiteLogStorage {
-    /// Сводка запросами GROUP BY без разбора JSON, при недоступной базе – по буферу
+    /// Summary through GROUP BY queries without JSON decoding, from the buffer if unavailable
     func summary(
         matching query: LogQuery,
         bucketCount: Int,
         slowThreshold: TimeInterval
     ) throws -> LogSummary {
-        do {
-            return try self.withDatabase(retryingOpenAfter: nil) { connection in
-                return try SQLiteLogStorage.summary(
-                    in: connection,
-                    matching: query,
-                    bucketCount: bucketCount,
-                    slowThreshold: slowThreshold
-                )
-            }
-        } catch is SQLiteLogStorage.UnavailableError {
+        return try self.withDatabaseOrBuffer { connection in
+            return try SQLiteLogStorage.summary(
+                in: connection,
+                matching: query,
+                bucketCount: bucketCount,
+                slowThreshold: slowThreshold
+            )
+        } buffer: {
             return self.pending.summary(
                 matching: query,
                 bucketCount: bucketCount,
@@ -28,10 +26,10 @@ extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Запросы
+// MARK: - Queries
 
 private extension SQLiteLogStorage {
-    /// Читает границы периода, затем счётчики по уровням, категориям, медленным и интервалам
+    /// Reads the period bounds, then counts by level, category, slow entries and bucket
     static func summary(
         in connection: SQLiteConnection,
         matching query: LogQuery,
@@ -40,10 +38,14 @@ private extension SQLiteLogStorage {
     ) throws -> LogSummary {
         let filter = SQLiteLogStorage.filter(for: query)
         let bounds = try connection.query(
-            SQLiteLogStorage.sql(Constants.selectBounds, filter),
+            SQLiteLogStorage.sql(Constants.selectBounds, filter.sql),
             filter.values
         ) { row in
-            return (total: Int(row.integer(0)), start: row.real(1), end: row.real(2))
+            return (
+                total: Int(row.integer(Constants.boundsTotalColumn)),
+                start: row.real(Constants.boundsStartColumn),
+                end: row.real(Constants.boundsEndColumn)
+            )
         }
 
         guard let bound = bounds.first, bound.total > .zero else {
@@ -56,36 +58,40 @@ private extension SQLiteLogStorage {
             requestedCount: bucketCount
         )
         let levels = try connection.query(
-            SQLiteLogStorage.sql(Constants.selectLevels, filter, Constants.groupByFirst),
+            SQLiteLogStorage.sql(Constants.selectLevels, filter.sql, Constants.groupByFirst),
             filter.values
         ) { row in
-            return (ordinal: Int(row.integer(0)), count: Int(row.integer(1)))
+            return (
+                ordinal: Int(row.integer(Constants.groupKeyColumn)),
+                count: Int(row.integer(Constants.groupCountColumn))
+            )
         }
         let categories = try connection.query(
-            SQLiteLogStorage.sql(Constants.selectCategories, filter, Constants.groupByFirst),
+            SQLiteLogStorage.sql(
+                Constants.selectCategories,
+                filter.sql,
+                Constants.groupByFirst
+            ),
             filter.values
         ) { row in
-            return (category: LogCategory(rawValue: row.text(0)), count: Int(row.integer(1)))
+            return (
+                category: LogCategory(rawValue: row.text(Constants.groupKeyColumn)),
+                count: Int(row.integer(Constants.groupCountColumn))
+            )
         }
-        // Медленные – те же записи, что даёт фильтр длительности, не меньше порога
+        // Slow entries are the ones the duration filter returns, at least the threshold
         var slowQuery = query
         slowQuery.minDuration = Swift.max(query.minDuration ?? slowThreshold, slowThreshold)
-        let slowFilter = SQLiteLogStorage.filter(for: slowQuery)
-        let slow = try connection.query(
-            SQLiteLogStorage.sql(Constants.selectCount, slowFilter),
-            slowFilter.values
-        ) { row in
-            return Int(row.integer(.zero))
-        }
+        let slow = try SQLiteLogStorage.count(matching: slowQuery, in: connection)
         let rows = try connection.query(
-            SQLiteLogStorage.sql(Constants.selectBuckets, filter, Constants.groupByFirst),
+            SQLiteLogStorage.sql(Constants.selectBuckets, filter.sql, Constants.groupByFirst),
             SQLiteLogStorage.bucketValues(layout) + filter.values
         ) { row in
             return (
-                index: Int(row.integer(0)),
-                total: Int(row.integer(1)),
-                warnings: Int(row.integer(2)),
-                errors: Int(row.integer(3))
+                index: Int(row.integer(Constants.groupKeyColumn)),
+                total: Int(row.integer(Constants.groupCountColumn)),
+                warnings: Int(row.integer(Constants.bucketWarningsColumn)),
+                errors: Int(row.integer(Constants.bucketErrorsColumn))
             )
         }
 
@@ -94,7 +100,7 @@ private extension SQLiteLogStorage {
         var errors = totals
 
         for row in rows {
-            // Запись, вставленная между запросами, может выйти за период, индекс не доверяем базе
+            // An entry inserted between queries can fall outside the period so the index is clamped
             let index = Swift.min(Swift.max(row.index, .zero), layout.count - 1)
 
             totals[index] += row.total
@@ -116,12 +122,12 @@ private extension SQLiteLogStorage {
                     return (category.category, category.count)
                 }
             ),
-            slow: slow.first ?? .zero,
+            slow: slow,
             buckets: layout.buckets(totals: totals, warnings: warnings, errors: errors)
         )
     }
 
-    /// Параметры выражения номера интервала и подсчёта предупреждений и ошибок
+    /// Parameters of the bucket index expression and warning and error counts
     static func bucketValues(_ layout: LogSummary.Layout) -> [SQLiteValue] {
         return [
             .integer(layout.startMs),
@@ -132,41 +138,49 @@ private extension SQLiteLogStorage {
             .integer(Int64(LogLevel.error.ordinal)),
         ]
     }
-
-    /// Команда из начала выборки, условия фильтра и необязательного хвоста
-    static func sql(_ select: String, _ filter: SQLiteCommand, _ tail: String? = nil) -> String {
-        return [select, filter.sql, tail ?? String()]
-            .filter { part in return part.isEmpty == false }
-            .joined(separator: Constants.separator)
-    }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Число записей и границы дат
+        /// Entry count and date bounds
         static let selectBounds = "SELECT COUNT(*), MIN(date), MAX(date) FROM entries"
 
-        /// Число записей по уровням
+        /// Entry count by level
         static let selectLevels = "SELECT level, COUNT(*) FROM entries"
 
-        /// Число записей по категориям
+        /// Entry count by category
         static let selectCategories = "SELECT category, COUNT(*) FROM entries"
 
-        /// Число записей
-        static let selectCount = "SELECT COUNT(*) FROM entries"
-
-        /// Число записей, предупреждений и ошибок по номеру интервала, не дальше последнего
+        /// Entry, warning and error counts by bucket index, capped at the last bucket
         static let selectBuckets = """
             SELECT MIN((CAST(ROUND(date * 1000) AS INTEGER) - ?) * ? / ?, ?), COUNT(*), \
             COALESCE(SUM(level = ?), 0), COALESCE(SUM(level = ?), 0) FROM entries
             """
 
-        /// Группировка по первому столбцу выборки
+        /// Groups by the first selected column
         static let groupByFirst = "GROUP BY 1"
 
-        /// Разделитель частей команды
-        static let separator = " "
+        /// Entry count column in the bounds select
+        static let boundsTotalColumn: Int32 = 0
+
+        /// Earliest date column in the bounds select
+        static let boundsStartColumn: Int32 = 1
+
+        /// Latest date column in the bounds select
+        static let boundsEndColumn: Int32 = 2
+
+        /// Group key column in a grouped select
+        static let groupKeyColumn: Int32 = 0
+
+        /// Entry count column in a grouped select
+        static let groupCountColumn: Int32 = 1
+
+        /// Warning count column in the buckets select
+        static let bucketWarningsColumn: Int32 = 2
+
+        /// Error count column in the buckets select
+        static let bucketErrorsColumn: Int32 = 3
     }
 }

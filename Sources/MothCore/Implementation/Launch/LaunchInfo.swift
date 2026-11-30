@@ -1,24 +1,23 @@
 import Foundation
 
-/// Сведения о приложении и устройстве для записи о запуске
+/// App and device details for the launch entry
 enum LaunchInfo {
-    /// Сообщение записи о запуске
+    /// Message of the launch entry
     static let message = "App launched"
 
-    /// Ключ версии приложения в сведениях о запуске
+    /// Key of the app version in the launch values
     static let appVersionKey = "app_version"
 
-    /// Ключ сборки приложения в сведениях о запуске
+    /// Key of the app build in the launch values
     static let buildKey = "build"
 
-    /// Признак записи о запуске приложения
+    /// Whether the entry is the app launch entry
     static func isLaunchEntry(_ entry: LogEntry) -> Bool {
         return entry.category == .lifecycle && entry.message == LaunchInfo.message
     }
 
-    /// Сведения о запуске: версия и сборка приложения, версия ОС и модель устройства
-    /// Версия и сборка берутся из Info.plist, а при отсутствии значения ключ не пишется
-    /// - parameter info: Содержимое Info.plist приложения
+    /// Launch values: OS version, device model, and app version and build from Info.plist if set
+    /// - parameter info: Contents of the app Info.plist
     static func values(info: [String: Any]? = Bundle.main.infoDictionary) -> [String: String] {
         var values = [
             Constants.osKey: LaunchInfo.operatingSystem(),
@@ -30,8 +29,8 @@ enum LaunchInfo {
         return values
     }
 
-    /// Строковые сведения из нагрузки записи о запуске, nil – в нагрузке нет JSON-объекта
-    /// - parameter entry: Запись о запуске
+    /// String values from the launch entry payload, nil when it is not a JSON object
+    /// - parameter entry: Launch entry
     static func info(of entry: LogEntry) -> [String: String]? {
         guard case let LogValue.object(object)? = entry.payload?.value else {
             return nil
@@ -47,10 +46,10 @@ enum LaunchInfo {
     }
 }
 
-// MARK: - Система и устройство
+// MARK: - System and device
 
 private extension LaunchInfo {
-    /// Имя и версия ОС, например iOS 17.2, нулевая патч-версия не пишется
+    /// OS name and version, such as iOS 17.2, without a zero patch version
     static func operatingSystem() -> String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         var numbers = [version.majorVersion, version.minorVersion]
@@ -66,7 +65,7 @@ private extension LaunchInfo {
         return LaunchInfo.platformName + Constants.nameSeparator + versionText
     }
 
-    /// Имя платформы
+    /// Platform name
     static var platformName: String {
         #if os(macOS)
         return Constants.macOSName
@@ -75,7 +74,7 @@ private extension LaunchInfo {
         #endif
     }
 
-    /// Модель устройства, на симуляторе – модель, которую он изображает
+    /// Device model, on the simulator the model it simulates
     static func deviceModel() -> String {
         guard let model = ProcessInfo.processInfo.environment[Constants.simulatorModelKey] else {
             return LaunchInfo.machineName()
@@ -84,7 +83,7 @@ private extension LaunchInfo {
         return model
     }
 
-    /// Идентификатор железа из uname, например iPhone15,2
+    /// Hardware identifier from uname, such as iPhone15,2
     static func machineName() -> String {
         var system = utsname()
         uname(&system)
@@ -97,35 +96,35 @@ private extension LaunchInfo {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LaunchInfo {
     enum Constants {
-        /// Ключ версии ОС в сведениях о запуске
+        /// Key of the OS version in the launch values
         static let osKey = "os"
 
-        /// Ключ модели устройства в сведениях о запуске
+        /// Key of the device model in the launch values
         static let deviceKey = "device"
 
-        /// Ключ версии приложения в Info.plist
+        /// Info.plist key of the app version
         static let shortVersionKey = "CFBundleShortVersionString"
 
-        /// Ключ сборки приложения в Info.plist
+        /// Info.plist key of the app build
         static let bundleVersionKey = "CFBundleVersion"
 
-        /// Переменная окружения симулятора с моделью устройства
+        /// Simulator environment variable with the device model
         static let simulatorModelKey = "SIMULATOR_MODEL_IDENTIFIER"
 
-        /// Имя macOS
+        /// macOS name
         static let macOSName = "macOS"
 
-        /// Имя iOS
+        /// iOS name
         static let iOSName = "iOS"
 
-        /// Разделитель имени ОС и версии
+        /// Separator between the OS name and version
         static let nameSeparator = " "
 
-        /// Разделитель чисел версии
+        /// Separator between version numbers
         static let versionSeparator = "."
     }
 }

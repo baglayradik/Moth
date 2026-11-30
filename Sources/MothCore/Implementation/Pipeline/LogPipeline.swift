@@ -1,47 +1,50 @@
 import Foundation
 
-/// Очередь записи с одним потребителем: собирает, маскирует, обрезает и раздаёт записи пачками
+/// Single-consumer write queue that collects, masks, truncates and hands out entries in batches
 final class LogPipeline: Sendable {
-    /// Наибольшее число ожидающих записей, сверх него выбрасываются самые старые
+    /// Maximum number of pending entries, the oldest ones are dropped beyond it
     static let backlogLimit = 10_000
 
-    /// Хранилище записей
+    /// Entry storage
     private let storage: any LogStorage
 
-    /// Получатели записей
+    /// Sinks that receive entries
     private let sinks: [any LogSink]
 
-    /// Правила маскирования, nil – без маскирования
-    private let masking: Moth.Masking?
+    /// Masker built from the masking rules, nil without rules
+    private let masker: LogMasker?
 
-    /// Обрезка больших полей
+    /// Whether storage keeps the original entry instead of the masked one
+    private let storesUnmasked: Bool
+
+    /// Truncation of oversized fields
     private let truncator: LogTruncator
 
-    /// Настройки вывода по категориям
+    /// Per-category output settings
     private let settings: CategorySettings
 
-    /// Лимиты хранения, меняются на ходу из настроек
+    /// Retention limits, changed at runtime from settings
     private let retention: Locked<LogRetention>
 
-    /// Текущее время для лимитов хранения и даты отчёта о потерях
+    /// Current time for retention limits and the drop report date
     private let now: @Sendable () -> Date
 
-    /// Идентификатор запуска для отчёта о потерях
+    /// Launch identifier for the drop report
     private let launchID: UUID
 
-    /// Заготовки записей и команды, их забирает единственный потребитель
+    /// Entry drafts and commands taken by the single consumer
     private let queue = Locked(Queue())
 
-    /// Сигналы потребителю, что в очереди появилась работа
+    /// Signals to the consumer that the queue has work
     private let wakeups: AsyncStream<Void>.Continuation
 
-    /// Сколько записей сохранено с запуска, по нему повторяется чистка по лимитам
+    /// Number of entries stored since launch, drives periodic retention cleanup
     private let storedCount = Locked(0)
 
-    /// Подписчики `changes` по идентификатору
+    /// `changes` subscribers by identifier
     private let subscribers = Locked<[UUID: AsyncStream<LogChange>.Continuation]>([:])
 
-    /// Запускает потребителя очереди, первой командой идёт чистка по лимитам хранения
+    /// Starts the queue consumer, the first command is a retention cleanup
     init(
         storage: any LogStorage,
         sinks: [any LogSink],
@@ -52,12 +55,13 @@ final class LogPipeline: Sendable {
         now: @escaping @Sendable () -> Date,
         launchID: UUID
     ) {
-        // Сигналы сливаются в один, потребитель за раз забирает всё, что накопилось
+        // Signals coalesce into one, the consumer takes everything accumulated at once
         let (stream, wakeups) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
 
         self.storage = storage
         self.sinks = sinks
-        self.masking = masking
+        self.masker = masking.map { masking in return LogMasker(masking: masking) }
+        self.storesUnmasked = masking?.storesUnmasked == true
         self.truncator = truncator
         self.settings = settings
         self.retention = Locked(retention)
@@ -71,12 +75,14 @@ final class LogPipeline: Sendable {
 
     deinit {
         self.wakeups.finish()
-        self.queue.withLock { queue in return queue.removeAllCommands() }
+        self.queue
+            .withLock { queue in return queue.removeAllCommands() }
             .forEach(LogPipeline.resumeUnhandled)
+        
         self.currentSubscribers().forEach { subscriber in subscriber.finish() }
     }
 
-    /// Ставит заготовку записи в очередь и сразу возвращается
+    /// Enqueues an entry draft and returns immediately
     func enqueue(_ draft: @escaping Draft) {
         self.queue.withLock { queue in
             queue.append(draft, limit: LogPipeline.backlogLimit)
@@ -85,19 +91,19 @@ final class LogPipeline: Sendable {
         self.wakeups.yield()
     }
 
-    /// Ждёт, пока потребитель обработает записи и команды, поставленные до вызова
+    /// Waits until the consumer handles the entries and commands enqueued before the call
     func waitForQueue() async {
         await withCheckedContinuation { continuation in
             self.enqueueCommand(Command.barrier(continuation))
         }
     }
 
-    /// Действующие лимиты хранения
+    /// Retention limits in effect
     var currentRetention: LogRetention {
         return self.retention.withLock { retention in return retention }
     }
 
-    /// Меняет лимиты хранения и ждёт чистки по ним после команд, поставленных до вызова
+    /// Changes retention limits and waits for cleanup after the commands enqueued before the call
     func setRetention(_ retention: LogRetention) async {
         self.retention.withLock { current in
             current = retention
@@ -107,18 +113,19 @@ final class LogPipeline: Sendable {
         await self.waitForQueue()
     }
 
-    /// Удаляет записи под фильтры после команд, поставленных до вызова, и сообщает подписчикам
+    /// Removes entries matching the filters after earlier commands and notifies subscribers
     func clear(matching query: LogQuery) async throws {
         try await withCheckedThrowingContinuation { continuation in
             self.enqueueCommand(Command.clear(query, continuation))
         }
     }
 
-    /// Новый поток изменений журнала, у каждого обращения свой подписчик
+    /// New stream of journal changes, each access gets its own subscriber
     var changes: AsyncStream<LogChange> {
         let (stream, continuation) = AsyncStream<LogChange>.makeStream(
             bufferingPolicy: .bufferingNewest(Constants.changesBufferLimit)
         )
+        
         let id = UUID()
 
         self.subscribers.withLock { subscribers in
@@ -134,16 +141,16 @@ final class LogPipeline: Sendable {
         return stream
     }
 
-    /// Отдаёт изменение всем подписчикам
+    /// Sends a change to all subscribers
     func notify(_ change: LogChange) {
         self.currentSubscribers().forEach { subscriber in subscriber.yield(change) }
     }
 }
 
-// MARK: - Очередь
+// MARK: - Queue
 
 private extension LogPipeline {
-    /// Запускает единственного потребителя очереди, после освобождения конвейера он завершается
+    /// Starts the single queue consumer, it finishes once the pipeline is released
     func startConsumer(of wakeups: AsyncStream<Void>) {
         Task { [weak self] in
             for await _ in wakeups {
@@ -156,7 +163,7 @@ private extension LogPipeline {
         }
     }
 
-    /// Ставит команду в очередь после уже поставленных записей
+    /// Enqueues a command after the entries already enqueued
     func enqueueCommand(_ command: Command) {
         self.queue.withLock { queue in
             queue.append(command)
@@ -165,7 +172,7 @@ private extension LogPipeline {
         self.wakeups.yield()
     }
 
-    /// Выполняет работу из очереди, пока она не опустеет
+    /// Runs queued work until the queue is empty
     func drainQueue() async {
         while let work = self.nextWork() {
             switch work {
@@ -181,14 +188,14 @@ private extension LogPipeline {
         }
     }
 
-    /// Следующая работа из очереди, без работы nil
+    /// Next work item from the queue
     func nextWork() -> Work? {
         return self.queue.withLock { queue in
             return queue.next(batchLimit: Constants.batchLimit)
         }
     }
 
-    /// Выполняет одну команду очереди
+    /// Runs one queue command
     func handle(_ command: Command) async {
         switch command {
         case .applyRetention:
@@ -202,7 +209,7 @@ private extension LogPipeline {
         }
     }
 
-    /// Возобновляет ожидание команды, которую уже некому выполнить
+    /// Resumes the waiter of a command that nobody will run
     static func resumeUnhandled(_ command: Command) {
         switch command {
         case .applyRetention:
@@ -216,7 +223,7 @@ private extension LogPipeline {
         }
     }
 
-    /// Удаляет записи под фильтры, сообщает подписчикам и возобновляет вызов
+    /// Removes entries matching the filters, notifies subscribers and resumes the caller
     func removeEntries(
         matching query: LogQuery,
         resuming continuation: CheckedContinuation<Void, any Error>
@@ -233,7 +240,7 @@ private extension LogPipeline {
         continuation.resume()
     }
 
-    /// Снимок подписчиков, чтобы не держать замок во время отправки
+    /// Snapshot of subscribers so the lock is not held while sending
     func currentSubscribers() -> [AsyncStream<LogChange>.Continuation] {
         return self.subscribers.withLock { subscribers in
             return Array(subscribers.values)
@@ -241,15 +248,15 @@ private extension LogPipeline {
     }
 }
 
-// MARK: - Обработка записи
+// MARK: - Entry processing
 
 private extension LogPipeline {
-    /// Маскирует и обрезает записи, отдаёт получателям и сохраняет одной пачкой
+    /// Masks and truncates entries, sends them to sinks and stores them in one batch
     func process(_ entries: [LogEntry]) async {
         let stored = entries.compactMap { entry -> LogEntry? in
-            let outgoing = self.truncatedIfNeeded(self.masked(entry))
+            let outgoing = self.truncatedIfNeeded(self.masker?.mask(entry) ?? entry)
 
-            // Получатели идут первыми, чтобы сохранение и чистка по лимитам не задерживали консоль
+            // Sinks go first so that storing and retention cleanup do not delay the console
             self.send(outgoing)
 
             guard self.settings.isEnabled(.storage, for: entry.category) else {
@@ -262,7 +269,7 @@ private extension LogPipeline {
         await self.store(stored)
     }
 
-    /// Запись о том, сколько записей выброшено из переполненной очереди
+    /// Entry reporting how many entries were dropped from the overflowing queue
     func droppedEntry(count: Int) -> LogEntry {
         return LogEntry(
             date: self.now(),
@@ -274,23 +281,14 @@ private extension LogPipeline {
         )
     }
 
-    /// Отдаёт запись получателям, у которых включено их назначение для категории
+    /// Sends the entry to the sinks whose output is enabled for its category
     func send(_ entry: LogEntry) {
         for sink in self.sinks where self.settings.isEnabled(sink.output, for: entry.category) {
             sink.receive(entry)
         }
     }
 
-    /// Копия записи по правилам маскирования, без правил запись не меняется
-    func masked(_ entry: LogEntry) -> LogEntry {
-        guard let masking = self.masking else {
-            return entry
-        }
-
-        return LogMasker(masking: masking).mask(entry)
-    }
-
-    /// Обрезает запись, только если в ней есть текст больше лимита
+    /// Truncates the entry only if it has text over the limit
     func truncatedIfNeeded(_ entry: LogEntry) -> LogEntry {
         guard self.truncator.isOversized(entry) else {
             return entry
@@ -299,16 +297,16 @@ private extension LogPipeline {
         return self.truncator.truncated(entry)
     }
 
-    /// Версия записи для хранилища, исходная только при storesUnmasked и без обрезки
+    /// Entry version for storage, the original only with storesUnmasked and no truncation
     func storedVersion(of entry: LogEntry, outgoing: LogEntry) -> LogEntry {
         let keepsOriginal =
-            self.masking?.storesUnmasked == true &&
+            self.storesUnmasked &&
             self.truncator.isOversized(entry) == false
 
         return keepsOriginal ? entry : outgoing
     }
 
-    /// Сохраняет записи одной транзакцией, сообщает подписчикам и считает их для чистки
+    /// Stores entries in one transaction, notifies subscribers and counts them for cleanup
     func store(_ entries: [LogEntry]) async {
         guard entries.isEmpty == false else {
             return
@@ -320,7 +318,7 @@ private extension LogPipeline {
             try await self.storage.append(entries)
             stored = entries
         } catch {
-            // Одна запись, которая не сохраняется, не должна потерять всю пачку
+            // One entry that fails to store must not lose the whole batch
             stored = await self.storeOneByOne(entries)
         }
 
@@ -328,7 +326,7 @@ private extension LogPipeline {
         await self.countStoredEntries(stored.count)
     }
 
-    /// Сохраняет записи по одной и возвращает сохранённые
+    /// Stores entries one at a time and returns the stored ones
     func storeOneByOne(_ entries: [LogEntry]) async -> [LogEntry] {
         var stored: [LogEntry] = []
 
@@ -337,7 +335,7 @@ private extension LogPipeline {
                 try await self.storage.append([entry])
                 stored.append(entry)
             } catch {
-                // Логгеру некуда сообщить об ошибке хранилища, поэтому запись теряется
+                // The logger has nowhere to report a storage error, so the entry is lost
                 continue
             }
         }
@@ -345,7 +343,7 @@ private extension LogPipeline {
         return stored
     }
 
-    /// Считает сохранённые записи и раз в интервал запускает чистку по лимитам
+    /// Counts stored entries and runs retention cleanup once per interval
     func countStoredEntries(_ count: Int) async {
         let (before, after) = self.storedCount.withLock { stored in
             let before = stored
@@ -363,45 +361,45 @@ private extension LogPipeline {
         await self.applyRetention()
     }
 
-    /// Удаляет записи сверх лимитов хранения, ошибка проглатывается
+    /// Removes entries beyond retention limits, the error is swallowed
     func applyRetention() async {
         try? await self.storage.applyRetention(self.currentRetention, now: self.now())
     }
 }
 
-// MARK: - Команды
+// MARK: - Commands
 
 extension LogPipeline {
-    /// Команда очереди записи
+    /// Write queue command
     enum Command: Sendable {
-        /// Чистка по лимитам хранения
+        /// Retention cleanup
         case applyRetention
 
-        /// Барьер, продолжение возобновляется после всех команд перед ним
+        /// Barrier, the continuation resumes after all commands before it
         case barrier(CheckedContinuation<Void, Never>)
 
-        /// Очистка записей под фильтры, продолжение возобновляется после удаления
+        /// Clearing of entries matching the filters, the continuation resumes after removal
         case clear(LogQuery, CheckedContinuation<Void, any Error>)
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogPipeline {
     enum Constants {
-        /// Сколько последних изменений хранится для медленного подписчика
+        /// Number of latest changes kept for a slow subscriber
         static let changesBufferLimit = 100
 
-        /// Через сколько сохранённых записей повторяется чистка по лимитам хранения
+        /// Number of stored entries between retention cleanups
         static let retentionInterval = 500
 
-        /// Наибольшее число записей в одной пачке сохранения
+        /// Maximum number of entries in one storage batch
         static let batchLimit = 200
 
-        /// Начало сообщения о выброшенных записях
+        /// Start of the dropped entries message
         static let droppedPrefix = "Dropped "
 
-        /// Конец сообщения о выброшенных записях
+        /// End of the dropped entries message
         static let droppedSuffix = " log entries"
     }
 }

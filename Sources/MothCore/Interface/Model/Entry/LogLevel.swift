@@ -12,7 +12,7 @@ public enum LogLevel: String, CaseIterable, Codable, Sendable {
     /// Something failed
     case error
 
-    /// Порядковый номер уровня, он же хранится в базе, поэтому задан явно
+    /// Rank of the level, set explicitly because the database stores it
     var ordinal: Int {
         switch self {
         case .debug:

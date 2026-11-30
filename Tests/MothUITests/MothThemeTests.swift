@@ -47,7 +47,7 @@ struct MothThemeTests {
     /// Своя категория без цвета в словаре красится по оттенку, как в HTML-выгрузке
     @Test("Категория не из словаря → цвет по её оттенку")
     func customCategoryUsesHue() {
-        let category = LogCategory("payments")
+        let category = LogCategory(rawValue: "payments")
         let expected = Color(hue: category.hue / 360, saturation: 0.655, brightness: 0.833)
 
         #expect(MothTheme.Colors.system.color(for: category) == expected)
@@ -57,9 +57,9 @@ struct MothThemeTests {
     @Test("Категория задана в теме → цвет из темы")
     func themeOverridesCategoryColor() {
         var colors = MothTheme.Colors.system
-        colors.categories[LogCategory("payments")] = Color.purple
+        colors.categories[LogCategory(rawValue: "payments")] = Color.purple
 
-        #expect(colors.color(for: LogCategory("payments")) == Color.purple)
+        #expect(colors.color(for: LogCategory(rawValue: "payments")) == Color.purple)
     }
 }
 #endif

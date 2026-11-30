@@ -27,5 +27,5 @@ MothView(moth: moth, theme: theme)
 цвет по имени, такой же, как в HTML-выгрузке. Свой цвет задаётся так:
 
 ```swift
-theme.colors.categories[LogCategory("payments")] = .purple
+theme.colors.categories["payments"] = .purple
 ```

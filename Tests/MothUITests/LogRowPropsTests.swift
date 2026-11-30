@@ -111,7 +111,7 @@ struct LogRowPropsTests {
         let content = LogRowPropsTests.make(entry)
 
         #expect(content.title == "Card validation failed")
-        #expect(content.category == LogCategory("payments"))
+        #expect(content.category == LogCategory(rawValue: "payments"))
         #expect(content.subtitle == nil)
         #expect(content.badges.isEmpty)
         #expect(
@@ -243,7 +243,7 @@ private extension LogRowPropsTests {
         return LogEntry(
             launchID: UUID(),
             level: level,
-            category: LogCategory("payments"),
+            category: LogCategory(rawValue: "payments"),
             message: "Card validation failed",
             source: LogSource(file: "Tests.swift", function: "entry", line: 1),
             payload: network.map { network in

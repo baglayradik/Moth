@@ -26,10 +26,10 @@ extension NetworkRecord {
     }
 }
 
-// MARK: - Кавычки
+// MARK: - Quoting
 
 private extension NetworkRecord {
-    /// Обычный метод из заглавных латинских букв как есть, любой другой – в кавычках
+    /// Method as is when it is plain uppercase Latin letters, quoted otherwise
     static func quotedMethod(_ method: String) -> String {
         let isPlain = method.isEmpty == false && method.unicodeScalars.allSatisfy { scalar in
             return Constants.plainMethodLetters.contains(scalar)
@@ -38,7 +38,7 @@ private extension NetworkRecord {
         return isPlain ? method : NetworkRecord.quoted(method)
     }
 
-    /// Оборачивает значение в одинарные кавычки и экранирует кавычки внутри
+    /// Wraps the value in single quotes and escapes the quotes inside
     static func quoted(_ value: String) -> String {
         let escaped = value.replacingOccurrences(of: Constants.quote, with: Constants.escapedQuote)
 
@@ -46,35 +46,35 @@ private extension NetworkRecord {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension NetworkRecord {
     enum Constants {
-        /// Имя команды
+        /// Command name
         static let command = "curl"
 
-        /// Флаг метода запроса
+        /// Request method flag
         static let methodFlag = "-X"
 
-        /// Буквы обычного метода, его можно передать оболочке без кавычек
+        /// Letters of a plain method that the shell accepts without quotes
         static let plainMethodLetters: ClosedRange<Unicode.Scalar> = "A"..."Z"
 
-        /// Флаг заголовка
+        /// Header flag
         static let headerFlag = "-H"
 
-        /// Флаг тела запроса
+        /// Request body flag
         static let bodyFlag = "-d"
 
-        /// Разделитель имени и значения заголовка
+        /// Separator between a header name and value
         static let headerSeparator = ": "
 
-        /// Разделитель частей команды
+        /// Separator between command parts
         static let partSeparator = " "
 
-        /// Одинарная кавычка оболочки
+        /// Shell single quote
         static let quote = "'"
 
-        /// Кавычка внутри строки в одинарных кавычках: закрыть, экранировать, открыть
+        /// Quote inside a single-quoted string: close, escape, reopen
         static let escapedQuote = "'\\''"
     }
 }

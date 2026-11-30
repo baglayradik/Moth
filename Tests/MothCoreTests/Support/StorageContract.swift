@@ -196,22 +196,6 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(try await storage.entries(matching: LogQuery(launchID: otherLaunch))) == [c.id])
     }
 
-    @Test("Problems only returns warnings and errors", arguments: StorageKind.allCases)
-    func problemsOnlyReturnsWarningsAndErrors(kind: StorageKind) async throws {
-        let storage = try self.makeStorage(kind)
-        let list = [LogLevel.debug, .info, .warning, .error].enumerated().map { pair in
-            return Fixtures.entry(
-                level: pair.element,
-                date: Fixtures.Constants.baseDate.addingTimeInterval(Double(pair.offset))
-            )
-        }
-        try await storage.append(list)
-
-        let result = try await storage.entries(matching: LogQuery(problemsOnly: true))
-
-        #expect(ids(result) == [list[3].id, list[2].id])
-    }
-
     @Test("Min duration keeps only slow network entries", arguments: StorageKind.allCases)
     func minDurationKeepsOnlySlowNetworkEntries(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)

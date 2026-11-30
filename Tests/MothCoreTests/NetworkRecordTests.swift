@@ -128,7 +128,7 @@ struct NetworkRecordTests {
             response: Fixtures.okResponse,
             body: nil,
             failure: nil,
-            decodingError: NetworkRecord.Response.decodingErrorText(error),
+            decodingError: String(describing: error),
             duration: nil,
             serializationDuration: nil
         )

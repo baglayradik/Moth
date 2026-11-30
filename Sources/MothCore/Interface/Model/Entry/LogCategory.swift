@@ -7,14 +7,9 @@ public struct LogCategory: RawRepresentable, Hashable, Sendable {
     public init(rawValue: String) {
         self.rawValue = rawValue
     }
-
-    /// Creates a category with the given name, without an argument label
-    public init(_ rawValue: String) {
-        self.rawValue = rawValue
-    }
 }
 
-// MARK: - Оттенок
+// MARK: - Hue
 
 extension LogCategory {
     /// Hue of the category color in degrees, derived from its name
@@ -27,29 +22,29 @@ extension LogCategory {
     }
 }
 
-// MARK: - Встроенные категории
+// MARK: - Built-in categories
 
 extension LogCategory {
     /// General entries
-    public static let general = LogCategory("general")
+    public static let general = LogCategory(rawValue: "general")
 
     /// Network exchanges
-    public static let network = LogCategory("network")
+    public static let network = LogCategory(rawValue: "network")
 
     /// Analytics events
-    public static let analytics = LogCategory("analytics")
+    public static let analytics = LogCategory(rawValue: "analytics")
 
     /// Screen transitions
-    public static let navigation = LogCategory("navigation")
+    public static let navigation = LogCategory(rawValue: "navigation")
 
     /// Push notifications
-    public static let push = LogCategory("push")
+    public static let push = LogCategory(rawValue: "push")
 
     /// Deep links
-    public static let deeplink = LogCategory("deeplink")
+    public static let deeplink = LogCategory(rawValue: "deeplink")
 
     /// App lifecycle
-    public static let lifecycle = LogCategory("lifecycle")
+    public static let lifecycle = LogCategory(rawValue: "lifecycle")
 
     /// Categories that ship with the library
     public static let builtIn: [LogCategory] = [
@@ -97,17 +92,17 @@ extension LogCategory: Codable {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogCategory {
     enum Constants {
-        /// Начальное значение хеша оттенка
+        /// Initial value of the hue hash
         static let hashSeed = UInt32(5381)
 
-        /// Множитель хеша оттенка
+        /// Multiplier of the hue hash
         static let hashFactor = UInt32(33)
 
-        /// Число градусов в круге оттенков
+        /// Number of degrees in the hue circle
         static let hueDegrees = UInt32(360)
     }
 }

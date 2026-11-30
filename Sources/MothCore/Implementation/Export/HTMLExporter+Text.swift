@@ -1,16 +1,14 @@
 import Foundation
 
-// MARK: - Строки
+// MARK: - Strings
 
 extension HTMLExporter {
-    /// Локализованные тексты сводки без JavaScript, английский базовый
+    /// Localized texts of the no-JavaScript summary with English as the base
     enum Text {
-        /// Язык приложения среди переводов выгрузки, на нём страница открывается без JavaScript
-        static var language: String {
-            return HTMLExporter.Text.language(for: Bundle.main.preferredLocalizations)
-        }
+        /// App language among the export translations, the page opens in it without JavaScript
+        static let language = HTMLExporter.Text.language(for: Bundle.main.preferredLocalizations)
 
-        /// Перевод выгрузки, ближайший к заданным языкам, без совпадения – английский
+        /// Export translation closest to the given languages, English when nothing matches
         static func language(for preferences: [String]) -> String {
             let languages = Bundle.preferredLocalizations(
                 from: Bundle.module.localizations,
@@ -20,69 +18,94 @@ extension HTMLExporter {
             return languages.first ?? Constants.defaultLanguage
         }
 
-        /// Заголовок страницы
+        /// Page title
         static var title: String {
-            return HTMLExporter.Text.string("html.title")
+            return HTMLExporter.Text.string(Constants.titleKey)
         }
 
-        /// Формат числа записей и запусков
+        /// Format of the entry and launch counts
         static var counts: String {
-            return HTMLExporter.Text.string("html.counts")
+            return HTMLExporter.Text.string(Constants.countsKey)
         }
 
-        /// Подпись версии приложения
+        /// App version label
         static var app: String {
-            return HTMLExporter.Text.string("html.app")
+            return HTMLExporter.Text.string(Constants.appKey)
         }
 
-        /// Подпись числа ошибок
+        /// Error count label
         static var errors: String {
-            return HTMLExporter.Text.string("html.errors")
+            return HTMLExporter.Text.string(Constants.errorsKey)
         }
 
-        /// Подпись числа предупреждений
+        /// Warning count label
         static var warnings: String {
-            return HTMLExporter.Text.string("html.warnings")
+            return HTMLExporter.Text.string(Constants.warningsKey)
         }
 
-        /// Подпись числа информационных записей
+        /// Info entry count label
         static var info: String {
-            return HTMLExporter.Text.string("html.info")
+            return HTMLExporter.Text.string(Constants.infoKey)
         }
 
-        /// Подпись числа отладочных записей
+        /// Debug entry count label
         static var debug: String {
-            return HTMLExporter.Text.string("html.debug")
+            return HTMLExporter.Text.string(Constants.debugKey)
         }
 
-        /// Просьба открыть файл в браузере, где работает JavaScript
+        /// Prompt to open the file in a browser that runs JavaScript
         static var openInBrowser: String {
-            return HTMLExporter.Text.string("html.openInBrowser")
+            return HTMLExporter.Text.string(Constants.openInBrowserKey)
         }
     }
 }
 
-// MARK: - Помощники
+// MARK: - Helpers
 
 private extension HTMLExporter.Text {
-    /// Строка на языке страницы, без папки перевода – из бандла модуля
-    static func string(_ key: String) -> String {
-        let bundle = Bundle.module
-            .path(forResource: HTMLExporter.Text.language, ofType: Constants.lprojExtension)
-            .flatMap { path in return Bundle(path: path) } ?? Bundle.module
+    /// Translation in the page language, the module bundle when there is no translation folder
+    static let bundle: Bundle = Bundle.module
+        .path(forResource: HTMLExporter.Text.language, ofType: Constants.lprojExtension)
+        .flatMap { path in return Bundle(path: path) } ?? Bundle.module
 
-        return bundle.localizedString(forKey: key, value: nil, table: nil)
+    /// String in the page language
+    static func string(_ key: String) -> String {
+        return HTMLExporter.Text.bundle.localizedString(forKey: key, value: nil, table: nil)
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension HTMLExporter.Text {
     enum Constants {
-        /// Язык, если у ресурсов не нашлось подходящего
+        /// Language used when the resources have no matching one
         static let defaultLanguage = "en"
 
-        /// Расширение папки перевода
+        /// Translation folder extension
         static let lprojExtension = "lproj"
+
+        /// Localization key of the page title
+        static let titleKey = "html.title"
+
+        /// Localization key of the entry and launch counts format
+        static let countsKey = "html.counts"
+
+        /// Localization key of the app version label
+        static let appKey = "html.app"
+
+        /// Localization key of the error count label
+        static let errorsKey = "html.errors"
+
+        /// Localization key of the warning count label
+        static let warningsKey = "html.warnings"
+
+        /// Localization key of the info entry count label
+        static let infoKey = "html.info"
+
+        /// Localization key of the debug entry count label
+        static let debugKey = "html.debug"
+
+        /// Localization key of the prompt to open the file in a browser
+        static let openInBrowserKey = "html.openInBrowser"
     }
 }

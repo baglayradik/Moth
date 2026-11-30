@@ -1,22 +1,22 @@
 import Foundation
 
-/// Запуск приложения, о котором есть запись в журнале
+/// App launch that has a record in the journal
 package struct LogLaunch: Identifiable, Hashable, Sendable {
-    /// Идентификатор запуска
+    /// Launch identifier
     package let id: UUID
 
-    /// Время записи о запуске
+    /// Time of the launch record
     package let date: Date
 
-    /// Сведения о запуске: версия и сборка приложения, ОС, устройство и значения приложения
+    /// Launch details: app version and build, OS, device and app values
     package let info: [String: String]
 
-    /// Версия приложения
+    /// App version
     package var appVersion: String? {
         return self.info[LaunchInfo.appVersionKey]
     }
 
-    /// Номер сборки приложения
+    /// App build number
     package var build: String? {
         return self.info[LaunchInfo.buildKey]
     }

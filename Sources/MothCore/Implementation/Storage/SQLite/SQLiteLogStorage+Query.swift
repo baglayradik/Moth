@@ -1,22 +1,22 @@
-// MARK: - Команды
+// MARK: - Commands
 
 extension SQLiteLogStorage {
-    /// Команда выборки страницы записей по запросу
+    /// Command that selects a page of entries for the query
     static func entriesCommand(for query: LogQuery) -> SQLiteCommand {
         let filter = SQLiteLogStorage.filter(for: query)
-        let sql = [
+        let sql = SQLiteLogStorage.sql(
             Constants.selectPayloads,
             filter.sql,
             SQLiteLogStorage.ordering(query.order),
-            Constants.page,
-        ].joined(separator: Constants.separator)
+            Constants.page
+        )
 
         let values = filter.values + SQLiteLogStorage.pageValues(of: query)
 
         return SQLiteCommand(sql: sql, values: values)
     }
 
-    /// Команда выборки страницы после курсора в порядке запроса
+    /// Command that selects a page after the cursor in query order
     static func pageCommand(
         for query: LogQuery,
         after cursor: LogCursor?,
@@ -28,37 +28,52 @@ extension SQLiteLogStorage {
                 return SQLiteLogStorage.afterCondition(cursor, order: query.order)
             }
         )
-        let sql = [
+        let sql = SQLiteLogStorage.sql(
             Constants.selectPageRows,
             filter.sql,
             SQLiteLogStorage.ordering(query.order),
-            Constants.limit,
-        ].joined(separator: Constants.separator)
+            Constants.limit
+        )
 
         return SQLiteCommand(sql: sql, values: filter.values + [.integer(Int64(limit))])
     }
 
-    /// Команда подсчёта записей по фильтрам запроса
-    static func countCommand(for query: LogQuery) -> SQLiteCommand {
+    /// Counts entries matching the query filters
+    static func count(
+        matching query: LogQuery,
+        in connection: SQLiteConnection
+    ) throws(SQLiteError) -> Int {
         let filter = SQLiteLogStorage.filter(for: query)
-        let sql = [Constants.selectCount, filter.sql].joined(separator: Constants.separator)
+        let counts = try connection.query(
+            SQLiteLogStorage.sql(Constants.selectCount, filter.sql),
+            filter.values
+        ) { row in
+            return row.integer(.zero)
+        }
+
+        return Int(counts.first ?? .zero)
+    }
+
+    /// Command that deletes entries matching the query filters
+    static func removeCommand(for query: LogQuery) -> SQLiteCommand {
+        let filter = SQLiteLogStorage.filter(for: query)
+        let sql = SQLiteLogStorage.sql(Constants.delete, filter.sql)
 
         return SQLiteCommand(sql: sql, values: filter.values)
     }
 
-    /// Команда удаления записей по фильтрам запроса
-    static func removeCommand(for query: LogQuery) -> SQLiteCommand {
-        let filter = SQLiteLogStorage.filter(for: query)
-        let sql = [Constants.delete, filter.sql].joined(separator: Constants.separator)
-
-        return SQLiteCommand(sql: sql, values: filter.values)
+    /// Command text from its parts separated by spaces, skipping empty ones
+    static func sql(_ parts: String...) -> String {
+        return parts
+            .filter { part in return part.isEmpty == false }
+            .joined(separator: Constants.separator)
     }
 }
 
-// MARK: - Порядок и страница
+// MARK: - Order and Page
 
 private extension SQLiteLogStorage {
-    /// Порядок записей, при равных датах по порядку вставки
+    /// Entry order, by insertion order on equal dates
     static func ordering(_ order: LogOrder) -> String {
         switch order {
         case .newestFirst:
@@ -69,7 +84,7 @@ private extension SQLiteLogStorage {
         }
     }
 
-    /// Записи после курсора в порядке запроса: дальше по дате, при равной дате – по номеру вставки
+    /// Entries after the cursor in query order, by date and then by insertion number
     static func afterCondition(_ cursor: LogCursor, order: LogOrder) -> SQLiteCommand {
         let date = SQLiteValue.real(cursor.date)
         let sql = order == .newestFirst ? Constants.beforeCondition : Constants.afterCondition
@@ -77,7 +92,7 @@ private extension SQLiteLogStorage {
         return SQLiteCommand(sql: sql, values: [date, date, .integer(cursor.seq)])
     }
 
-    /// Параметры LIMIT и OFFSET, без лимита – -1, отрицательные значения считаются нулём
+    /// LIMIT and OFFSET parameters, -1 for no limit and negative values as zero
     static func pageValues(of query: LogQuery) -> [SQLiteValue] {
         let limit = query.limit.map { limit in return Swift.max(limit, .zero) } ?? Constants.noLimit
         let offset = Swift.max(query.offset, .zero)
@@ -86,44 +101,44 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Выборка сохранённых записей
+        /// Selects stored entries
         static let selectPayloads = "SELECT payload FROM entries"
 
-        /// Выборка строк страницы выгрузки с позицией каждой записи
+        /// Selects export page rows with each entry's position
         static let selectPageRows = "SELECT seq, date, payload FROM entries"
 
-        /// Записи после курсора по дате и номеру вставки
+        /// Entries after the cursor by date and insertion number
         static let afterCondition = "(date > ? OR (date = ? AND seq > ?))"
 
-        /// Записи до курсора по дате и номеру вставки, для порядка от новых к старым
+        /// Entries before the cursor by date and insertion number, for newest-first order
         static let beforeCondition = "(date < ? OR (date = ? AND seq < ?))"
 
-        /// Лимит страницы выгрузки
+        /// Export page limit
         static let limit = "LIMIT ?"
 
-        /// Подсчёт записей
+        /// Counts entries
         static let selectCount = "SELECT COUNT(*) FROM entries"
 
-        /// Удаление записей
+        /// Deletes entries
         static let delete = "DELETE FROM entries"
 
-        /// Разделитель частей команды
+        /// Separator between command parts
         static let separator = " "
 
-        /// Сначала новые, при равных датах – вставленные позже
+        /// Newest first, later inserts first on equal dates
         static let newestFirst = "ORDER BY date DESC, rowid DESC"
 
-        /// Сначала старые, при равных датах – вставленные раньше, rowid – это seq
+        /// Oldest first, earlier inserts first on equal dates, rowid is seq
         static let oldestFirst = "ORDER BY date ASC, rowid ASC"
 
-        /// Страница выборки
+        /// Select page
         static let page = "LIMIT ? OFFSET ?"
 
-        /// Значение LIMIT без ограничения
+        /// LIMIT value for no limit
         static let noLimit = -1
     }
 }

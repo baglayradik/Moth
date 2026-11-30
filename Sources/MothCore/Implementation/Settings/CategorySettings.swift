@@ -1,27 +1,31 @@
 import Foundation
 
-/// Настройки вывода по категориям, сохраняемые в UserDefaults
+/// Per-category output settings saved in UserDefaults
 final class CategorySettings: Sendable {
-    /// Хранилище настроек
+    /// Settings storage
     nonisolated(unsafe) private let defaults: UserDefaults
 
-    /// Категории, переданные в конфигурации
+    /// Categories passed in the configuration
     private let configuredCategories: [LogCategory]
 
-    /// Включён ли вывод в консоль, пока настройка не сохранена
+    /// Whether console output is on until a setting is saved
     private let isConsoleEnabledByDefault: Bool
 
-    /// Сохранённые настройки по имени категории и имени назначения
+    /// Saved settings by category name and output name
     private let saved: Locked<[String: [String: Bool]]>
 
-    /// Читает сохранённые настройки из набора UserDefaults или из стандартного
+    /// Reads saved settings from the UserDefaults suite or the standard one
     init(
         suiteName: String?,
         configuredCategories: [LogCategory],
         isConsoleEnabledByDefault: Bool
     ) {
         let defaults = UserDefaults.moth(suiteName: suiteName)
-        let savedSettings = CategorySettings.savedSettings(in: defaults)
+        let rawSettings = defaults.dictionary(forKey: Constants.key) ?? [:]
+        // A category with a malformed value is treated as missing
+        let savedSettings = rawSettings.compactMapValues { outputs in
+            return outputs as? [String: Bool]
+        }
 
         self.defaults = defaults
         self.configuredCategories = configuredCategories
@@ -29,7 +33,7 @@ final class CategorySettings: Sendable {
         self.saved = Locked(savedSettings)
     }
 
-    /// Возвращает, включён ли вывод для категории
+    /// Returns whether the output is enabled for the category
     func isEnabled(_ output: LogOutput, for category: LogCategory) -> Bool {
         let value = self.saved.withLock { saved in
             return saved[category.rawValue]?[output.rawValue]
@@ -40,12 +44,12 @@ final class CategorySettings: Sendable {
             return value ?? Constants.isStorageEnabledByDefault
 
         default:
-            // Консоль и будущие назначения вроде консоли по умолчанию следуют настройке консоли
+            // The console and other outputs follow the console default
             return value ?? self.isConsoleEnabledByDefault
         }
     }
 
-    /// Включает или выключает вывод для категории и сразу сохраняет настройку
+    /// Turns the output on or off for the category and saves the setting at once
     func setEnabled(_ isEnabled: Bool, output: LogOutput, for category: LogCategory) {
         self.saved.withLock { state in
             state[category.rawValue, default: [:]][output.rawValue] = isEnabled
@@ -53,47 +57,27 @@ final class CategorySettings: Sendable {
         }
     }
 
-    /// Встроенные, сконфигурированные и сохранённые категории без повторов
+    /// Built-in, configured and saved categories without duplicates
     var knownCategories: [LogCategory] {
         let savedNames = self.saved.withLock { saved in return saved.keys.sorted() }
-        let savedCategories = savedNames.map { name in return LogCategory(name) }
+        let savedCategories = savedNames.map { name in return LogCategory(rawValue: name) }
 
-        return CategorySettings.withoutDuplicates(
-            LogCategory.builtIn + self.configuredCategories + savedCategories
-        )
-    }
-}
-
-// MARK: - Чтение настроек
-
-private extension CategorySettings {
-    /// Сохранённые настройки, категория со значением неверного формата считается отсутствующей
-    static func savedSettings(in defaults: UserDefaults) -> [String: [String: Bool]] {
-        let saved = defaults.dictionary(forKey: Constants.key) ?? [:]
-
-        return saved.compactMapValues { outputs in return outputs as? [String: Bool] }
-    }
-}
-
-// MARK: - Список категорий
-
-private extension CategorySettings {
-    /// Убирает повторы и сохраняет порядок первого появления
-    static func withoutDuplicates(_ categories: [LogCategory]) -> [LogCategory] {
         var seen = Set<LogCategory>()
 
-        return categories.filter { category in return seen.insert(category).inserted }
+        // Keeps the first appearance of each category
+        return (LogCategory.builtIn + self.configuredCategories + savedCategories)
+            .filter { category in return seen.insert(category).inserted }
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension CategorySettings {
     enum Constants {
-        /// Ключ UserDefaults, под которым хранятся настройки
+        /// UserDefaults key of the settings
         static let key = "moth.settings"
 
-        /// Запись в хранилище включена, пока настройка не сохранена
+        /// Whether storage output is on until a setting is saved
         static let isStorageEnabledByDefault = true
     }
 }

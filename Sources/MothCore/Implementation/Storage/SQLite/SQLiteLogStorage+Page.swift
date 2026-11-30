@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - Страница выгрузки
+// MARK: - Export Page
 
 extension SQLiteLogStorage {
-    /// Страница записей после курсора, JSON разбирается вне актора, как и в обычной выборке
+    /// Page of entries after the cursor, decoding JSON off the actor like a regular select
     nonisolated func page(
         matching query: LogQuery,
         after cursor: LogCursor?,
@@ -12,7 +12,7 @@ extension SQLiteLogStorage {
         switch try await self.pageRows(matching: query, after: cursor, limit: limit) {
         case let .stored(rows):
             let decoder = JSONDecoder.moth()
-            // Курсор берётся по прочитанным строкам, испорченная запись не обрывает выгрузку
+            // The cursor comes from the read rows so a broken entry does not stop the export
             let entries = rows.compactMap { row in
                 return try? decoder.decode(LogEntry.self, from: row.payload)
             }
@@ -26,74 +26,63 @@ extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Строки страницы
+// MARK: - Page Rows
 
 extension SQLiteLogStorage {
-    /// Строка страницы выгрузки: позиция записи и её JSON
+    /// Export page row with the entry position and its JSON
     struct PageRow: Sendable {
-        /// Позиция записи в порядке выгрузки
+        /// Entry position in export order
         let cursor: LogCursor
 
-        /// JSON записи
+        /// Entry JSON
         let payload: Data
     }
 
-    /// Строки страницы: из базы с позициями или записи буфера, пока база недоступна
-    enum PageRows: Sendable {
-        /// Строки из базы
-        case stored([PageRow])
-
-        /// Записи буфера в порядке запроса, не больше лимита страницы
-        case buffered([LogEntry])
-    }
-
-    /// Строки страницы без разбора JSON, при недоступной базе – одна страница из буфера
+    /// Page rows without JSON decoding, one buffered page if the database is unavailable
     func pageRows(
         matching query: LogQuery,
         after cursor: LogCursor?,
         limit: Int
-    ) throws -> PageRows {
+    ) throws -> Rows<PageRow> {
         let statement = SQLiteLogStorage.pageCommand(for: query, after: cursor, limit: limit)
 
-        do {
-            let rows = try self.withDatabase(retryingOpenAfter: nil) { connection in
-                return try connection.query(statement.sql, statement.values) { row in
-                    let cursor = LogCursor(
-                        date: row.real(Constants.dateColumn),
-                        seq: row.integer(Constants.seqColumn)
-                    )
+        return try self.withDatabaseOrBuffer { connection in
+            let rows = try connection.query(statement.sql, statement.values) { row in
+                let cursor = LogCursor(
+                    date: row.real(Constants.dateColumn),
+                    seq: row.integer(Constants.seqColumn)
+                )
 
-                    return PageRow(cursor: cursor, payload: row.blob(Constants.payloadColumn))
-                }
+                return PageRow(cursor: cursor, payload: row.blob(Constants.payloadColumn))
             }
 
-            return PageRows.stored(rows)
-        } catch is SQLiteLogStorage.UnavailableError {
-            // shortcut: сбой базы посреди выгрузки обрезает её конец, дать буферу seq, если важно
+            return Rows<PageRow>.stored(rows)
+        } buffer: {
+            // shortcut: a database failure mid-export cuts its tail, give the buffer seq if needed
             guard cursor == nil else {
-                return PageRows.buffered([])
+                return Rows<PageRow>.buffered([])
             }
 
             var bufferQuery = query
             bufferQuery.limit = limit
             bufferQuery.offset = .zero
 
-            return PageRows.buffered(self.pending.applying(bufferQuery))
+            return Rows<PageRow>.buffered(self.pending.applying(bufferQuery))
         }
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Столбец номера вставки в строке страницы
+        /// Insertion number column in a page row
         static let seqColumn: Int32 = 0
 
-        /// Столбец даты в строке страницы
+        /// Date column in a page row
         static let dateColumn: Int32 = 1
 
-        /// Столбец JSON записи в строке страницы
+        /// Entry JSON column in a page row
         static let payloadColumn: Int32 = 2
     }
 }

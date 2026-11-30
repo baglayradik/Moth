@@ -27,5 +27,5 @@ Each row has a stripe in its category color. Built-in categories have system col
 a color from their name, the same as in the HTML export. Set your own:
 
 ```swift
-theme.colors.categories[LogCategory("payments")] = .purple
+theme.colors.categories["payments"] = .purple
 ```

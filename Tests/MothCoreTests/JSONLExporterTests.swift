@@ -171,9 +171,9 @@ private extension JSONLExporterTests {
         static let storageLimit = 100
 
         /// Категория, в которой нет записей
-        static let missing = LogCategory("missing")
+        static let missing = LogCategory(rawValue: "missing")
 
         /// Категория платежей
-        static let payments = LogCategory("payments")
+        static let payments = LogCategory(rawValue: "payments")
     }
 }

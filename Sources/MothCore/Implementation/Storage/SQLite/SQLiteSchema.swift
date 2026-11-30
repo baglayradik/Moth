@@ -1,9 +1,9 @@
-/// Схема базы лога и её миграции по PRAGMA user_version
+/// Log database schema and its migrations by PRAGMA user_version
 enum SQLiteSchema {
-    /// Текущая версия схемы
+    /// Current schema version
     static let version = 1
 
-    /// Создаёт таблицы в новой базе, базу текущей версии не меняет
+    /// Creates tables in a new database and leaves a current-version database unchanged
     static func migrate(_ connection: SQLiteConnection) throws(SQLiteError) {
         let versions = try connection.query(Constants.readVersion, []) { row in
             return row.integer(.zero)
@@ -13,7 +13,7 @@ enum SQLiteSchema {
             return
         }
 
-        // auto_vacuum действует, только если задан до создания первой таблицы
+        // auto_vacuum takes effect only when set before the first table is created
         try connection.execute(Constants.newDatabasePragmas)
         try connection.transaction { () throws(SQLiteError) in
             try connection.execute(Constants.version1)
@@ -22,23 +22,23 @@ enum SQLiteSchema {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteSchema {
     enum Constants {
-        /// Чтение версии схемы
+        /// Reads the schema version
         static let readVersion = "PRAGMA user_version"
 
-        /// Запись текущей версии схемы
+        /// Writes the current schema version
         static let writeVersion = "PRAGMA user_version = \(SQLiteSchema.version)"
 
-        /// Настройки новой базы до создания таблиц
+        /// New database settings applied before creating tables
         static let newDatabasePragmas = """
             PRAGMA auto_vacuum = INCREMENTAL;
             PRAGMA journal_mode = WAL;
             """
 
-        /// Таблицы, индексы и триггер схемы версии 1, seq – явный rowid, его не меняет даже VACUUM
+        /// Schema version 1 tables, indexes and trigger, seq is an explicit rowid that VACUUM keeps
         static let version1 = """
             CREATE TABLE entries (
                 seq INTEGER PRIMARY KEY,

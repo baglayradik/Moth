@@ -1,22 +1,22 @@
 import Foundation
 
-/// Постоянное хранилище записей лога в базе SQLite с поиском по тексту
+/// Persistent log entry storage in an SQLite database with text search
 actor SQLiteLogStorage {
-    /// Имя файла базы в каталоге хранилища
+    /// Database file name in the storage directory
     static let fileName = "moth.sqlite"
 
-    /// Имя, под которым откладывается повреждённый файл базы
+    /// Name the corrupted database file is set aside under
     static let corruptedFileName = "moth.corrupted.sqlite"
 
-    /// Наибольшее число записей в буфере, пока база недоступна
+    /// Maximum number of buffered entries while the database is unavailable
     static let pendingLimit = 1000
 
-    /// Пауза между попытками открыть недоступную базу при записи
+    /// Pause between attempts to open an unavailable database on write
     static let retryInterval: TimeInterval = 5
 
-    /// Каталог по умолчанию – Moth в каталоге приложения внутри Application Support
+    /// Default directory, Moth in the app folder inside Application Support
     static var defaultDirectory: URL {
-        // Без идентификатора бандла несколько приложений вне песочницы делили бы одну базу
+        // Without the bundle ID several unsandboxed apps would share one database
         let support = FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
@@ -28,25 +28,25 @@ actor SQLiteLogStorage {
         return base.appendingPathComponent(Constants.defaultDirectoryName, isDirectory: true)
     }
 
-    /// Каталог базы
+    /// Database directory
     let directory: URL
 
-    /// Источник текущего времени
+    /// Source of the current time
     let now: @Sendable () -> Date
 
-    /// Открытое соединение, nil – база ещё не открыта или недоступна
+    /// Open connection, nil when the database is not open yet or unavailable
     var connection: SQLiteConnection?
 
-    /// Записи, которые ждут записи в базу, пока она недоступна, в порядке добавления
+    /// Entries waiting to be written while the database is unavailable, in append order
     var pending: [LogEntry] = []
 
-    /// Время последней попытки открыть базу
+    /// Time of the last attempt to open the database
     var lastOpenAttempt: Date?
 
-    /// Время последней неудачной записи в открытую базу, например при нехватке места
+    /// Time of the last failed write to the open database, for example when out of space
     var lastWriteFailure: Date?
 
-    /// Создаёт хранилище, база открывается при первом обращении
+    /// Creates the storage, the database opens on first access
     init(directory: URL, now: @escaping @Sendable () -> Date = Date.init) {
         self.directory = directory
         self.now = now
@@ -56,18 +56,18 @@ actor SQLiteLogStorage {
 // MARK: - LogStorage
 
 extension SQLiteLogStorage: LogStorage {
-    /// Добавляет записи одной транзакцией, запись с уже сохранённым идентификатором пропускается
+    /// Appends entries in one transaction, skipping an entry whose ID is already stored
     func append(_ entries: [LogEntry]) throws {
         try self.store(entries, retryingOpenAfter: SQLiteLogStorage.retryInterval)
     }
 
-    /// Возвращает записи под запрос, JSON разбирается вне актора, чтобы чтение не держало запись
+    /// Returns entries for the query, decoding JSON off the actor so reads do not block writes
     nonisolated func entries(matching query: LogQuery) async throws -> [LogEntry] {
         switch try await self.rows(matching: query) {
         case let .stored(payloads):
             let decoder = JSONDecoder.moth()
 
-            // Одна испорченная запись не должна ломать просмотр всего лога
+            // One broken entry must not break viewing the whole log
             return payloads.compactMap { payload in
                 return try? decoder.decode(LogEntry.self, from: payload)
             }
@@ -77,106 +77,96 @@ extension SQLiteLogStorage: LogStorage {
         }
     }
 
-    /// Считает записи, подходящие под фильтры запроса
+    /// Counts entries that match the query filters
     func count(matching query: LogQuery) throws -> Int {
-        let statement = SQLiteLogStorage.countCommand(for: query)
-        let counts: [Int64]
-
-        do {
-            counts = try self.withDatabase(retryingOpenAfter: nil) { connection in
-                return try connection.query(statement.sql, statement.values) { row in
-                    return row.integer(.zero)
-                }
-            }
-        } catch is SQLiteLogStorage.UnavailableError {
+        return try self.withDatabaseOrBuffer { connection in
+            return try SQLiteLogStorage.count(matching: query, in: connection)
+        } buffer: {
             return self.pending.count { entry in return query.matches(entry) }
         }
-
-        return Int(counts.first ?? .zero)
     }
 
-    /// Удаляет записи, подходящие под фильтры запроса, из базы и из буфера
+    /// Removes entries matching the query filters from the database and the buffer
     func remove(matching query: LogQuery) throws {
         let statement = SQLiteLogStorage.removeCommand(for: query)
 
         self.pending.removeAll { entry in return query.matches(entry) }
 
-        if SQLiteLogStorage.filter(for: query).sql.isEmpty {
-            // В отложенной повреждённой базе есть записи, полная очистка не должна их оставить
+        if query.hasNoFilters {
+            // The set-aside corrupted database holds entries that a full clear must not keep
             let corruptedURL = self.directory.appendingPathComponent(
                 SQLiteLogStorage.corruptedFileName
             )
             try? FileManager.default.removeItem(at: corruptedURL)
         }
 
-        do {
-            try self.withDatabase(retryingOpenAfter: nil) { connection in
-                try connection.run(statement.sql, statement.values)
-            }
-        } catch is SQLiteLogStorage.UnavailableError {
-            // shortcut: при закрытой базе файл не чистится, запоминать очистку, если станет важно
+        try self.withDatabaseOrBuffer { connection in
+            try connection.run(statement.sql, statement.values)
+        } buffer: {
+            // shortcut: a closed database file is not cleared, remember the removal if it matters
             return
         }
     }
 
-    /// Удаляет записи старше maxAge, затем самые старые, пока база больше maxSize
-    func applyRetention(_ retention: LogRetention, now: Date) throws {
-        do {
-            try self.withDatabase(retryingOpenAfter: nil) { connection in
-                try self.enforceRetention(retention, now: now, in: connection)
-            }
-        } catch is SQLiteLogStorage.UnavailableError {
-            // Буфер недоступной базы ограничен pendingLimit, поэтому лимиты к нему не применяются
-            return
-        }
-    }
-
-    /// Сразу пробует открыть недоступную базу и дописать в неё буфер
+    /// Tries to open an unavailable database right away and flush the buffer into it
     func reopenIfNeeded() async {
         guard self.connection == nil else {
             return
         }
 
-        // store бросает только ошибку кодирования новых записей, а их здесь нет
+        // store throws only encoding errors of new entries and there are none here
         try? self.store([], retryingOpenAfter: .zero)
     }
 }
 
-// MARK: - Строки выборки
+// MARK: - Selected Rows
 
 extension SQLiteLogStorage {
-    /// Строки выборки: JSON записей из базы или записи буфера, пока база недоступна
-    enum Rows: Sendable {
-        /// JSON записей из базы
-        case stored([Data])
+    /// Selected rows from the database, or buffered entries while it is unavailable
+    enum Rows<Row: Sendable>: Sendable {
+        /// Rows from the database
+        case stored([Row])
 
-        /// Записи буфера
+        /// Buffered entries in query order
         case buffered([LogEntry])
     }
 
-    /// Строки под запрос без разбора JSON, при недоступной базе – записи буфера
-    func rows(matching query: LogQuery) throws -> Rows {
+    /// Entry JSON for the query without decoding, buffered entries if the database is unavailable
+    func rows(matching query: LogQuery) throws -> Rows<Data> {
         let statement = SQLiteLogStorage.entriesCommand(for: query)
 
-        do {
-            let payloads = try self.withDatabase(retryingOpenAfter: nil) { connection in
-                return try connection.query(statement.sql, statement.values) { row in
-                    return row.blob(.zero)
-                }
+        return try self.withDatabaseOrBuffer { connection in
+            let payloads = try connection.query(statement.sql, statement.values) { row in
+                return row.blob(.zero)
             }
 
-            return Rows.stored(payloads)
-        } catch is SQLiteLogStorage.UnavailableError {
-            return Rows.buffered(self.pending.applying(query))
+            return Rows<Data>.stored(payloads)
+        } buffer: {
+            return Rows<Data>.buffered(self.pending.applying(query))
         }
     }
 }
 
-// MARK: - Константы
+// MARK: - Full Clear
+
+private extension LogQuery {
+    /// Whether the query has no filters and selects every entry, order and page aside
+    var hasNoFilters: Bool {
+        return self.categories == nil &&
+            self.levels == nil &&
+            self.launchID == nil &&
+            self.minDuration == nil &&
+            self.since == nil &&
+            self.until == nil &&
+            self.normalizedText == nil
+    }
+}
+
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Имя каталога хранилища по умолчанию
+        /// Default storage directory name
         static let defaultDirectoryName = "Moth"
     }
 }

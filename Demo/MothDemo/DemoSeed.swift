@@ -21,12 +21,12 @@ enum DemoSeed {
         moth.info(Constants.deeplinkMessage, category: .deeplink)
         moth.info(
             Constants.paymentMessage,
-            category: LogCategory(Constants.paymentsCategory),
+            category: LogCategory(rawValue: Constants.paymentsCategory),
             payload: Constants.paymentPayload
         )
         moth.error(
             Constants.cardMessage,
-            category: LogCategory(Constants.paymentsCategory),
+            category: LogCategory(rawValue: Constants.paymentsCategory),
             payload: Constants.cardPayload
         )
 

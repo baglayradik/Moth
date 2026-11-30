@@ -27,9 +27,9 @@ struct LogEntryTests {
 
     @Test("Category hue matches template algorithm")
     func categoryHueMatchesTemplateAlgorithm() {
-        #expect(LogCategory("a").hue == 190)
-        #expect(LogCategory("é").hue == 326)
-        #expect(LogCategory("🐛").hue == 320)
+        #expect(LogCategory(rawValue: "a").hue == 190)
+        #expect(LogCategory(rawValue: "é").hue == 326)
+        #expect(LogCategory(rawValue: "🐛").hue == 320)
     }
 
     // MARK: - Формат JSON

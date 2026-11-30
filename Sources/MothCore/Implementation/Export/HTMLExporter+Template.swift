@@ -1,18 +1,18 @@
 import Foundation
 
 extension HTMLExporter {
-    /// Шаблон страницы из ресурсов, разрезанный по местам подстановки данных и сводки
+    /// Page template from resources split at the data and summary placeholders
     struct Template {
-        /// Начало страницы до данных, язык и заголовок уже подставлены
+        /// Page start before the data with the language and title filled in
         let head: String
 
-        /// Часть между данными и сводкой без JavaScript
+        /// Part between the data and the no-JavaScript summary
         let middle: String
 
-        /// Конец страницы после сводки
+        /// Page end after the summary
         let tail: String
 
-        /// Читает шаблон из ресурсов и подставляет язык и заголовок
+        /// Reads the template from resources and fills in the language and title
         init(language: String, title: String) throws {
             guard
                 let url = Bundle.module.url(
@@ -26,13 +26,13 @@ extension HTMLExporter {
             let text = try String(contentsOf: url, encoding: .utf8)
             let parts = text.components(separatedBy: Constants.dataMarker)
 
-            guard parts.count == 2 else {
+            guard parts.count == Constants.partCount else {
                 throw CocoaError(.fileReadCorruptFile)
             }
 
             let rest = parts[1].components(separatedBy: Constants.summaryMarker)
 
-            guard rest.count == 2 else {
+            guard rest.count == Constants.partCount else {
                 throw CocoaError(.fileReadCorruptFile)
             }
 
@@ -48,26 +48,29 @@ extension HTMLExporter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension HTMLExporter.Template {
     enum Constants {
-        /// Имя файла шаблона в ресурсах
+        /// Template file name in resources
         static let resourceName = "ExportTemplate"
 
-        /// Расширение файла шаблона
+        /// Template file extension
         static let resourceExtension = "html"
 
-        /// Место данных страницы
+        /// Placeholder for the page data
         static let dataMarker = "<!--MOTH_DATA-->"
 
-        /// Место сводки без JavaScript
+        /// Placeholder for the no-JavaScript summary
         static let summaryMarker = "<!--MOTH_NOSCRIPT-->"
 
-        /// Место языка страницы
+        /// Placeholder for the page language
         static let languageMarker = "{{lang}}"
 
-        /// Место заголовка страницы
+        /// Placeholder for the page title
         static let titleMarker = "{{title}}"
+
+        /// Number of parts the template splits into around one placeholder
+        static let partCount = 2
     }
 }

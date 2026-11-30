@@ -1,11 +1,11 @@
 import Foundation
 
-/// Скрывает персональные данные в записях лога по правилам маскирования
+/// Hides personal data in log entries according to the masking rules
 struct LogMasker: Sendable {
-    /// Ключи для маскирования в нижнем регистре
+    /// Lowercased keys to mask
     private let keys: Set<String>
 
-    /// Заголовки для маскирования в нижнем регистре
+    /// Lowercased headers to mask
     private let headers: Set<String>
 
     init(masking: Moth.Masking) {
@@ -13,7 +13,7 @@ struct LogMasker: Sendable {
         self.headers = Set(masking.headers.map { return $0.lowercased() })
     }
 
-    /// Оставляет от значения три звёздочки и два последних символа, уже скрытое не меняет
+    /// Turns a value into three asterisks and its last two characters, keeps masked values as is
     static func maskedValue(_ value: String) -> String {
         let maskedLength = Constants.mask.count + Constants.visibleSuffixLength
 
@@ -24,11 +24,11 @@ struct LogMasker: Sendable {
         return Constants.mask + String(value.suffix(Constants.visibleSuffixLength))
     }
 
-    /// Возвращает копию записи с замаскированной полезной нагрузкой
+    /// Returns a copy of the entry with a masked payload
     func mask(_ entry: LogEntry) -> LogEntry {
         var entry = entry
 
-        // Общий проход по JSON сломал бы поля сетевой записи, поэтому у неё свои правила
+        // A generic JSON pass would break network record fields, so they have their own rules
         if let network = entry.network {
             entry.payload = AnyLogPayload(self.masked(network))
             return entry
@@ -42,24 +42,24 @@ struct LogMasker: Sendable {
     }
 }
 
-// MARK: - Ключи
+// MARK: - Keys
 
 private extension LogMasker {
-    /// Проверяет ключ по правилам маскирования без учёта регистра
+    /// Checks a key against the masking rules ignoring case
     func isMaskedKey(_ key: String) -> Bool {
         return self.keys.contains(key.lowercased())
     }
 
-    /// Проверяет заголовок по правилам маскирования без учёта регистра
+    /// Checks a header against the masking rules ignoring case
     func isMaskedHeader(_ name: String) -> Bool {
         return self.headers.contains(name.lowercased())
     }
 }
 
-// MARK: - Сетевая запись
+// MARK: - Network record
 
 private extension LogMasker {
-    /// Маскирует URL, заголовки и тела сетевой записи
+    /// Masks the URL, headers and bodies of a network record
     func masked(_ network: NetworkRecord) -> NetworkRecord {
         let request = network.request
 
@@ -92,7 +92,7 @@ private extension LogMasker {
         )
     }
 
-    /// Маскирует значения заголовков из правил маскирования
+    /// Masks the values of headers from the masking rules
     func maskedHeaders(_ headers: [String: String]) -> [String: String] {
         return headers.reduce(into: [:]) { result, pair in
             result[pair.key] = self.isMaskedHeader(pair.key)
@@ -101,7 +101,7 @@ private extension LogMasker {
         }
     }
 
-    /// Маскирует значения параметров query, URL без совпадений не пересобирается
+    /// Masks query parameter values, a URL without matches is not rebuilt
     func maskedURL(_ url: String) -> String {
         guard
             var components = URLComponents(string: url),
@@ -122,9 +122,9 @@ private extension LogMasker {
         return components.string ?? url
     }
 
-    /// Маскирует тело как форму или как JSON по типу содержимого
+    /// Masks the body as a form or as JSON depending on the content type
     func maskedBody(_ body: String, headers: [String: String]) -> String {
-        // URLSession сам ставит тип формы, поэтому у запроса без заголовка форма узнаётся по виду
+        // URLSession sets the form type itself, so without the header a form is recognized by shape
         let isForm = LogMasker.contentType(headers).map { contentType in
             return contentType.hasPrefix(Constants.formContentType)
         } ?? LogMasker.looksLikeForm(body)
@@ -132,7 +132,7 @@ private extension LogMasker {
         return isForm ? self.maskedForm(body) : self.maskedJSON(body)
     }
 
-    /// Тип содержимого из заголовков в нижнем регистре, без заголовка nil
+    /// Lowercased content type from the headers, nil without the header
     static func contentType(_ headers: [String: String]) -> String? {
         let header = headers.first { name, _ in
             return name.lowercased() == Constants.contentTypeHeader
@@ -141,7 +141,7 @@ private extension LogMasker {
         return header?.value.lowercased()
     }
 
-    /// Проверяет, что текст похож на форму: без пробелов, не JSON и в каждой паре есть «=»
+    /// Checks that the text looks like a form: no whitespace, not JSON and every pair has "="
     static func looksLikeForm(_ body: String) -> Bool {
         let isJSON = Constants.jsonPrefixes.contains { prefix in return body.hasPrefix(prefix) }
         let hasWhitespace = body.unicodeScalars.contains { scalar in
@@ -158,10 +158,10 @@ private extension LogMasker {
     }
 }
 
-// MARK: - Тело формы
+// MARK: - Form body
 
 private extension LogMasker {
-    /// Маскирует значения формы по ключам, остальные пары не меняются побайтово
+    /// Masks form values by key, other pairs stay byte for byte
     func maskedForm(_ body: String) -> String {
         return body
             .split(separator: Constants.formPairSeparator, omittingEmptySubsequences: false)
@@ -169,7 +169,7 @@ private extension LogMasker {
             .joined(separator: String(Constants.formPairSeparator))
     }
 
-    /// Маскирует значение одной пары формы, если её имя есть в правилах
+    /// Masks the value of one form pair if its name is in the rules
     func maskedFormPair(_ pair: String) -> String {
         guard let separator = pair.firstIndex(of: Constants.formValueSeparator) else {
             return pair
@@ -188,18 +188,21 @@ private extension LogMasker {
         return name + String(Constants.formValueSeparator) + (maskedValue ?? String())
     }
 
-    /// Декодирует имя или значение формы: плюс становится пробелом, проценты раскрываются
+    /// Decodes a form name or value: plus becomes a space, percent escapes are decoded
     static func formDecoded(_ text: String) -> String {
-        let spaced = text.replacingOccurrences(of: Constants.formSpace, with: " ")
+        let spaced = text.replacingOccurrences(
+            of: Constants.formSpace,
+            with: Constants.decodedFormSpace
+        )
 
         return spaced.removingPercentEncoding ?? spaced
     }
 }
 
-// MARK: - JSON в теле
+// MARK: - JSON body
 
 private extension LogMasker {
-    /// Маскирует JSON-объект или массив в теле, остальной текст не меняется
+    /// Masks a JSON object or array in the body, other text is unchanged
     func maskedJSON(_ body: String) -> String {
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
         let isJSON = Constants.jsonPrefixes.contains { return trimmed.hasPrefix($0) }
@@ -219,7 +222,7 @@ private extension LogMasker {
         return data.map { return String(decoding: $0, as: UTF8.self) } ?? body
     }
 
-    /// Рекурсивно маскирует значения под ключами из правил
+    /// Recursively masks values under keys from the rules
     func maskedJSONValue(_ value: Any) -> Any {
         if let dictionary = value as? [String: Any] {
             return dictionary.reduce(into: [String: Any]()) { result, pair in
@@ -236,14 +239,14 @@ private extension LogMasker {
         return value
     }
 
-    /// Заменяет значение под маскируемым ключом строкой со звёздочками
+    /// Replaces a value under a masked key with an asterisk string
     func maskedJSONLeaf(_ value: Any) -> Any {
         switch value {
         case let text as String:
             return LogMasker.maskedValue(text)
 
         case let number as NSNumber:
-            // Булево из JSONSerialization тоже NSNumber, отличить его можно только по типу CF
+            // A JSONSerialization boolean is also an NSNumber, only its CF type tells them apart
             let isBool = CFGetTypeID(number) == CFBooleanGetTypeID()
             let text = isBool ? String(number.boolValue) : number.stringValue
 
@@ -258,10 +261,10 @@ private extension LogMasker {
     }
 }
 
-// MARK: - Полезная нагрузка
+// MARK: - Payload
 
 private extension LogMasker {
-    /// Рекурсивно маскирует значения полезной нагрузки под ключами из правил
+    /// Recursively masks payload values under keys from the rules
     func maskedPayload(_ value: LogValue) -> LogValue {
         switch value {
         case let .array(values):
@@ -279,7 +282,7 @@ private extension LogMasker {
         }
     }
 
-    /// Заменяет значение полезной нагрузки под маскируемым ключом строкой со звёздочками
+    /// Replaces a payload value under a masked key with an asterisk string
     func maskedPayloadLeaf(_ value: LogValue) -> LogValue {
         switch value {
         case let .string(text):
@@ -303,37 +306,40 @@ private extension LogMasker {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogMasker {
     enum Constants {
-        /// Замена скрытой части значения
+        /// Replacement for the hidden part of a value
         static let mask = "***"
 
-        /// Сколько последних символов значения остаётся видно после маскирования
+        /// Number of trailing characters left visible after masking
         static let visibleSuffixLength = 2
 
-        /// Заголовок с типом тела запроса в нижнем регистре
+        /// Lowercased name of the body type header
         static let contentTypeHeader = "content-type"
 
-        /// Тип тела HTML-формы
+        /// HTML form body type
         static let formContentType = "application/x-www-form-urlencoded"
 
-        /// Разделитель пар в теле формы
+        /// Separator of pairs in a form body
         static let formPairSeparator: Character = "&"
 
-        /// Разделитель имени и значения в паре формы
+        /// Separator of name and value in a form pair
         static let formValueSeparator: Character = "="
 
-        /// Пробел в теле формы
+        /// Space in a form body
         static let formSpace = "+"
 
-        /// Символы, которые не кодируются в значении формы
+        /// Space that a form plus decodes to
+        static let decodedFormSpace = " "
+
+        /// Characters that are not encoded in a form value
         static let formAllowedCharacters = CharacterSet(
             charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~*"
         )
 
-        /// Начало JSON-объекта и JSON-массива
+        /// Start of a JSON object and a JSON array
         static let jsonPrefixes = ["{", "["]
     }
 }

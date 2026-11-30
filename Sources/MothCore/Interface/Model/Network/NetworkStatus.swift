@@ -16,7 +16,7 @@ public enum NetworkStatus: Hashable, Sendable {
     case decodingFailure
 }
 
-// MARK: - Уровень лога
+// MARK: - Log level
 
 extension NetworkStatus {
     /// Log level that matches the status

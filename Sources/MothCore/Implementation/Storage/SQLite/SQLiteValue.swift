@@ -1,24 +1,24 @@
 import Foundation
 import SQLite3
 
-/// Значение параметра команды SQLite
+/// SQLite statement parameter value
 enum SQLiteValue {
-    /// Целое число
+    /// Integer
     case integer(Int64)
 
-    /// Число с плавающей точкой
+    /// Floating-point number
     case real(Double)
 
-    /// Текст в UTF-8
+    /// UTF-8 text
     case text(String)
 
-    /// Двоичные данные
+    /// Binary data
     case blob(Data)
 
-    /// Отсутствие значения
+    /// No value
     case null
 
-    /// Привязывает значение к параметру команды с копией данных и возвращает код SQLite
+    /// Binds the value to a statement parameter as a copy and returns the SQLite code
     func bind(to statement: OpaquePointer, at index: Int32) -> Int32 {
         switch self {
         case let .integer(value):
@@ -39,7 +39,7 @@ enum SQLiteValue {
             )
 
         case let .blob(value):
-            // Пустые данные привязываются пустым blob, а не NULL
+            // Empty data is bound as an empty blob, not NULL
             guard value.isEmpty == false else {
                 return sqlite3_bind_zeroblob(statement, index, .zero)
             }
@@ -62,11 +62,11 @@ enum SQLiteValue {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteValue {
     enum Constants {
-        /// Деструктор SQLITE_TRANSIENT, с ним SQLite копирует данные параметра
+        /// SQLITE_TRANSIENT destructor that makes SQLite copy the parameter data
         static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     }
 }

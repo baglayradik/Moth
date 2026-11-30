@@ -175,7 +175,7 @@ private extension SQLiteLogStorageTests {
         static let launchGap: TimeInterval = 1
 
         /// Категория старых записей, которые удаляются между страницами
-        static let oldCategory = LogCategory("old")
+        static let oldCategory = LogCategory(rawValue: "old")
 
         /// Размер страницы выгрузки в тестах
         static let pageSize = 4

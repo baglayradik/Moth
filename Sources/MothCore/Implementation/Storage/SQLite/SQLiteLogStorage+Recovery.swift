@@ -1,15 +1,15 @@
 import Foundation
 
-// MARK: - Буфер
+// MARK: - Buffer
 
 extension SQLiteLogStorage {
-    /// Ошибка недоступной базы, при которой хранилище работает с буфером
+    /// Unavailable database error that makes the storage use the buffer
     struct UnavailableError: Error {}
 
-    /// Дописывает буфер и записи одной транзакцией, при недоступной базе оставляет их в буфере
+    /// Writes the buffer and entries in one transaction, keeping them buffered if unavailable
     func store(_ entries: [LogEntry], retryingOpenAfter interval: TimeInterval) throws {
         let encoder = JSONEncoder.moth()
-        // Новые записи кодируются сразу, чтобы ошибка кодирования дошла до вызывающего
+        // New entries are encoded upfront so an encoding error reaches the caller
         let newRows = try self.encodedRows(of: entries, with: encoder)
 
         guard self.isWriteDue(retryingAfter: interval) else {
@@ -20,7 +20,7 @@ extension SQLiteLogStorage {
 
         do {
             try self.withDatabase(retryingOpenAfter: interval) { connection in
-                // Буфер кодируется только при открытой базе и идёт первым, сохраняя порядок записей
+                // The buffer is encoded only once the database is open and goes first to keep order
                 let rows = try self.encodedRows(of: self.pending, with: encoder) + newRows
 
                 try connection.transaction { () throws(SQLiteError) in
@@ -30,12 +30,12 @@ extension SQLiteLogStorage {
                 }
             }
         } catch {
-            // Без паузы после ошибки диска каждая новая запись заново писала бы весь буфер
+            // Without a pause after a disk error every new append would rewrite the whole buffer
             if error is SQLiteLogStorage.UnavailableError == false {
                 self.lastWriteFailure = self.now()
             }
 
-            // Записи не теряются ни при недоступной базе, ни при ошибке диска
+            // Entries are not lost on an unavailable database or a disk error
             self.buffer(entries)
 
             return
@@ -45,7 +45,7 @@ extension SQLiteLogStorage {
         self.lastWriteFailure = nil
     }
 
-    /// Выполняет действие с базой, при порче пересоздаёт базу и повторяет действие один раз
+    /// Runs the action on the database, recreating it and retrying once on corruption
     func withDatabase<T>(
         retryingOpenAfter interval: TimeInterval?,
         _ body: (SQLiteConnection) throws -> T
@@ -62,12 +62,25 @@ extension SQLiteLogStorage {
             return try self.retriedOnFreshDatabase(body)
         }
     }
+
+    /// Runs the action on the database, or the buffer action while the database is unavailable
+    func withDatabaseOrBuffer<T>(
+        _ database: (SQLiteConnection) throws -> T,
+        buffer: () -> T
+    ) throws -> T {
+        do {
+            // Only writes retry opening after a pause, other calls use the buffer meanwhile
+            return try self.withDatabase(retryingOpenAfter: nil, database)
+        } catch is SQLiteLogStorage.UnavailableError {
+            return buffer()
+        }
+    }
 }
 
-// MARK: - Повторное открытие
+// MARK: - Reopening
 
 private extension SQLiteLogStorage {
-    /// Открытое соединение или новое, если с прошлой попытки открыть базу прошло interval
+    /// Open connection, or a new one if interval has passed since the last open attempt
     func availableConnection(
         retryingOpenAfter interval: TimeInterval?
     ) throws(SQLiteLogStorage.UnavailableError) -> SQLiteConnection {
@@ -91,7 +104,7 @@ private extension SQLiteLogStorage {
         }
     }
 
-    /// Проверяет, пора ли снова писать в базу после неудачной записи
+    /// Checks whether it is time to write to the database again after a failed write
     func isWriteDue(retryingAfter interval: TimeInterval) -> Bool {
         guard let lastWriteFailure = self.lastWriteFailure else {
             return true
@@ -100,15 +113,15 @@ private extension SQLiteLogStorage {
         return self.isOpenAttemptDue(after: lastWriteFailure, interval: interval)
     }
 
-    /// Проверяет, пора ли снова пробовать открыть базу после попытки в lastOpenAttempt
+    /// Checks whether it is time to try opening the database again after lastOpenAttempt
     func isOpenAttemptDue(after lastOpenAttempt: Date, interval: TimeInterval) -> Bool {
         let elapsed = self.now().timeIntervalSince(lastOpenAttempt)
 
-        // Часы, переведённые назад, не должны навсегда отключить повторные попытки
-        return interval == .zero || elapsed < .zero || elapsed >= interval
+        // A clock set backwards must not disable retries forever
+        return elapsed < .zero || elapsed >= interval
     }
 
-    /// Открывает базу и отмечает время попытки, повреждённую базу пересоздаёт
+    /// Opens the database, records the attempt time and recreates a corrupted database
     func openDatabase() throws(SQLiteError) -> SQLiteConnection {
         self.lastOpenAttempt = self.now()
 
@@ -123,28 +136,28 @@ private extension SQLiteLogStorage {
         }
     }
 
-    /// Повторяет действие на новой базе, при второй ошибке закрывает базу до следующей попытки
+    /// Retries the action on a fresh database and closes it until the next attempt on failure
     func retriedOnFreshDatabase<T>(
         _ body: (SQLiteConnection) throws -> T
     ) throws(SQLiteLogStorage.UnavailableError) -> T {
         do {
             return try body(try self.openFreshDatabase())
         } catch {
-            // Вторая ошибка не ведёт к новому восстановлению, чтобы порча не зациклила запись
+            // A second error does not recover again so corruption cannot loop the write
             self.closeConnection()
 
             throw SQLiteLogStorage.UnavailableError()
         }
     }
 
-    /// Закрывает соединение и отмечает время, от которого считается пауза до следующей попытки
+    /// Closes the connection and records the time the retry pause counts from
     func closeConnection() {
         self.connection?.close()
         self.connection = nil
         self.lastOpenAttempt = self.now()
     }
 
-    /// Записи вместе с их JSON для вставки в базу
+    /// Entries with their JSON for inserting into the database
     func encodedRows(
         of entries: [LogEntry],
         with encoder: JSONEncoder
@@ -154,7 +167,7 @@ private extension SQLiteLogStorage {
         }
     }
 
-    /// Добавляет записи в буфер и вытесняет самые старые сверх лимита
+    /// Appends entries to the buffer and evicts the oldest ones over the limit
     func buffer(_ entries: [LogEntry]) {
         self.pending.append(contentsOf: entries)
 
@@ -168,10 +181,10 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Повреждённая база
+// MARK: - Corrupted Database
 
 private extension SQLiteLogStorage {
-    /// Откладывает повреждённую базу и открывает вместо неё новую
+    /// Sets the corrupted database aside and opens a new one instead
     func openFreshDatabase() throws(SQLiteError) -> SQLiteConnection {
         self.setAsideCorruptedDatabase()
         self.lastOpenAttempt = self.now()
@@ -179,9 +192,9 @@ private extension SQLiteLogStorage {
         return try self.openedConnection()
     }
 
-    /// Закрывает базу, переименовывает её файл в corruptedFileName и удаляет файлы журнала
+    /// Closes the database, renames its file to corruptedFileName and deletes the journal files
     func setAsideCorruptedDatabase() {
-        // Соединение закрывается до переименования, иначе при закрытии оно тронет файлы новой базы
+        // The connection closes before the rename, otherwise closing it would touch the new files
         self.connection?.close()
         self.connection = nil
 
@@ -190,7 +203,7 @@ private extension SQLiteLogStorage {
         let corruptedURL = self.directory.appendingPathComponent(
             SQLiteLogStorage.corruptedFileName
         )
-        // Если файл не отложился, новая база снова окажется повреждённой и открытие бросит ошибку
+        // If the file is not set aside the new database is corrupted again and opening throws
         try? fileManager.removeItem(at: corruptedURL)
         try? fileManager.moveItem(at: self.databaseURL, to: corruptedURL)
 
@@ -200,11 +213,11 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Окончания имён файлов журнала WAL и общей памяти рядом с файлом базы
+        /// Suffixes of the WAL and shared-memory files next to the database file
         static let journalSuffixes = ["-wal", "-shm"]
     }
 }

@@ -64,7 +64,7 @@ extension LogRetention {
             return Size(bytes: value)
         }
 
-        /// Произведение без переполнения: огромное значение упирается в максимум
+        /// Multiplies without overflow, a huge value is capped at the maximum
         private static func bytes(_ value: Int, times unit: Int) -> Size {
             let product = value.multipliedReportingOverflow(by: unit)
 
@@ -73,23 +73,23 @@ extension LogRetention {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogRetention {
     enum Constants {
-        /// Срок хранения по умолчанию в днях
+        /// Default retention period in days
         static let defaultDays = 7
 
-        /// Размер базы по умолчанию в мегабайтах
+        /// Default database size in megabytes
         static let defaultMegabytes = 50
 
-        /// Секунд в сутках
+        /// Seconds in a day
         static let secondsInDay: TimeInterval = 86_400
 
-        /// Байт в килобайте
+        /// Bytes in a kilobyte
         static let bytesInKilobyte = 1024
 
-        /// Байт в мегабайте
+        /// Bytes in a megabyte
         static let bytesInMegabyte = 1024 * 1024
     }
 }

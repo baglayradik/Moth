@@ -8,9 +8,6 @@ public struct LogQuery: Hashable, Sendable {
     /// Levels to include
     public var levels: Set<LogLevel>?
 
-    /// Whether to include only warnings and errors
-    public var problemsOnly: Bool
-
     /// Text to find in the message or payload, ignoring case
     public var text: String?
 
@@ -39,7 +36,6 @@ public struct LogQuery: Hashable, Sendable {
     public init(
         categories: Set<LogCategory>? = nil,
         levels: Set<LogLevel>? = nil,
-        problemsOnly: Bool = false,
         text: String? = nil,
         launchID: UUID? = nil,
         minDuration: TimeInterval? = nil,
@@ -51,7 +47,6 @@ public struct LogQuery: Hashable, Sendable {
     ) {
         self.categories = categories
         self.levels = levels
-        self.problemsOnly = problemsOnly
         self.text = text
         self.launchID = launchID
         self.minDuration = minDuration
@@ -62,7 +57,7 @@ public struct LogQuery: Hashable, Sendable {
         self.offset = offset
     }
 
-    /// Текст поиска без пробелов по краям и в нижнем регистре, или nil, если он пуст
+    /// Search text trimmed and lowercased, or nil when it is empty
     var normalizedText: String? {
         guard
             let text = self.text?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
@@ -74,18 +69,27 @@ public struct LogQuery: Hashable, Sendable {
         return text
     }
 
-    /// Проверяет фильтры запроса без учёта порядка и страницы
+    /// Checks the entry against the query filters, ignoring order and page
     func matches(_ entry: LogEntry) -> Bool {
-        // Поиск по тексту самый дорогой, поэтому идёт последним
-        return self.matchesCategory(of: entry) &&
-            self.matchesLevel(of: entry) &&
-            self.matchesLaunch(of: entry) &&
-            self.matchesDuration(of: entry) &&
-            self.matchesDate(of: entry) &&
-            self.matchesText(of: entry)
+        guard self.categories?.contains(entry.category) ?? true else { return false }
+        guard self.levels?.contains(entry.level) ?? true else { return false }
+        guard self.launchID == nil || self.launchID == entry.launchID else { return false }
+
+        if let minDuration = self.minDuration {
+            guard let duration = entry.network?.duration else { return false }
+            guard duration >= minDuration else { return false }
+        }
+
+        guard self.since.map({ since in return entry.date >= since }) ?? true else { return false }
+        guard self.until.map({ until in return entry.date < until }) ?? true else { return false }
+
+        // Text search is the most expensive check, so it runs last
+        guard let text = self.normalizedText else { return true }
+
+        return LogQuery.searchText(of: entry).contains(text)
     }
 
-    /// Текст записи в нижнем регистре, по которому идёт поиск
+    /// Lowercased entry text that the search runs against
     static func searchText(of entry: LogEntry) -> String {
         let payloadTexts = entry.payload?.value.stringLeaves ?? []
 
@@ -95,70 +99,10 @@ public struct LogQuery: Hashable, Sendable {
     }
 }
 
-// MARK: - Фильтры
-
-private extension LogQuery {
-    /// Проверяет категорию записи
-    func matchesCategory(of entry: LogEntry) -> Bool {
-        guard let categories = self.categories else {
-            return true
-        }
-
-        return categories.contains(entry.category)
-    }
-
-    /// Проверяет уровень записи и признак проблемы
-    func matchesLevel(of entry: LogEntry) -> Bool {
-        let matchesLevels = self.levels?.contains(entry.level) ?? true
-        let matchesProblems = self.problemsOnly == false || entry.isProblem
-
-        return matchesLevels && matchesProblems
-    }
-
-    /// Проверяет запуск приложения
-    func matchesLaunch(of entry: LogEntry) -> Bool {
-        guard let launchID = self.launchID else {
-            return true
-        }
-
-        return entry.launchID == launchID
-    }
-
-    /// Проверяет, что у записи есть длительность сетевого запроса не меньше минимальной
-    func matchesDuration(of entry: LogEntry) -> Bool {
-        guard let minDuration = self.minDuration else {
-            return true
-        }
-
-        guard let duration = entry.network?.duration else {
-            return false
-        }
-
-        return duration >= minDuration
-    }
-
-    /// Проверяет, что дата записи внутри полуинтервала since..<until
-    func matchesDate(of entry: LogEntry) -> Bool {
-        let isAfterSince = self.since.map { since in return entry.date >= since } ?? true
-        let isBeforeUntil = self.until.map { until in return entry.date < until } ?? true
-
-        return isAfterSince && isBeforeUntil
-    }
-
-    /// Ищет текст запроса в тексте записи
-    func matchesText(of entry: LogEntry) -> Bool {
-        guard let text = self.normalizedText else {
-            return true
-        }
-
-        return LogQuery.searchText(of: entry).contains(text)
-    }
-}
-
-// MARK: - Выборка из массива
+// MARK: - Array query
 
 extension Array where Element == LogEntry {
-    /// Фильтрует, упорядочивает и делит записи на страницы, при равных датах порядок вставки
+    /// Filters, orders and pages entries, keeping insertion order for equal dates
     func applying(_ query: LogQuery) -> [LogEntry] {
         let sorted = self.enumerated()
             .filter { pair in return query.matches(pair.element) }
@@ -187,11 +131,11 @@ extension Array where Element == LogEntry {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogQuery {
     enum Constants {
-        /// Разделитель частей текста, по которому идёт поиск
+        /// Separator between parts of the search text
         static let searchTextSeparator = "\n"
     }
 }

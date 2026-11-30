@@ -1,20 +1,20 @@
 import Foundation
 
-/// Обрезает слишком большие текстовые поля записи перед сохранением
+/// Truncates oversized text fields of an entry before storing
 struct LogTruncator: Sendable {
-    /// Наибольший размер одного текстового поля в байтах UTF-8
+    /// Maximum size of one text field in UTF-8 bytes
     private let maxTextSize: Int
 
     init(maxTextSize: Int) {
         self.maxTextSize = maxTextSize
     }
 
-    /// Проверяет, есть ли в записи текст больше лимита
+    /// Checks whether the entry has text over the limit
     func isOversized(_ entry: LogEntry) -> Bool {
         return self.texts(of: entry).contains { return self.isOversized($0) }
     }
 
-    /// Возвращает копию записи с обрезанными текстами, ключи не меняются
+    /// Returns a copy of the entry with truncated texts, keys are unchanged
     func truncated(_ entry: LogEntry) -> LogEntry {
         var entry = entry
         entry.message = self.truncatedText(entry.message)
@@ -26,22 +26,22 @@ struct LogTruncator: Sendable {
     }
 }
 
-// MARK: - Обрезка
+// MARK: - Truncation
 
 private extension LogTruncator {
-    /// Все тексты записи, которые проверяются на размер
+    /// All entry texts checked for size
     func texts(of entry: LogEntry) -> [String] {
         let payloadTexts = entry.payload?.value.stringLeaves ?? []
 
         return [entry.message] + payloadTexts
     }
 
-    /// Проверяет, что текст больше лимита
+    /// Checks that the text is over the limit
     func isOversized(_ text: String) -> Bool {
         return text.utf8.count > self.maxTextSize
     }
 
-    /// Рекурсивно обрезает строки полезной нагрузки
+    /// Recursively truncates payload strings
     func truncatedPayload(_ value: LogValue) -> LogValue {
         switch value {
         case let .string(text):
@@ -58,7 +58,7 @@ private extension LogTruncator {
         }
     }
 
-    /// Оставляет начало текста в пределах лимита по целым символам и дописывает, сколько отброшено
+    /// Keeps the text start within the limit by whole characters and appends the dropped size
     func truncatedText(_ text: String) -> String {
         guard self.isOversized(text) else {
             return text
@@ -84,11 +84,11 @@ private extension LogTruncator {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogTruncator {
     enum Constants {
-        /// Пометка в конце обрезанного текста с числом отброшенных байт
+        /// Mark at the end of truncated text with the number of dropped bytes
         static let truncationMarkFormat = "… [truncated %d bytes]"
     }
 }

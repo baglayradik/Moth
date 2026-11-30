@@ -1,51 +1,50 @@
 import Foundation
 
 extension HTMLExporter {
-    /// Собирает страницу по ходу чтения: записи сразу дописываются в данные страницы
+    /// Builds the page while reading, entries go into the page data right away
     struct Builder {
-        /// Язык страницы без JavaScript
-        let language: String
-
-        /// Часовой пояс времени записей на странице
-        let timeZone: TimeZone
-
-        /// Число записей на странице
+        /// Number of entries on the page
         private(set) var entryCount = Int.zero
 
-        /// Число записей по уровням
-        private(set) var levelCounts: [LogLevel: Int] = [:]
+        /// Time zone of entry times on the page
+        private let timeZone: TimeZone
 
-        /// Запуски в порядке первой записи
-        private(set) var launches: [Launch] = []
+        /// Number of entries per level
+        private var levelCounts: [LogLevel: Int] = [:]
 
-        /// Дата первой записи
-        private(set) var firstDate: Date?
+        /// Launches in order of their first entry
+        private var launches: [Launch] = []
 
-        /// Дата последней записи
-        private(set) var lastDate: Date?
+        /// Date of the first entry
+        private var firstDate: Date?
 
-        /// Шаблон страницы
+        /// Date of the last entry
+        private var lastDate: Date?
+
+        /// Page template
         private let template: Template
 
-        /// Готовая часть страницы
+        /// Finished part of the page
         private var data: Data
 
-        /// Номер запуска в launches по идентификатору
+        /// Index in launches by launch ID
         private var launchIndexes: [UUID: Int] = [:]
 
-        /// Кодировщик записей в формате JSONL
+        /// Encoder of entries in the JSONL format
         private let encoder = JSONEncoder.moth()
 
-        /// Читает шаблон и начинает страницу до списка записей
-        /// - parameter slowThreshold: Порог медленного запроса в секундах
-        /// - parameter timeZone: Часовой пояс времени записей
+        /// Reads the template and starts the page up to the entry list
+        /// - parameter slowThreshold: Slow request threshold in seconds
+        /// - parameter timeZone: Time zone of entry times
         init(slowThreshold: TimeInterval, timeZone: TimeZone) throws {
-            let language = HTMLExporter.Text.language
-            let template = try Template(language: language, title: HTMLExporter.Text.title)
+            let template = try Template(
+                language: HTMLExporter.Text.language,
+                title: HTMLExporter.Text.title
+            )
+
             let timeZoneIdentifier = try JSONEncoder.moth().encode(timeZone.identifier)
             let threshold = try JSONEncoder.moth().encode(slowThreshold)
 
-            self.language = language
             self.timeZone = timeZone
             self.template = template
             self.data = Data(template.head.utf8)
@@ -56,22 +55,13 @@ extension HTMLExporter {
             self.data.append(Data(Constants.entriesStart.utf8))
         }
 
-        /// Добавляет записи, следующие от старых к новым за уже добавленными
+        /// Appends entries that follow the added ones from oldest to newest
         mutating func append(_ entries: [LogEntry]) {
             entries.forEach { entry in self.appendEntry(entry) }
         }
 
-        /// Запуски, о которых в выборке нет записи о запуске
-        var launchIDsWithoutLaunchEntry: Set<UUID> {
-            let ids = self.launches
-                .filter { launch in return launch.info == nil }
-                .map { launch in return launch.id }
-
-            return Set(ids)
-        }
-
-        /// Завершает страницу: запуски, сводка без JavaScript и конец шаблона
-        /// - parameter launchEntries: Записи о запуске вне выборки со сведениями о запуске
+        /// Finishes the page with launches, the no-JavaScript summary and the template end
+        /// - parameter launchEntries: Launch entries, ones of launches not on the page are skipped
         mutating func finish(launchEntries: [LogEntry]) throws -> Data {
             launchEntries.forEach { entry in self.applyLaunchEntry(entry) }
 
@@ -81,30 +71,30 @@ extension HTMLExporter {
             self.data.append(HTMLExporter.scriptSafeJSON(launches))
             self.data.append(Data(Constants.dataEnd.utf8))
             self.data.append(Data(self.template.middle.utf8))
-            self.data.append(Data(HTMLExporter.summaryHTML(of: self).utf8))
+            self.data.append(Data(self.summaryHTML().utf8))
             self.data.append(Data(self.template.tail.utf8))
 
             return self.data
         }
     }
 
-    /// Запуск приложения в данных страницы
+    /// App launch in the page data
     struct Launch: Encodable {
-        /// Идентификатор запуска
+        /// Launch ID
         let id: UUID
 
-        /// Дата записи о запуске, без неё – дата первой записи запуска
+        /// Date of the launch entry, without it the date of the launch's first entry
         var date: Date
 
-        /// Сведения записи о запуске, nil – записи о запуске нет
+        /// Info from the launch entry, nil when there is no launch entry
         var info: [String: String]?
     }
 }
 
-// MARK: - Запись
+// MARK: - Entry
 
 private extension HTMLExporter.Builder {
-    /// Дописывает запись в данные и учитывает её в итогах, запись без JSON пропускается
+    /// Appends an entry to the data and counts it in totals, an entry without JSON is skipped
     mutating func appendEntry(_ entry: LogEntry) {
         guard let json = try? self.encoder.encode(entry) else {
             return
@@ -128,7 +118,7 @@ private extension HTMLExporter.Builder {
         self.applyLaunchEntry(entry)
     }
 
-    /// Берёт дату и сведения запуска из записи о запуске, если их ещё нет
+    /// Takes the launch date and info from a launch entry if they are not set yet
     mutating func applyLaunchEntry(_ entry: LogEntry) {
         guard
             LaunchInfo.isLaunchEntry(entry),
@@ -143,26 +133,143 @@ private extension HTMLExporter.Builder {
     }
 }
 
-// MARK: - Константы
+// MARK: - Summary without JavaScript
+
+private extension HTMLExporter.Builder {
+    /// Summary for the page without JavaScript with counts, versions, period and levels
+    func summaryHTML() -> String {
+        let locale = Locale(identifier: HTMLExporter.Text.language)
+        let counts = String(
+            format: HTMLExporter.Text.counts,
+            self.entryCount.formatted(.number.locale(locale)),
+            self.launches.count.formatted(.number.locale(locale))
+        )
+
+        let facts = [self.versionsText(), self.periodText()]
+            .compactMap { fact in return fact }
+            .joined(separator: Constants.factSeparator)
+
+        let levels: [(String, LogLevel)] = [
+            (HTMLExporter.Text.errors, .error),
+            (HTMLExporter.Text.warnings, .warning),
+            (HTMLExporter.Text.info, .info),
+            (HTMLExporter.Text.debug, .debug),
+        ]
+
+        let titles = levels
+            .map { level in
+                return String(format: Constants.levelTitleFormat, HTMLExporter.escaped(level.0))
+            }
+            .joined()
+
+        let values = levels
+            .map { level in
+                let count = self.levelCounts[level.1] ?? .zero
+
+                return String(
+                    format: Constants.levelCountFormat,
+                    count.formatted(.number.locale(locale))
+                )
+            }
+            .joined()
+
+        return String(
+            format: Constants.summaryFormat,
+            HTMLExporter.escaped(counts),
+            HTMLExporter.escaped(facts),
+            titles,
+            values,
+            HTMLExporter.escaped(HTMLExporter.Text.openInBrowser)
+        )
+    }
+
+    /// App versions across launches without repeats, for example App 1.2 (45) → 1.3 (46)
+    func versionsText() -> String? {
+        var versions: [String] = []
+
+        for launch in self.launches {
+            guard let version = launch.info?[LaunchInfo.appVersionKey] else {
+                continue
+            }
+
+            let build = launch.info?[LaunchInfo.buildKey].map { build in
+                return String(format: Constants.buildFormat, build)
+            }
+
+            let text = version + (build ?? String())
+
+            if versions.last != text {
+                versions.append(text)
+            }
+        }
+
+        guard versions.isEmpty == false else {
+            return nil
+        }
+
+        return HTMLExporter.Text.app + Constants.appSeparator
+            + versions.joined(separator: Constants.versionSeparator)
+    }
+
+    /// Entry period in the device time zone
+    func periodText() -> String? {
+        guard let first = self.firstDate, let last = self.lastDate else {
+            return nil
+        }
+
+        let formatter = DateIntervalFormatter()
+        formatter.locale = Locale(identifier: HTMLExporter.Text.language)
+        formatter.timeZone = self.timeZone
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+
+        return formatter.string(from: first, to: last)
+    }
+}
+
+// MARK: - Constants
 
 private extension HTMLExporter.Builder {
     enum Constants {
-        /// Начало данных страницы до порога медленных запросов
+        /// Start of the page data up to the slow request threshold
         static let dataStart = "{\"format\":\"moth-export\",\"version\":1,\"slowThreshold\":"
 
-        /// Часть данных страницы между порогом и часовым поясом
+        /// Part of the page data between the threshold and the time zone
         static let timeZoneStart = ",\"timeZone\":"
 
-        /// Начало списка записей
+        /// Start of the entry list
         static let entriesStart = ",\"entries\":["
 
-        /// Разделитель записей
+        /// Entry separator
         static let separator = ","
 
-        /// Конец списка записей и начало списка запусков
+        /// End of the entry list and start of the launch list
         static let launchesStart = "],\"launches\":"
 
-        /// Конец данных страницы
+        /// End of the page data
         static let dataEnd = "}"
+
+        /// Separator of facts in the summary line
+        static let factSeparator = " · "
+
+        /// Separator between the label and the versions
+        static let appSeparator = " "
+
+        /// Separator of versions from different launches
+        static let versionSeparator = " → "
+
+        /// Build number after the version
+        static let buildFormat = " (%@)"
+
+        /// Level title in the summary list
+        static let levelTitleFormat = "<dt>%@</dt>"
+
+        /// Level count in the summary list
+        static let levelCountFormat = "<dd>%@</dd>"
+
+        /// Summary markup with counts, facts, level list and the hint to open a browser
+        static let summaryFormat = """
+            <div class="nojs"><h2>%@</h2><p>%@</p><dl>%@%@</dl><p>%@</p></div>
+            """
     }
 }

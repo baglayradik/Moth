@@ -55,7 +55,7 @@ final class SQLiteRecoveryTests: Sendable {
         let kept = Fixtures.entry(level: .info)
         try await storage.append([kept, Fixtures.entry(level: .error)])
 
-        try await storage.remove(matching: LogQuery(problemsOnly: true))
+        try await storage.remove(matching: LogQuery(levels: [.warning, .error]))
 
         #expect(try await storage.entries(matching: LogQuery()) == [kept])
     }

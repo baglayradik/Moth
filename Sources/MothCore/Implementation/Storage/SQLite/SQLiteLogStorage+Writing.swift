@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - Запись
+// MARK: - Writing
 
 extension SQLiteLogStorage {
-    /// Вставляет запись и её текст для поиска, повторный идентификатор пропускается
+    /// Inserts an entry and its search text, skipping a duplicate ID
     func insert(
         _ entry: LogEntry,
         payload: Data,
@@ -33,17 +33,17 @@ extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Вставка записи без повтора идентификатора
+        /// Inserts an entry unless its ID already exists
         static let insertEntry = """
             INSERT OR IGNORE INTO entries (id, date, launch_id, level, category, payload, duration)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """
 
-        /// Вставка текста для поиска с номером строки записи
+        /// Inserts search text under the entry row number
         static let insertSearchText = "INSERT INTO entries_fts (rowid, search_text) VALUES (?, ?)"
     }
 }

@@ -15,7 +15,7 @@ public protocol LogReader: Sendable {
     func export(_ format: LogExportFormat, matching query: LogQuery) async throws -> Data
 }
 
-// MARK: - Весь журнал
+// MARK: - Whole log
 
 extension LogReader {
     /// Returns all entries of the log

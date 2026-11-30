@@ -1,8 +1,8 @@
-/// Текст SQL-команды или её части вместе с параметрами
+/// SQL command or fragment text with its parameters
 struct SQLiteCommand {
-    /// Текст команды с параметрами вида ?
+    /// Command text with ? parameters
     let sql: String
 
-    /// Значения параметров в порядке их появления в тексте
+    /// Parameter values in the order they appear in the text
     let values: [SQLiteValue]
 }

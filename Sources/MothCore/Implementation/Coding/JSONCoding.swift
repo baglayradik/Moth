@@ -1,7 +1,7 @@
 import Foundation
 
 extension JSONEncoder {
-    /// Кодировщик с отсортированными ключами и датами ISO 8601 с долями секунды
+    /// Encoder with sorted keys and ISO 8601 dates with fractional seconds
     static func moth() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = Constants.outputFormatting
@@ -12,7 +12,7 @@ extension JSONEncoder {
 }
 
 extension JSONDecoder {
-    /// Декодер, который читает даты ISO 8601 с долями секунды
+    /// Decoder that reads ISO 8601 dates with fractional seconds
     static func moth() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom(DateCoding.decode)
@@ -21,11 +21,11 @@ extension JSONDecoder {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension JSONEncoder {
     enum Constants {
-        /// Ключи по алфавиту дают стабильный формат записи, а адреса остаются без экранирования
+        /// Sorted keys keep the stored format stable and URLs stay unescaped
         static let outputFormatting: JSONEncoder.OutputFormatting = [
             .sortedKeys,
             .withoutEscapingSlashes,

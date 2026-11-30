@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - Открытие базы
+// MARK: - Opening
 
 extension SQLiteLogStorage {
-    /// Открытое соединение, при первом обращении создаёт каталог, открывает и размечает базу
+    /// Open connection, creating the directory and opening and migrating the database on first use
     func openedConnection() throws(SQLiteError) -> SQLiteConnection {
         if let connection = self.connection {
             return connection
@@ -14,7 +14,7 @@ extension SQLiteLogStorage {
 
         let connection = try SQLiteConnection(url: url)
         try SQLiteSchema.migrate(connection)
-        // С WAL база остаётся целой, при отключении питания теряется лишь последняя транзакция
+        // With WAL the database stays intact and a power loss drops only the last transaction
         try connection.execute(Constants.synchronousNormal)
         self.protectItem(at: url)
         self.connection = connection
@@ -22,16 +22,16 @@ extension SQLiteLogStorage {
         return connection
     }
 
-    /// Адрес файла базы в каталоге хранилища
+    /// Database file URL in the storage directory
     var databaseURL: URL {
         return self.directory.appendingPathComponent(SQLiteLogStorage.fileName)
     }
 }
 
-// MARK: - Каталог и защита
+// MARK: - Directory and Protection
 
 private extension SQLiteLogStorage {
-    /// Создаёт каталог, если его нет, исключает его из резервной копии и задаёт ему защиту
+    /// Creates the directory if missing, excludes it from backup and sets its protection
     func prepareDirectory() {
         try? FileManager.default.createDirectory(
             at: self.directory,
@@ -46,7 +46,7 @@ private extension SQLiteLogStorage {
         self.protectItem(at: self.directory)
     }
 
-    /// Задаёт защиту до первой разблокировки устройства, на macOS её нет и ошибка игнорируется
+    /// Sets protection until first unlock, macOS lacks it and the error is ignored
     func protectItem(at url: URL) {
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
@@ -55,11 +55,11 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Обычная синхронизация с диском, достаточная для режима WAL
+        /// Normal disk sync, enough for WAL mode
         static let synchronousNormal = "PRAGMA synchronous = NORMAL"
     }
 }

@@ -19,7 +19,7 @@ extension NetworkRecord {
             self.message = message
         }
 
-        /// Создаёт описание ошибки из домена и кода NSError
+        /// Creates a failure from the NSError domain and code of an error
         init(_ error: any Error) {
             let nsError = error as NSError
 

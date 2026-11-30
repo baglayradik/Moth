@@ -1,14 +1,14 @@
 import Foundation
 
-/// Выгружает записи в формат JSON Lines
+/// Exports entries in the JSON Lines format
 enum JSONLExporter {
-    /// Кодирует записи по одной на строку, каждая строка заканчивается переводом строки
+    /// Encodes one entry per line, each line ends with a line break
     static func export(_ entries: [LogEntry]) -> Data {
         let encoder = JSONEncoder.moth()
         var data = Data()
 
         for entry in entries {
-            // Запись, которую не удалось закодировать, пропускается, в памяти такая возможна
+            // An entry that fails to encode is skipped, in-memory storage can hold one
             guard let line = try? encoder.encode(entry) else {
                 continue
             }
@@ -21,11 +21,11 @@ enum JSONLExporter {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension JSONLExporter {
     enum Constants {
-        /// Перевод строки после каждой записи
+        /// Line break after each entry
         static let lineBreak = Data("\n".utf8)
     }
 }

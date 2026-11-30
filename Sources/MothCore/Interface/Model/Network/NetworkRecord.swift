@@ -35,7 +35,7 @@ public struct NetworkRecord: LogPayload {
         self.serializationDuration = serializationDuration
     }
 
-    /// Создаёт запись из типов Foundation и уже описанных ошибок
+    /// Creates a record from Foundation types and already described errors
     init(
         request: URLRequest,
         response: HTTPURLResponse?,
@@ -62,7 +62,7 @@ public struct NetworkRecord: LogPayload {
         )
     }
 
-    /// Статус обмена по коду ответа и наличию ошибки разбора, без ответа код nil
+    /// Status by response code and decoding error, also used before the record is built
     static func status(statusCode: Int?, hasDecodingError: Bool) -> NetworkStatus {
         if hasDecodingError {
             return .decodingFailure
@@ -83,13 +83,12 @@ public struct NetworkRecord: LogPayload {
             return .serverError(code: code)
         }
     }
-
 }
 
-// MARK: - Тела
+// MARK: - Bodies
 
 extension NetworkRecord {
-    /// Текст тела в UTF-8, у бинарных данных заглушка с размером, у пустого тела nil
+    /// Body as UTF-8 text, a size placeholder for binary data, nil for an empty body
     static func text(_ data: Data?) -> String? {
         guard let data, data.isEmpty == false else {
             return nil
@@ -103,20 +102,20 @@ extension NetworkRecord {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension NetworkRecord {
     enum Constants {
-        /// Коды успешного ответа
+        /// Success status codes
         static let successStatusCodes = 200..<300
 
-        /// Коды перенаправления и ошибки клиента
+        /// Redirect and client error status codes
         static let warningStatusCodes = 300..<500
 
-        /// Начало заглушки бинарного тела
+        /// Opening of the binary body placeholder
         static let binaryPrefix = "<binary: "
 
-        /// Конец заглушки бинарного тела
+        /// Closing of the binary body placeholder
         static let binarySuffix = " bytes>"
     }
 }

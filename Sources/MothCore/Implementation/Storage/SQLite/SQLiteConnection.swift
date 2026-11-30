@@ -1,18 +1,18 @@
 import Foundation
 import SQLite3
 
-/// Соединение с базой SQLite, им владеет один актор
+/// SQLite database connection owned by one actor
 final class SQLiteConnection {
-    /// Указатель на открытую базу
+    /// Pointer to the open database
     private let database: OpaquePointer
 
-    /// Признак закрытого соединения, после закрытия соединением не пользуются
+    /// Whether the connection is closed and must no longer be used
     private var isClosed = false
 
-    /// Команды, подготовленные один раз для многократного выполнения, по тексту команды
+    /// Statements prepared once for repeated use, keyed by command text
     private var cachedStatements: [String: OpaquePointer] = [:]
 
-    /// Открывает базу по адресу файла и создаёт её, если файла нет
+    /// Opens the database at the file URL and creates it if the file is missing
     init(url: URL) throws(SQLiteError) {
         var database: OpaquePointer?
         let code = sqlite3_open_v2(
@@ -24,13 +24,13 @@ final class SQLiteConnection {
 
         guard code == SQLITE_OK, let database else {
             let error = SQLiteError(code: code, database: database)
-            // SQLite выделяет соединение и при ошибке открытия, поэтому его нужно закрыть
+            // SQLite allocates a connection even when opening fails so it must be closed
             sqlite3_close_v2(database)
             throw error
         }
 
         self.database = database
-        // Пока другое соединение держит замок, запись ждёт его, а не сразу падает с SQLITE_BUSY
+        // While another connection holds the lock a write waits instead of failing with SQLITE_BUSY
         sqlite3_busy_timeout(database, Constants.busyTimeout)
     }
 
@@ -38,7 +38,7 @@ final class SQLiteConnection {
         self.close()
     }
 
-    /// Закрывает базу сразу, не дожидаясь освобождения соединения
+    /// Closes the database right away without waiting for the connection to be released
     func close() {
         guard self.isClosed == false else {
             return
@@ -50,22 +50,22 @@ final class SQLiteConnection {
         sqlite3_close_v2(self.database)
     }
 
-    /// Номер строки, вставленной последней
+    /// Row ID of the last inserted row
     var lastInsertRowID: Int64 {
         return sqlite3_last_insert_rowid(self.database)
     }
 
-    /// Сколько строк изменила последняя команда
+    /// Number of rows changed by the last command
     var changes: Int {
         return Int(sqlite3_changes(self.database))
     }
 
-    /// Выполняет одну или несколько команд без параметров
+    /// Executes one or more commands without parameters
     func execute(_ sql: String) throws(SQLiteError) {
         try self.check(sqlite3_exec(self.database, sql, nil, nil, nil))
     }
 
-    /// Выполняет команду с параметрами, которая не возвращает строк
+    /// Runs a command with parameters that returns no rows
     func run(_ sql: String, _ values: [SQLiteValue]) throws(SQLiteError) {
         let statement = try self.prepared(sql, values)
         defer { sqlite3_finalize(statement) }
@@ -73,7 +73,7 @@ final class SQLiteConnection {
         try self.check(sqlite3_step(statement), expected: SQLITE_DONE)
     }
 
-    /// Выполняет команду с параметрами, подготовленную один раз и сохранённую до закрытия
+    /// Runs a command with parameters prepared once and kept until closing
     func runCached(_ sql: String, _ values: [SQLiteValue]) throws(SQLiteError) {
         let statement = try self.cachedStatement(sql)
         defer {
@@ -85,7 +85,7 @@ final class SQLiteConnection {
         try self.check(sqlite3_step(statement), expected: SQLITE_DONE)
     }
 
-    /// Выполняет запрос с параметрами и превращает каждую строку результата в значение
+    /// Runs a query with parameters and maps each result row to a value
     func query<T>(
         _ sql: String,
         _ values: [SQLiteValue],
@@ -109,7 +109,7 @@ final class SQLiteConnection {
         }
     }
 
-    /// Выполняет действия в одной транзакции и откатывает её при ошибке
+    /// Runs the actions in one transaction and rolls it back on error
     func transaction(_ body: () throws(SQLiteError) -> Void) throws(SQLiteError) {
         try self.execute(Constants.begin)
 
@@ -117,17 +117,17 @@ final class SQLiteConnection {
             try body()
             try self.execute(Constants.commit)
         } catch {
-            // Ошибка отката не должна скрыть исходную ошибку
+            // A rollback error must not hide the original error
             try? self.execute(Constants.rollback)
             throw error
         }
     }
 }
 
-// MARK: - Команды
+// MARK: - Commands
 
 private extension SQLiteConnection {
-    /// Готовит команду и привязывает к ней параметры по порядку
+    /// Prepares a statement and binds parameters to it in order
     func prepared(_ sql: String, _ values: [SQLiteValue]) throws(SQLiteError) -> OpaquePointer {
         let statement = try self.preparedStatement(sql)
 
@@ -141,7 +141,7 @@ private extension SQLiteConnection {
         return statement
     }
 
-    /// Сохранённая подготовленная команда, при первом обращении готовит её
+    /// Cached prepared statement, prepared on first use
     func cachedStatement(_ sql: String) throws(SQLiteError) -> OpaquePointer {
         if let statement = self.cachedStatements[sql] {
             return statement
@@ -153,7 +153,7 @@ private extension SQLiteConnection {
         return statement
     }
 
-    /// Готовит команду без параметров
+    /// Prepares a statement without parameters
     func preparedStatement(_ sql: String) throws(SQLiteError) -> OpaquePointer {
         var statement: OpaquePointer?
         try self.check(sqlite3_prepare_v2(
@@ -165,14 +165,14 @@ private extension SQLiteConnection {
         ))
 
         guard let statement else {
-            // Пустой текст команды не даёт команды
+            // Empty SQL text yields no statement
             throw SQLiteError(code: SQLITE_MISUSE, database: self.database)
         }
 
         return statement
     }
 
-    /// Привязывает параметры к команде по порядку
+    /// Binds parameters to the statement in order
     func bind(_ values: [SQLiteValue], to statement: OpaquePointer) throws(SQLiteError) {
         for (offset, value) in values.enumerated() {
             let code = value.bind(to: statement, at: Int32(offset + Constants.firstParameterIndex))
@@ -183,7 +183,7 @@ private extension SQLiteConnection {
         }
     }
 
-    /// Бросает ошибку, если код результата не совпал с ожидаемым
+    /// Throws if the result code does not match the expected one
     func check(_ code: Int32, expected: Int32 = SQLITE_OK) throws(SQLiteError) {
         guard code == expected else {
             throw SQLiteError(code: code, database: self.database)
@@ -191,26 +191,26 @@ private extension SQLiteConnection {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteConnection {
     enum Constants {
-        /// Начало транзакции
+        /// Transaction start
         static let begin = "BEGIN"
 
-        /// Фиксация транзакции
+        /// Transaction commit
         static let commit = "COMMIT"
 
-        /// Откат транзакции
+        /// Transaction rollback
         static let rollback = "ROLLBACK"
 
-        /// Длина текста команды, которую SQLite определяет по нулевому символу
+        /// Command text length that SQLite finds by the null terminator
         static let nullTerminatedLength: Int32 = -1
 
-        /// Номер первого параметра команды в SQLite
+        /// Index of the first statement parameter in SQLite
         static let firstParameterIndex = 1
 
-        /// Сколько миллисекунд ждать занятую базу
+        /// Milliseconds to wait for a busy database
         static let busyTimeout: Int32 = 2000
     }
 }

@@ -198,7 +198,7 @@ colors, others get a color from `LogCategory.hue`, the same as in the HTML expor
 
 ```swift
 var colors = MothTheme.Colors.system
-colors.categories[LogCategory("payments")] = .purple
+colors.categories["payments"] = .purple
 ```
 
 ## The viewer

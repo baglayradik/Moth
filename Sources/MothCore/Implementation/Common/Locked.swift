@@ -1,19 +1,19 @@
 import Foundation
 
-/// Состояние под блокировкой, доступная с iOS 15
+/// State behind a lock, available since iOS 15
 final class Locked<State: Sendable>: @unchecked Sendable {
-    /// Блокировка, защищающая состояние
+    /// Lock that guards the state
     private let lock = NSLock()
 
-    /// Защищаемое состояние
+    /// Guarded state
     private var state: State
 
-    /// Создаёт блокировку с начальным состоянием
+    /// Creates a lock with the initial state
     init(_ state: State) {
         self.state = state
     }
 
-    /// Выполняет замыкание над состоянием под блокировкой и возвращает его результат
+    /// Runs the closure on the state under the lock and returns its result
     func withLock<T>(_ body: (inout State) throws -> T) rethrows -> T {
         self.lock.lock()
         defer { self.lock.unlock() }

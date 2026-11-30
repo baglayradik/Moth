@@ -3,7 +3,7 @@ import os
 
 /// Sink that writes entries to the unified system log
 public struct OSLogSink: LogSink {
-    /// Подсистема журнала
+    /// Subsystem of the system log
     private let subsystem: String
 
     /// Creates a sink, the subsystem defaults to the app bundle ID
@@ -21,15 +21,15 @@ public struct OSLogSink: LogSink {
         let logger = Logger(subsystem: self.subsystem, category: entry.category.rawValue)
         let type = OSLogSink.logType(for: entry.level)
 
-        // Запись уже замаскирована, поэтому текст публичный
+        // The entry is already masked, so the text is public
         logger.log(level: type, "\(entry.consoleText, privacy: .public)")
     }
 }
 
-// MARK: - Уровни
+// MARK: - Levels
 
 private extension OSLogSink {
-    /// Тип журнала, который соответствует уровню записи
+    /// Log type that matches the entry level
     static func logType(for level: LogLevel) -> OSLogType {
         switch level {
         case .debug:
@@ -47,11 +47,11 @@ private extension OSLogSink {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension OSLogSink {
     enum Constants {
-        /// Подсистема, если у приложения нет bundle id
+        /// Subsystem when the app has no bundle ID
         static let defaultSubsystem = "Moth"
     }
 }

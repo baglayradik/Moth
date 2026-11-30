@@ -1,27 +1,27 @@
 import Foundation
 
 extension LogPipeline {
-    /// Очередь заготовок записей и команд, команда идёт после всех записей, поставленных до неё
+    /// Queue of entry drafts and commands, a command runs after all entries enqueued before it
     struct Queue: Sendable {
-        /// Ожидающие заготовки, начиная с номера head
+        /// Pending drafts starting at index head
         private var drafts: [Draft] = []
 
-        /// Номер первой ожидающей заготовки, место до него освобождается при сжатии
+        /// Index of the first pending draft, the space before it is freed on compaction
         private var head = Int.zero
 
-        /// Команды по порядку вместе с числом записей, поставленных до каждой
+        /// Commands in order with the number of entries enqueued before each
         private var commands: [(command: Command, entriesBefore: Int)] = []
 
-        /// Сколько записей поставлено за всё время
+        /// Number of entries enqueued in total
         private var enqueuedCount = Int.zero
 
-        /// Сколько записей забрано или выброшено за всё время
+        /// Number of entries taken or dropped in total
         private var takenCount = Int.zero
 
-        /// Сколько записей выброшено с прошлого отчёта
+        /// Number of entries dropped since the last report
         private var droppedCount = Int.zero
 
-        /// Ставит заготовку записи, сверх лимита выбрасывает самую старую ожидающую
+        /// Enqueues an entry draft, beyond the limit drops the oldest pending one
         mutating func append(_ draft: @escaping Draft, limit: Int) {
             self.drafts.append(draft)
             self.enqueuedCount += 1
@@ -36,12 +36,12 @@ extension LogPipeline {
             self.compactIfNeeded()
         }
 
-        /// Ставит команду после всех уже поставленных записей
+        /// Enqueues a command after all entries already enqueued
         mutating func append(_ command: Command) {
             self.commands.append((command: command, entriesBefore: self.enqueuedCount))
         }
 
-        /// Следующая работа: пачка записей, отчёт о потерях или команда, без работы nil
+        /// Next work: a batch of entries, a drop report or a command, nil without work
         mutating func next(batchLimit: Int) -> Work? {
             let waiting = self.drafts.count - self.head
             let beforeCommand = (self.commands.first?.entriesBefore ?? self.enqueuedCount)
@@ -57,7 +57,7 @@ extension LogPipeline {
                 return Work.entries(batch)
             }
 
-            // Отчёт идёт до команды, чтобы барьер после переполнения уже видел его
+            // The report goes before the command so a barrier after an overflow already sees it
             if self.droppedCount > .zero {
                 let dropped = self.droppedCount
                 self.droppedCount = .zero
@@ -72,7 +72,7 @@ extension LogPipeline {
             return Work.command(self.commands.removeFirst().command)
         }
 
-        /// Забирает все команды, которые уже некому выполнить
+        /// Takes all commands that nobody will run
         mutating func removeAllCommands() -> [Command] {
             let commands = self.commands.map { item in return item.command }
             self.commands.removeAll()
@@ -81,26 +81,26 @@ extension LogPipeline {
         }
     }
 
-    /// Работа потребителя очереди
+    /// Work for the queue consumer
     enum Work: Sendable {
-        /// Пачка заготовок записей
+        /// Batch of entry drafts
         case entries([Draft])
 
-        /// Отчёт о числе выброшенных записей
+        /// Report of the number of dropped entries
         case dropped(Int)
 
-        /// Управляющая команда
+        /// Control command
         case command(Command)
     }
 
-    /// Заготовка записи, тяжёлые части которой собирает потребитель очереди
+    /// Entry draft whose heavy parts are built by the queue consumer
     typealias Draft = @Sendable () -> LogEntry
 }
 
-// MARK: - Сжатие
+// MARK: - Compaction
 
 private extension LogPipeline.Queue {
-    /// Освобождает место забранных заготовок, когда оно занимает больше половины массива
+    /// Frees the space of taken drafts once it exceeds half of the array
     mutating func compactIfNeeded() {
         guard self.head > self.drafts.count / 2 else {
             return

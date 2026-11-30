@@ -7,7 +7,7 @@ public protocol LogSink: Sendable {
     func receive(_ entry: LogEntry)
 }
 
-// MARK: - Реализация по умолчанию
+// MARK: - Default implementation
 
 extension LogSink {
     /// Follows the storage setting by default

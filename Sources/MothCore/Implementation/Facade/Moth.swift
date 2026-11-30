@@ -8,38 +8,38 @@ public final class Moth: Sendable {
     /// ID of the current app launch
     public let launchID: UUID
 
-    /// Порог медленного запроса в секундах, уже проверен: всегда конечный и больше нуля
+    /// Slow request threshold in seconds, already validated as finite and above zero
     package let slowRequestThreshold: TimeInterval
 
-    /// Часовой пояс из конфигурации, действует, пока на устройстве не выбран другой
+    /// Time zone from the configuration, used until another one is picked on the device
     package let configuredTimeZone: TimeZone
 
-    /// Наименьший уровень записи, которая попадает в лог
+    /// Lowest level of an entry that gets into the log
     let minimumLevel: LogLevel
 
-    /// Хранилище записей
+    /// Entry storage
     let storage: any LogStorage
 
-    /// Настройки вывода по категориям
+    /// Output settings per category
     let settings: CategorySettings
 
-    /// Лимиты хранения и часовой пояс, выбранные на устройстве
+    /// Retention limits and time zone picked on the device
     let preferences: LogPreferences
 
-    /// Назначения записи: хранилище, консоль и назначения получателей
+    /// Entry outputs: storage, console and sink outputs
     let outputs: [LogOutput]
 
-    /// Правила маскирования, по ним скрываются записи при выгрузке
+    /// Masking rules applied to entries on export
     let masking: Moth.Masking?
 
-    /// Очередь записи
+    /// Write queue
     let pipeline: LogPipeline
 
-    /// Текущее время для даты записей, с точностью до миллисекунды
+    /// Current time for entry dates with millisecond precision
     let now: @Sendable () -> Date
 
     #if canImport(UIKit)
-    /// Наблюдатель доступности защищённых данных, снимается в deinit
+    /// Protected data availability observer, removed in deinit
     nonisolated(unsafe) private let protectedDataObserver: any NSObjectProtocol
     #endif
 
@@ -48,7 +48,7 @@ public final class Moth: Sendable {
         self.init(configuration: configuration, now: { return Date() })
     }
 
-    /// Создаёт логгер с заданным источником времени
+    /// Creates a logger with the given time source
     init(
         configuration: Moth.Configuration,
         now: @escaping @Sendable () -> Date
@@ -64,7 +64,7 @@ public final class Moth: Sendable {
         let preferences = LogPreferences(suiteName: configuration.settingsSuiteName)
 
         let launchID = UUID()
-        // SQLite хранит миллисекунды, без округления прочитанная запись отличалась бы от новой
+        // SQLite stores milliseconds, without rounding a read entry would differ from a new one
         let roundedNow: @Sendable () -> Date = { return Moth.wholeMilliseconds(now()) }
 
         self.launchID = launchID
@@ -107,10 +107,10 @@ public final class Moth: Sendable {
     }
 }
 
-// MARK: - Создание
+// MARK: - Creation
 
 private extension Moth {
-    /// Создаёт хранилище по настройке, лимит в памяти не меньше одной записи
+    /// Creates storage from the setting, the in-memory limit is at least one entry
     static func makeStorage(_ storage: Moth.Storage) -> any LogStorage {
         switch storage.kind {
         case let .sqlite(directory):
@@ -121,14 +121,14 @@ private extension Moth {
         }
     }
 
-    /// Дата, округлённая до целых миллисекунд от 1970 года, так она точно читается из JSON
+    /// Date rounded to whole milliseconds since 1970 so it reads back exactly from JSON
     static func wholeMilliseconds(_ date: Date) -> Date {
         let milliseconds = (date.timeIntervalSince1970 * Constants.millisecondsInSecond).rounded()
 
         return Date(timeIntervalSince1970: milliseconds / Constants.millisecondsInSecond)
     }
 
-    /// Включён ли вывод в консоль, пока настройка категории не сохранена
+    /// Whether console output is on until the category setting is saved
     static var isConsoleEnabledByDefault: Bool {
         #if DEBUG
         return true
@@ -138,7 +138,7 @@ private extension Moth {
     }
 
     #if canImport(UIKit)
-    /// Переоткрывает хранилище, когда после разблокировки становятся доступны защищённые файлы
+    /// Reopens storage when protected files become available after unlock
     static func observeProtectedData(reopening storage: any LogStorage) -> any NSObjectProtocol {
         return NotificationCenter.default.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification,
@@ -153,14 +153,14 @@ private extension Moth {
     #endif
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension Moth {
     enum Constants {
-        /// Наименьший допустимый лимит размера поля и хранилища в памяти
+        /// Smallest allowed limit for the field size and the in-memory storage
         static let minimumLimit = 1
 
-        /// Число миллисекунд в секунде
+        /// Number of milliseconds in a second
         static let millisecondsInSecond: TimeInterval = 1000
     }
 }

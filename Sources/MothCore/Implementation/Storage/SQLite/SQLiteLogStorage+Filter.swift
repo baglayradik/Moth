@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - Условие выборки
+// MARK: - Filter
 
 extension SQLiteLogStorage {
-    /// Условие WHERE по фильтрам запроса и дополнительному условию, без них условие пустое
+    /// WHERE clause from the query filters and an extra condition, empty without them
     static func filter(for query: LogQuery, and extra: SQLiteCommand? = nil) -> SQLiteCommand {
         let conditions = SQLiteLogStorage.conditions(for: query) + [extra].compactMap { extra in
             return extra
@@ -24,15 +24,14 @@ extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Отдельные условия
+// MARK: - Single Conditions
 
 private extension SQLiteLogStorage {
-    /// Условия по каждому заданному фильтру, поиск по тексту идёт последним как самый дорогой
+    /// Conditions for each set filter, with the costly text search last
     static func conditions(for query: LogQuery) -> [SQLiteCommand] {
         let conditions = [
             query.categories.map(SQLiteLogStorage.categoryCondition),
             query.levels.map(SQLiteLogStorage.levelCondition),
-            query.problemsOnly ? SQLiteLogStorage.problemsCondition() : nil,
             query.launchID.map(SQLiteLogStorage.launchCondition),
             query.minDuration.map(SQLiteLogStorage.durationCondition),
             query.since.map(SQLiteLogStorage.sinceCondition),
@@ -43,7 +42,7 @@ private extension SQLiteLogStorage {
         return conditions.compactMap { condition in return condition }
     }
 
-    /// Записи нужных категорий
+    /// Entries of the given categories
     static func categoryCondition(_ categories: Set<LogCategory>) -> SQLiteCommand {
         let values = categories.map { category in return SQLiteValue.text(category.rawValue) }
 
@@ -52,7 +51,7 @@ private extension SQLiteLogStorage {
         return SQLiteCommand(sql: sql, values: values)
     }
 
-    /// Записи нужных уровней
+    /// Entries of the given levels
     static func levelCondition(_ levels: Set<LogLevel>) -> SQLiteCommand {
         let values = levels.map { level in return SQLiteValue.integer(Int64(level.ordinal)) }
 
@@ -61,19 +60,12 @@ private extension SQLiteLogStorage {
         return SQLiteCommand(sql: sql, values: values)
     }
 
-    /// Только предупреждения и ошибки
-    static func problemsCondition() -> SQLiteCommand {
-        let warning = SQLiteValue.integer(Int64(LogLevel.warning.ordinal))
-
-        return SQLiteCommand(sql: Constants.problemsCondition, values: [warning])
-    }
-
-    /// Записи одного запуска
+    /// Entries of one launch
     static func launchCondition(_ launchID: UUID) -> SQLiteCommand {
         return SQLiteCommand(sql: Constants.launchCondition, values: [.text(launchID.uuidString)])
     }
 
-    /// Записи с длительностью запроса не меньше заданной, без длительности не проходят
+    /// Entries with a request duration at least the given one, entries without one fail
     static func durationCondition(_ minDuration: TimeInterval) -> SQLiteCommand {
         return SQLiteCommand(
             sql: Constants.durationCondition,
@@ -81,21 +73,21 @@ private extension SQLiteLogStorage {
         )
     }
 
-    /// Записи не раньше даты
+    /// Entries not earlier than the date
     static func sinceCondition(_ since: Date) -> SQLiteCommand {
         let value = SQLiteValue.real(since.timeIntervalSince1970)
 
         return SQLiteCommand(sql: Constants.sinceCondition, values: [value])
     }
 
-    /// Записи раньше даты
+    /// Entries earlier than the date
     static func untilCondition(_ until: Date) -> SQLiteCommand {
         let value = SQLiteValue.real(until.timeIntervalSince1970)
 
         return SQLiteCommand(sql: Constants.untilCondition, values: [value])
     }
 
-    /// Условие «столбец IN (?, …)» по числу значений, пустой список ничего не выбирает
+    /// Condition "column IN (?, …)" sized to the values, an empty list selects nothing
     static func inList(_ column: String, _ values: [SQLiteValue]) -> String {
         let placeholders = Array(repeating: Constants.placeholder, count: values.count)
             .joined(separator: Constants.listSeparator)
@@ -104,47 +96,44 @@ private extension SQLiteLogStorage {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension SQLiteLogStorage {
     enum Constants {
-        /// Начало условия выборки
+        /// Start of the WHERE clause
         static let `where` = "WHERE "
 
-        /// Связка условий выборки
+        /// Conjunction between conditions
         static let and = " AND "
 
-        /// Столбец категории
+        /// Category column
         static let categoryColumn = "category"
 
-        /// Столбец уровня
+        /// Level column
         static let levelColumn = "level"
 
-        /// Параметр команды
+        /// Command parameter
         static let placeholder = "?"
 
-        /// Начало списка IN
+        /// Start of the IN list
         static let inOpening = " IN ("
 
-        /// Конец списка IN
+        /// End of the IN list
         static let inClosing = ")"
 
-        /// Разделитель элементов списка IN
+        /// Separator between IN list items
         static let listSeparator = ", "
 
-        /// Только предупреждения и ошибки
-        static let problemsCondition = "level >= ?"
-
-        /// Записи запуска
+        /// Entries of a launch
         static let launchCondition = "launch_id = ?"
 
-        /// Длительность запроса не меньше заданной
+        /// Request duration at least the given one
         static let durationCondition = "duration >= ?"
 
-        /// Нижняя граница даты включительно
+        /// Inclusive lower date bound
         static let sinceCondition = "date >= ?"
 
-        /// Верхняя граница даты не включительно
+        /// Exclusive upper date bound
         static let untilCondition = "date < ?"
     }
 }

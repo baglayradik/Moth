@@ -1,25 +1,25 @@
 import Foundation
 
-/// Сводка журнала под фильтры запроса: счётчики и гистограмма по времени
+/// Journal summary for the query filters with counters and a histogram over time
 package struct LogSummary: Hashable, Sendable {
-    /// Интервал сводки (bucket), полуоткрытый период [from, to)
+    /// Summary bucket, a half-open period [from, to)
     package struct Bucket: Hashable, Sendable {
-        /// Начало периода включительно
+        /// Period start, inclusive
         package let from: Date
 
-        /// Конец периода не включительно
+        /// Period end, exclusive
         package let to: Date
 
-        /// Число записей периода
+        /// Number of entries in the period
         package let total: Int
 
-        /// Число предупреждений периода
+        /// Number of warnings in the period
         package let warnings: Int
 
-        /// Число ошибок периода
+        /// Number of errors in the period
         package let errors: Int
 
-        /// Создаёт интервал из готовых значений
+        /// Creates a bucket from ready values
         package init(from: Date, to: Date, total: Int, warnings: Int, errors: Int) {
             self.from = from
             self.to = to
@@ -29,38 +29,37 @@ package struct LogSummary: Hashable, Sendable {
         }
     }
 
-    /// Число записей под фильтры
+    /// Number of entries matching the filters
     package let total: Int
 
-    /// Число записей по уровням, уровни без записей отсутствуют
+    /// Number of entries per level, levels without entries are absent
     package let levels: [LogLevel: Int]
 
-    /// Число записей по категориям, категории без записей отсутствуют
+    /// Number of entries per category, categories without entries are absent
     package let categories: [LogCategory: Int]
 
-    /// Число сетевых записей, чья длительность не меньше порога медленных запросов
+    /// Number of network entries whose duration is at least the slow request threshold
     package let slow: Int
 
-    /// Интервалы от старых записей к новым, пустые периоды входят, у пустого журнала их нет
-    /// Интервалов не больше bucketCount и длины периода в миллисекундах, при одной дате – один
+    /// Buckets from oldest to newest entries including empty periods, at most bucketCount of them
     package let buckets: [Bucket]
 }
 
-// MARK: - Раскладка по интервалам
+// MARK: - Bucket layout
 
 extension LogSummary {
-    /// Разбиение периода записей на равные полуоткрытые интервалы, счёт идёт в целых миллисекундах
+    /// Split of the entry period into equal half-open buckets counted in whole milliseconds
     struct Layout {
-        /// Дата самой старой записи в миллисекундах от 1970 года
+        /// Date of the oldest entry in milliseconds since 1970
         let startMs: Int64
 
-        /// Длина периода в миллисекундах, последняя запись включена
+        /// Period length in milliseconds, the last entry included
         let spanMs: Int64
 
-        /// Число интервалов
+        /// Number of buckets
         let count: Int
 
-        /// Раскладка для периода записей, при одной дате интервал один
+        /// Layout for the entry period, a single date gets one bucket
         init(start: TimeInterval, end: TimeInterval, requestedCount: Int) {
             let startMs = Layout.milliseconds(start)
             let endMs = Layout.milliseconds(end)
@@ -72,12 +71,12 @@ extension LogSummary {
                 : 1
         }
 
-        /// Дата в целых миллисекундах от 1970 года, даты записей округлены до миллисекунды
+        /// Date in whole milliseconds since 1970, entry dates are rounded to a millisecond
         static func milliseconds(_ date: TimeInterval) -> Int64 {
             return Int64((date * Constants.millisecondsInSecond).rounded())
         }
 
-        /// Номер интервала записи, целочисленный счёт не промахивается на границе
+        /// Bucket index of an entry, integer math does not miss at the boundary
         func index(of date: TimeInterval) -> Int {
             let offset = Layout.milliseconds(date) - self.startMs
             let index = Int(offset * Int64(self.count) / self.spanMs)
@@ -85,7 +84,7 @@ extension LogSummary {
             return Swift.min(Swift.max(index, .zero), self.count - 1)
         }
 
-        /// Интервалы по числу записей
+        /// Buckets for the entry counts
         func buckets(totals: [Int], warnings: [Int], errors: [Int]) -> [Bucket] {
             return (0..<self.count).map { index in
                 return Bucket(
@@ -98,7 +97,7 @@ extension LogSummary {
             }
         }
 
-        /// Граница интервала с номером, у последнего – дата новейшей записи плюс миллисекунда
+        /// Bucket edge at the index, the last one is the newest entry date plus a millisecond
         private func edge(_ index: Int) -> Date {
             let ms = Double(self.startMs) + Double(self.spanMs * Int64(index)) / Double(self.count)
 
@@ -107,10 +106,10 @@ extension LogSummary {
     }
 }
 
-// MARK: - Сводка по записям в памяти
+// MARK: - In-memory summary
 
 extension Array where Element == LogEntry {
-    /// Сводка по записям, подходящим под фильтры запроса, за один проход
+    /// Summary of the entries matching the query filters in one pass
     func summary(
         matching query: LogQuery,
         bucketCount: Int,
@@ -166,10 +165,10 @@ extension Array where Element == LogEntry {
     }
 }
 
-// MARK: - Пустая сводка
+// MARK: - Empty summary
 
 extension LogSummary {
-    /// Сводка без записей
+    /// Summary without entries
     static let empty = LogSummary(
         total: .zero,
         levels: [:],
@@ -179,11 +178,11 @@ extension LogSummary {
     )
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogSummary.Layout {
     enum Constants {
-        /// Миллисекунд в секунде
+        /// Milliseconds in a second
         static let millisecondsInSecond: Double = 1000
     }
 }

@@ -33,7 +33,7 @@ public protocol LogWriter: Sendable {
     )
 }
 
-// MARK: - Записи по уровням
+// MARK: - Entries by level
 
 extension LogWriter {
     /// Writes an entry from the call site if its level and category settings let it through
@@ -128,7 +128,7 @@ extension LogWriter {
     }
 }
 
-// MARK: - Сетевые записи
+// MARK: - Network entries
 
 extension LogWriter {
     /// Writes a network exchange from the call site with the level derived from its status

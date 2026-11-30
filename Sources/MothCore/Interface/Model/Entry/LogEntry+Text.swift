@@ -6,7 +6,7 @@ extension LogEntry {
         return self.summary(network: self.network)
     }
 
-    /// Длительность в целых миллисекундах
+    /// Duration as whole milliseconds
     static func durationText(_ duration: TimeInterval) -> String {
         let milliseconds = Int((duration * Constants.millisecondsInSecond).rounded())
 
@@ -15,11 +15,8 @@ extension LogEntry {
 
     /// Console text: category and summary, then the payload or network details line by line
     public var consoleText: String {
-        return self.consoleText(network: self.network)
-    }
-
-    /// Текст для консоли по уже разобранной сетевой записи
-    func consoleText(network: NetworkRecord?) -> String {
+        // Decodes the network record once for both the summary and the details
+        let network = self.network
         let header = Constants.categoryOpening + self.category.rawValue
             + Constants.categoryClosing + self.summary(network: network)
 
@@ -32,7 +29,7 @@ extension LogEntry {
         return ([header] + LogEntry.networkLines(network)).joined(separator: Constants.lineBreak)
     }
 
-    /// Нагрузка для консоли: текст как есть, остальное – компактным JSON
+    /// Payload for the console: text as is, anything else as compact JSON
     var payloadText: String? {
         guard let value = self.payload?.value else {
             return nil
@@ -50,10 +47,10 @@ extension LogEntry {
     }
 }
 
-// MARK: - Описание
+// MARK: - Summary
 
 private extension LogEntry {
-    /// Описание записи по уже разобранной сетевой записи
+    /// Summary built from an already decoded network record
     func summary(network: NetworkRecord?) -> String {
         guard let network else {
             return self.message
@@ -62,32 +59,19 @@ private extension LogEntry {
         return LogEntry.networkSummary(network)
     }
 
-    /// Описание сетевой записи: метод, путь, статус и длительность
+    /// Network summary: method, path, status and, for a received status code, duration
     static func networkSummary(_ network: NetworkRecord) -> String {
-        let base = LogEntry.networkSummaryWithoutDuration(network)
-
-        switch network.status {
-        case .success, .warning, .serverError:
-            let duration = network.duration.map { duration in
-                return Constants.durationSeparator + LogEntry.durationText(duration)
-            }
-
-            return base + (duration ?? String())
-
-        case .noResponse, .decodingFailure:
-            return base
-        }
-    }
-
-    /// Описание сетевой записи без длительности: метод, путь и статус
-    static func networkSummaryWithoutDuration(_ network: NetworkRecord) -> String {
         let request = network.request
         let path = LogEntry.path(of: request.url)
         let prefix = request.method + Constants.messageSeparator + path + Constants.arrow
 
         switch network.status {
         case let .success(code), let .warning(code), let .serverError(code):
-            return prefix + String(code)
+            let duration = network.duration.map { duration in
+                return Constants.durationSeparator + LogEntry.durationText(duration)
+            }
+
+            return prefix + String(code) + (duration ?? String())
 
         case .noResponse:
             return prefix + Constants.noResponse
@@ -97,7 +81,7 @@ private extension LogEntry {
         }
     }
 
-    /// Путь адреса для описания, у адреса без пути – корень
+    /// URL path for the summary, the root for a URL without a path
     static func path(of url: String) -> String {
         guard let path = URLComponents(string: url)?.path else {
             return url
@@ -107,10 +91,10 @@ private extension LogEntry {
     }
 }
 
-// MARK: - Сетевые детали
+// MARK: - Network details
 
 private extension LogEntry {
-    /// Строки сетевой записи: запрос, ответ, ошибки и длительности
+    /// Network record lines: request, response, errors and durations
     static func networkLines(_ network: NetworkRecord) -> [String] {
         return
             LogEntry.requestLines(network.request) +
@@ -119,7 +103,7 @@ private extension LogEntry {
             LogEntry.durationLines(network)
     }
 
-    /// Строки запроса: метод с адресом, заголовки и тело
+    /// Request lines: method with URL, headers and body
     static func requestLines(_ request: NetworkRecord.Request) -> [String] {
         let headers = LogEntry.headerLines(request.headers)
 
@@ -129,7 +113,7 @@ private extension LogEntry {
             LogEntry.sectionLines(Constants.requestBody, LogEntry.bodyLines(request.body))
     }
 
-    /// Строки ответа: код, заголовки и тело
+    /// Response lines: status code, headers and body
     static func responseLines(_ response: NetworkRecord.Response) -> [String] {
         let headers = LogEntry.headerLines(response.headers)
 
@@ -139,7 +123,7 @@ private extension LogEntry {
             LogEntry.sectionLines(Constants.responseBody, LogEntry.bodyLines(response.body))
     }
 
-    /// Строки ошибки разбора и транспортной ошибки, если они есть
+    /// Lines of the decoding error and the transport failure, when present
     static func problemLines(_ network: NetworkRecord) -> [String] {
         let decodingError = network.response?.decodingError.map { error in
             return Constants.decodingErrorLabel + error
@@ -154,7 +138,7 @@ private extension LogEntry {
         return [decodingError, failure].compactMap { line in return line }
     }
 
-    /// Строки длительности обмена и разбора ответа, если они измерены
+    /// Lines of the exchange and parsing durations, when measured
     static func durationLines(_ network: NetworkRecord) -> [String] {
         let duration = network.duration.map { duration in
             return Constants.durationLabel + LogEntry.durationText(duration)
@@ -167,7 +151,7 @@ private extension LogEntry {
         return [duration, serialization].compactMap { line in return line }
     }
 
-    /// Метка части и её строки с отступом, пустая часть не выводится
+    /// Section label and its indented lines, an empty section is omitted
     static func sectionLines(_ label: String, _ content: [String]) -> [String] {
         guard content.isEmpty == false else {
             return []
@@ -176,14 +160,14 @@ private extension LogEntry {
         return [label] + content.map { line in return Constants.indent + line }
     }
 
-    /// Заголовки строками «имя: значение» по алфавиту имён без учёта регистра
+    /// Headers as "name: value" lines sorted by name, ignoring case
     static func headerLines(_ headers: [String: String]) -> [String] {
         return headers
             .sorted { lhs, rhs in return lhs.key.lowercased() < rhs.key.lowercased() }
             .map { pair in return pair.key + Constants.valueSeparator + pair.value }
     }
 
-    /// Строки тела без пробелов по краям
+    /// Trimmed body lines
     static func bodyLines(_ body: String?) -> [String] {
         let text = body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? String()
 
@@ -197,74 +181,74 @@ private extension LogEntry {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogEntry {
     enum Constants {
-        /// Начало категории в строке консоли
+        /// Opening of the category in a console line
         static let categoryOpening = "["
 
-        /// Конец категории в строке консоли
+        /// Closing of the category in a console line
         static let categoryClosing = "] "
 
-        /// Путь адреса без пути
+        /// Path of a URL without a path
         static let rootPath = "/"
 
-        /// Разделитель строк текста
+        /// Line separator
         static let lineBreak = "\n"
 
-        /// Разделитель ключа и значения
+        /// Separator between a key and a value
         static let valueSeparator = ": "
 
-        /// Отступ строк внутри части
+        /// Indent of lines inside a section
         static let indent = "    "
 
-        /// Разделитель статуса и длительности в описании
+        /// Separator between status and duration in the summary
         static let durationSeparator = " · "
 
-        /// Число миллисекунд в секунде
+        /// Milliseconds in a second
         static let millisecondsInSecond: TimeInterval = 1000
 
-        /// Подпись миллисекунд
+        /// Milliseconds suffix
         static let millisecondsSuffix = " ms"
 
-        /// Стрелка между адресом и статусом в описании
+        /// Arrow between the path and the status in the summary
         static let arrow = " → "
 
-        /// Разделитель метода и адреса
+        /// Space between parts of a line, such as the method and the URL
         static let messageSeparator = " "
 
-        /// Метка заголовков запроса
+        /// Request headers label
         static let requestHeaders = "Request headers:"
 
-        /// Метка тела запроса
+        /// Request body label
         static let requestBody = "Request body:"
 
-        /// Метка заголовков ответа
+        /// Response headers label
         static let responseHeaders = "Response headers:"
 
-        /// Метка тела ответа
+        /// Response body label
         static let responseBody = "Response body:"
 
-        /// Метка кода ответа
+        /// Status code label
         static let statusLabel = "Status: "
 
-        /// Метка ошибки разбора
+        /// Decoding error label
         static let decodingErrorLabel = "Decoding error: "
 
-        /// Метка ошибки обмена
+        /// Transport failure label
         static let failureLabel = "Failure: "
 
-        /// Метка длительности обмена
+        /// Exchange duration label
         static let durationLabel = "Duration: "
 
-        /// Метка длительности сериализации
+        /// Serialization duration label
         static let serializationLabel = "Serialization: "
 
-        /// Статус обмена без ответа
+        /// Status of an exchange without a response
         static let noResponse = "no response"
 
-        /// Статус обмена с ошибкой разбора
+        /// Status of an exchange whose response failed to decode
         static let decodingFailed = "decoding failed"
     }
 }

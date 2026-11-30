@@ -28,7 +28,7 @@ extension NetworkRecord {
             self.decodingError = decodingError
         }
 
-        /// Создаёт ответ из HTTPURLResponse, тела ответа и описания ошибки разбора
+        /// Creates a response from an HTTPURLResponse, its body and a decoding error
         init(_ response: HTTPURLResponse, body: Data?, decodingError: String?) {
             var headers = [String: String]()
 
@@ -40,11 +40,6 @@ extension NetworkRecord {
             self.headers = headers
             self.body = NetworkRecord.text(body)
             self.decodingError = decodingError
-        }
-
-        /// Описание ошибки разбора, в отличие от localizedDescription оно сохраняет путь к полю
-        static func decodingErrorText(_ error: any Error) -> String {
-            return String(describing: error)
         }
     }
 }

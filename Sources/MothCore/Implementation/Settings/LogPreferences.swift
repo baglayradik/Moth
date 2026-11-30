@@ -1,17 +1,17 @@
 import Foundation
 
-/// Лимиты хранения и часовой пояс, выбранные на устройстве, сохраняются в UserDefaults
+/// Retention limits and time zone chosen on the device, saved in UserDefaults
 final class LogPreferences: Sendable {
-    /// Хранилище настроек
+    /// Settings storage
     nonisolated(unsafe) private let defaults: UserDefaults
 
-    /// Лимиты хранения, выбранные на устройстве, nil – не выбирались
+    /// Retention limits chosen on the device, nil when never chosen
     private let savedRetention: Locked<LogRetention?>
 
-    /// Часовой пояс времени записей, выбранный на устройстве, nil – не выбирался
+    /// Entry time zone chosen on the device, nil when never chosen
     private let savedTimeZone: Locked<TimeZone?>
 
-    /// Читает сохранённые настройки из набора UserDefaults или из стандартного
+    /// Reads saved settings from the UserDefaults suite or the standard one
     init(suiteName: String?) {
         let defaults = UserDefaults.moth(suiteName: suiteName)
         let timeZone = defaults.string(forKey: Constants.timeZoneKey).flatMap { identifier in
@@ -23,12 +23,12 @@ final class LogPreferences: Sendable {
         self.savedTimeZone = Locked(timeZone)
     }
 
-    /// Лимиты хранения, выбранные на устройстве, nil – действуют лимиты из конфигурации
+    /// Retention limits chosen on the device, nil means the configuration limits apply
     var retention: LogRetention? {
         return self.savedRetention.withLock { retention in return retention }
     }
 
-    /// Сохраняет лимиты хранения, отсутствующий лимит сохраняется как «без ограничения»
+    /// Saves retention limits, a missing limit is saved as unlimited
     func setRetention(_ retention: LogRetention) {
         self.savedRetention.withLock { saved in
             saved = retention
@@ -40,12 +40,12 @@ final class LogPreferences: Sendable {
         }
     }
 
-    /// Часовой пояс, выбранный на устройстве, nil – действует пояс из конфигурации
+    /// Time zone chosen on the device, nil means the configuration time zone applies
     var timeZone: TimeZone? {
         return self.savedTimeZone.withLock { timeZone in return timeZone }
     }
 
-    /// Сохраняет часовой пояс времени записей по его идентификатору
+    /// Saves the entry time zone by its identifier
     func setTimeZone(_ timeZone: TimeZone) {
         self.savedTimeZone.withLock { saved in
             saved = timeZone
@@ -54,10 +54,10 @@ final class LogPreferences: Sendable {
     }
 }
 
-// MARK: - Чтение настроек
+// MARK: - Reading settings
 
 private extension LogPreferences {
-    /// Сохранённые лимиты, без сохранённого словаря nil, лимит без значения – без ограничения
+    /// Saved limits, nil without a saved dictionary, a limit without a value is unlimited
     static func retention(in defaults: UserDefaults) -> LogRetention? {
         guard let stored = defaults.dictionary(forKey: Constants.retentionKey) else {
             return nil
@@ -70,20 +70,20 @@ private extension LogPreferences {
     }
 }
 
-// MARK: - Константы
+// MARK: - Constants
 
 private extension LogPreferences {
     enum Constants {
-        /// Ключ UserDefaults, под которым хранятся лимиты
+        /// UserDefaults key of the retention limits
         static let retentionKey = "moth.retention"
 
-        /// Ключ возраста записей в словаре лимитов
-        static let maxAgeKey = "maxAge"
+        /// Key of the maximum age in the limits dictionary
+        static let maxAgeKey = "moth.maxAge"
 
-        /// Ключ размера журнала в словаре лимитов
-        static let maxSizeKey = "maxSize"
+        /// Key of the maximum size in the limits dictionary
+        static let maxSizeKey = "moth.maxSize"
 
-        /// Ключ UserDefaults, под которым хранится часовой пояс
+        /// UserDefaults key of the time zone
         static let timeZoneKey = "moth.timeZone"
     }
 }

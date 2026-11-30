@@ -1,22 +1,22 @@
 import Foundation
 import SQLite3
 
-/// Строка результата запроса, читается только внутри обработчика строки
+/// Query result row, readable only inside the row handler
 struct SQLiteRow {
-    /// Команда, на строке результата которой стоит курсор
+    /// Statement whose current result row is read
     let statement: OpaquePointer
 
-    /// Целое число из столбца
+    /// Integer from the column
     func integer(_ index: Int32) -> Int64 {
         return sqlite3_column_int64(self.statement, index)
     }
 
-    /// Число с плавающей точкой из столбца
+    /// Floating-point number from the column
     func real(_ index: Int32) -> Double {
         return sqlite3_column_double(self.statement, index)
     }
 
-    /// Текст из столбца, NULL – пустая строка
+    /// Text from the column, NULL is an empty string
     func text(_ index: Int32) -> String {
         guard let text = sqlite3_column_text(self.statement, index) else {
             return String()
@@ -26,7 +26,7 @@ struct SQLiteRow {
         return String(decoding: UnsafeBufferPointer(start: text, count: size), as: UTF8.self)
     }
 
-    /// Двоичные данные из столбца, NULL – пустые данные
+    /// Binary data from the column, NULL is empty data
     func blob(_ index: Int32) -> Data {
         guard let bytes = sqlite3_column_blob(self.statement, index) else {
             return Data()

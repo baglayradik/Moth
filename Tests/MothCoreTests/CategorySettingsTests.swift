@@ -111,7 +111,7 @@ struct CategorySettingsTests {
             isConsoleEnabledByDefault: false
         )
         #expect(settings.isEnabled(.storage, for: Constants.payments) == false)
-        #expect(settings.isEnabled(.storage, for: LogCategory("chat")))
+        #expect(settings.isEnabled(.storage, for: LogCategory(rawValue: "chat")))
     }
 }
 

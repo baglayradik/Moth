@@ -1,19 +1,18 @@
 import Foundation
 
-/// Позиция записи в порядке запроса, страница начинается после неё, снаружи курсор непрозрачен
-/// Курсор годен только для того запроса, которым получен, это не проверяется
+/// Opaque query-order position the next page starts after, valid only for its query, unchecked
 package struct LogCursor: Hashable, Sendable {
-    /// Дата записи в секундах от 1970 года, в том виде, в каком её хранит хранилище
+    /// Entry date in seconds since 1970, as the storage keeps it
     let date: TimeInterval
 
-    /// Номер вставки записи, при равных датах раньше идёт вставленная раньше
+    /// Entry insertion number, the earlier insert goes first on equal dates
     let seq: Int64
 }
 
-// MARK: - Порядок
+// MARK: - Order
 
 extension LogCursor {
-    /// Лежит ли позиция дальше другой в указанном порядке, сначала по дате, затем по вставке
+    /// Whether this position comes after another in the order, by date and then by insertion
     func isAfter(_ other: LogCursor, in order: LogOrder) -> Bool {
         switch order {
         case .newestFirst:
@@ -25,33 +24,33 @@ extension LogCursor {
     }
 }
 
-/// Страница записей в порядке запроса
+/// Page of entries in query order
 package struct LogPage: Sendable {
-    /// Записи страницы
+    /// Entries of the page
     package let entries: [LogEntry]
 
-    /// Курсор следующей страницы, nil – записи кончились
+    /// Cursor of the next page, nil when entries ran out
     package let next: LogCursor?
 }
 
-/// Запись в памяти вместе с номером вставки
+/// In-memory entry with its insertion number
 struct StoredEntry: Sendable {
-    /// Номер вставки, растёт с каждой записью и не меняется при удалении других
+    /// Insertion number that grows with each entry and stays when others are removed
     let seq: Int64
 
-    /// Сама запись
+    /// The entry itself
     let entry: LogEntry
 
-    /// Позиция записи в порядке выгрузки
+    /// Entry position in export order
     var cursor: LogCursor {
         return LogCursor(date: self.entry.date.timeIntervalSince1970, seq: self.seq)
     }
 }
 
-// MARK: - Страница из массива
+// MARK: - Page from Array
 
 extension Array where Element == StoredEntry {
-    /// Страница записей под фильтры после курсора в порядке запроса, без его лимита и сдвига
+    /// Page of filtered entries after the cursor in query order, ignoring its limit and offset
     func page(matching query: LogQuery, after cursor: LogCursor?, limit: Int) -> LogPage {
         let order = query.order
         let rows = self

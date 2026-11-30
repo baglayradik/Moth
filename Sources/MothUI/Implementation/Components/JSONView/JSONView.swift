@@ -48,9 +48,11 @@ private extension JSONView {
                 .frame(width: Constants.chevronWidth)
 
             if let label = self.label(for: node) {
+                // Ключ занимает свою ширину целиком, переносится только значение
                 Text(verbatim: label)
                     .fontWeight(Font.Weight.semibold)
                     .foregroundColor(colors.primaryText)
+                    .layoutPriority(Constants.labelPriority)
             }
 
             // Запятая – часть того же текста, чтобы при переносе она шла сразу за значением
@@ -148,6 +150,9 @@ private extension JSONView {
 
         /// Сколько строк занимает значение, полный текст доступен через копирование
         static let lineLimit = 3
+
+        /// Ключ получает ширину раньше значения
+        static let labelPriority: Double = 1
 
         /// Двоеточие после подписи
         static let colon = ":"

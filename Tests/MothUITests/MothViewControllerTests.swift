@@ -8,7 +8,7 @@ import UIKit
 @MainActor
 struct MothViewControllerTests {
     /// "Done" closure dismisses the presented controller
-    @Test("замыкание «Готово» вызвано → контроллер закрывается")
+    @Test("Done closure called → the controller is dismissed")
     func viewControllerHostsFeedAndDismisses() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
         let root = UIViewController()
@@ -37,7 +37,7 @@ struct MothViewControllerTests {
     }
 
     /// Without onDismiss the view has no dismiss closure
-    @Test("onDismiss не передан → у вью нет замыкания закрытия")
+    @Test("onDismiss not passed → the view has no dismiss closure")
     func viewWithoutDismissBuilds() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
         let view = MothView(store: moth, theme: MothTheme.system)
@@ -46,7 +46,7 @@ struct MothViewControllerTests {
     }
 
     /// Repeated dismiss mark does not call the closure a second time
-    @Test("закрытие отмечено дважды → onDismiss вызван один раз")
+    @Test("Dismissal marked twice → onDismiss called once")
     func onDismissRunsOnce() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
         var count = 0
@@ -59,7 +59,7 @@ struct MothViewControllerTests {
     }
 
     /// Without onDismiss the dismiss mark does nothing
-    @Test("onDismiss не передан, закрытие отмечено → без падения")
+    @Test("onDismiss not passed, dismissal marked → no crash")
     func notifyWithoutOnDismissDoesNothing() {
         let moth = Fixtures.makeMoth(suite: Fixtures.Constants.suitePrefix + UUID().uuidString)
         let controller = MothViewController(moth: moth)

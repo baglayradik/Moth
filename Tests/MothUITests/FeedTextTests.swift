@@ -7,7 +7,7 @@ import Testing
 /// Feed text tests: launch problems banner and new entries pill
 struct FeedTextTests {
     /// Banner declines both numbers and makes them link buttons
-    @Test("6 ошибок и 16 медленных → русские формы, числа – ссылки на свои фильтры")
+    @Test("6 errors and 16 slow → Russian forms, numbers link to their filters")
     func bannerWithBothCountsLinksEachPart() {
         let text = FeedText.banner(errors: 6, slow: 16, locale: FeedTextTests.russian)
 
@@ -25,7 +25,7 @@ struct FeedTextTests {
     }
 
     /// Russian one, few and many forms for errors and slow requests, 11–14 are many
-    @Test("2, 21, 11 и 14 → «2 ошибки», «21 медленный запрос», «11 ошибок», «14 медленных»")
+    @Test("2, 21, 11 and 14 → Russian plural forms of errors and slow requests")
     func bannerUsesRussianPluralForms() {
         let russian = FeedTextTests.russian
 
@@ -48,7 +48,7 @@ struct FeedTextTests {
     }
 
     /// Part with a zero counter is hidden together with the conjunction
-    @Test("Ноль ошибок или ноль медленных → эта часть и «и» опущены")
+    @Test("Zero errors or zero slow → that part and the conjunction omitted")
     func bannerOmitsZeroPart() {
         let russian = FeedTextTests.russian
         let onlyErrors = FeedText.banner(errors: 1, slow: .zero, locale: russian)
@@ -65,7 +65,7 @@ struct FeedTextTests {
     }
 
     /// English singular and plural forms
-    @Test("en: 1 и 16 → «1 error», «16 slow requests»")
+    @Test("en: 1 and 16 → «1 error», «16 slow requests»")
     func bannerUsesEnglishPluralForms() {
         let english = FeedTextTests.english
 
@@ -80,7 +80,7 @@ struct FeedTextTests {
     }
 
     /// New entries pill declines the number in Russian and English
-    @Test("Новые записи → «↑ 1 новая», «↑ 3 новые», «↑ 11 новых», en – «↑ 1 new», «↑ 5 new»")
+    @Test("New entries → Russian plural forms of ↑ N new, en – «↑ 1 new», «↑ 5 new»")
     func pendingTextUsesPluralForms() {
         let russian = FeedTextTests.russian
 
@@ -95,7 +95,7 @@ struct FeedTextTests {
     }
 
     /// Filter sheet label declines the entry count in Russian and English
-    @Test("Записи в выборке → «1 запись», «3 записи», «11 записей», en – «1 entry», «5 entries»")
+    @Test("Entries in the selection → Russian plural forms, en – «1 entry», «5 entries»")
     func filterTotalUsesPluralForms() {
         let russian = FeedTextTests.russian
         let english = FeedTextTests.english
@@ -112,7 +112,7 @@ struct FeedTextTests {
 
 extension FeedTextTests {
     /// Chip levels go from severe to simple, no selection → "all"
-    @Test("Нет выбора → «Уровень: все», инфо и ошибка → «Уровень: Ошибка, Инфо»")
+    @Test("No selection → Level: all, info and error → Level: Error, Info")
     func levelChipListsLevelsFromSevere() {
         let russian = FeedTextTests.russian
 
@@ -128,7 +128,7 @@ extension FeedTextTests {
     }
 
     /// Chip categories follow the sheet list order, no selection → only "Category"
-    @Test("Нет выбора → «Категория», push и network → в порядке списка шторки")
+    @Test("No selection → Category, push and network → in the sheet list order")
     func categoryChipFollowsChoicesOrder() {
         let russian = FeedTextTests.russian
         let choices = [LogCategory.network, LogCategory.push, LogCategory.analytics]

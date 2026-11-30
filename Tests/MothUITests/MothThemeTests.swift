@@ -8,7 +8,7 @@ import UIKit
 /// MothUI theme tests
 struct MothThemeTests {
     /// Theme with one color set keeps the rest system
-    @Test("Задан только accent → остальные цвета равны системным")
+    @Test("Only accent set → other colors equal the system ones")
     func partialThemeFallsBackToSystem() {
         var colors = MothTheme.Colors.system
         colors.accent = Color.red
@@ -28,13 +28,13 @@ struct MothThemeTests {
     }
 
     /// System theme uses system green for success
-    @Test("Системная тема → success равен systemGreen")
+    @Test("System theme → success equals systemGreen")
     func successColorDefaultsToSystemGreen() {
         #expect(MothTheme.Colors.system.success == Color(UIColor.systemGreen))
     }
 
     /// All built-in categories get their color from the theme dictionary
-    @Test("Встроенная категория → цвет из словаря темы")
+    @Test("Built-in category → color from the theme dictionary")
     func builtInCategoriesHaveThemeColors() {
         let colors = MothTheme.Colors.system
 
@@ -45,7 +45,7 @@ struct MothThemeTests {
     }
 
     /// Custom category without a dictionary color is colored by hue, as in the HTML export
-    @Test("Категория не из словаря → цвет по её оттенку")
+    @Test("Category not in the dictionary → color from its hue")
     func customCategoryUsesHue() {
         let category = LogCategory(rawValue: "payments")
         let expected = Color(hue: category.hue / 360, saturation: 0.655, brightness: 0.833)
@@ -54,7 +54,7 @@ struct MothThemeTests {
     }
 
     /// Theme dictionary color overrides the hue color
-    @Test("Категория задана в теме → цвет из темы")
+    @Test("Category set in the theme → color from the theme")
     func themeOverridesCategoryColor() {
         var colors = MothTheme.Colors.system
         colors.categories[LogCategory(rawValue: "payments")] = Color.purple

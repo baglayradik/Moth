@@ -44,7 +44,7 @@ private final class StubLogReader: LogReader {
 /// Tests of LogReader shorthands on a stub
 struct LogReaderTests {
     /// Shorthands without a query pass a whole-log query to the requirements
-    @Test("entries, count, clear и export без запроса → четыре запроса всего журнала")
+    @Test("entries, count, clear and export without a query → four whole-log queries")
     func shortcutsQueryWholeJournal() async throws {
         let stub = StubLogReader()
         let reader: any LogReader = stub

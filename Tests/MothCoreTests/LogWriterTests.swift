@@ -73,7 +73,7 @@ private final class StubLogWriter: LogWriter {
 /// Tests of LogWriter convenience methods on a stub
 struct LogWriterTests {
     /// Convenience method passes the level, text, category and user call site
-    @Test("info на заглушке → запись инфо с местом вызова в тесте")
+    @Test("info on the stub → info entry with the call site in the test")
     func infoForwardsCallerSource() {
         let writer: any LogWriter = StubLogWriter()
         let line = #line + 1
@@ -98,7 +98,7 @@ struct LogWriterTests {
     }
 
     /// Convenience method levels match their names
-    @Test("debug, warning, error → записи своих уровней")
+    @Test("debug, warning, error → entries of their own levels")
     func levelMethodsUseTheirLevels() {
         let stub = StubLogWriter()
         let writer: any LogWriter = stub
@@ -115,7 +115,7 @@ struct LogWriterTests {
     }
 
     /// Network convenience methods reach the protocol requirements
-    @Test("network и networkDecodingFailed → два запроса в заглушке")
+    @Test("network and networkDecodingFailed → two requests in the stub")
     func networkMethodsReachRequirements() throws {
         let stub = StubLogWriter()
         let writer: any LogWriter = stub

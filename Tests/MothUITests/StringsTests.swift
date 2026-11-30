@@ -6,7 +6,7 @@ import Testing
 /// MothUI text language selection tests
 struct StringsTests {
     /// Russian among the app languages gives the Russian translation
-    @Test("Приложение на русском → тексты на русском")
+    @Test("App in Russian → texts in Russian")
     func russianAppGetsRussian() {
         let bundle = Strings.bundle(for: ["ru-RU", "en"])
 
@@ -14,7 +14,7 @@ struct StringsTests {
     }
 
     /// First language without a translation is skipped, the next translated one is used
-    @Test("Первый язык без перевода → следующий язык приложения")
+    @Test("First language without a translation → next app language")
     func untranslatedLanguageIsSkipped() {
         let bundle = Strings.bundle(for: ["de", "ru"])
 
@@ -22,7 +22,7 @@ struct StringsTests {
     }
 
     /// No translated language → English
-    @Test("Языка приложения нет среди переводов → английский")
+    @Test("App language not among translations → English")
     func unknownLanguageFallsBackToEnglish() {
         let bundle = Strings.bundle(for: ["de"])
 

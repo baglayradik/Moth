@@ -20,7 +20,7 @@ final class ExportModelTests {
     }
 
     /// HTML file lies in the folder and is named by date
-    @Test("Выгрузка в HTML → файл с датой в имени и разметкой внутри")
+    @Test("Export to HTML → file with the date in its name and markup inside")
     func shareWritesHTMLFileWithDatedName() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
@@ -36,7 +36,7 @@ final class ExportModelTests {
     }
 
     /// Repeated export does not pile up files in the folder
-    @Test("Две выгрузки подряд → в папке ровно один файл")
+    @Test("Two exports in a row → exactly one file in the folder")
     func sharingTwiceLeavesOneFile() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
@@ -50,7 +50,7 @@ final class ExportModelTests {
     }
 
     /// JSONL with a filter has only matching entries
-    @Test("Выгрузка в JSONL с фильтром → в файле только записи категории")
+    @Test("Export to JSONL with a filter → only the category's entries in the file")
     func shareWithFiltersExportsOnlyMatchingEntries() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)
@@ -69,7 +69,7 @@ final class ExportModelTests {
     }
 
     /// Empty selection throws an error instead of giving an empty file
-    @Test("Выгрузка под фильтр без записей → ошибка empty, файла нет")
+    @Test("Export with a filter matching no entries → empty error, no file")
     func sharingEmptySelectionThrowsEmpty() async throws {
         let moth = Fixtures.makeMoth(suite: self.suite)
         let model = self.makeModel(moth: moth)

@@ -6,7 +6,7 @@ import Testing
 /// "Time" sheet quick range tests
 struct QuickRangeTests {
     /// Minutes and hour count back from the newest entry
-    @Test("5 мин, 15 мин, 1 час → диапазон длиной в столько, кончается на новейшей записи")
+    @Test("5 min, 15 min, 1 hour → range of that length ending at the newest entry")
     func durationRangesEndAtLatestEntry() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
         let start = Date(timeIntervalSince1970: Constants.launchStart)
@@ -26,7 +26,7 @@ struct QuickRangeTests {
     }
 
     /// "Whole launch" runs from the current launch start to the newest entry
-    @Test("Весь запуск → от начала запуска до новейшей записи")
+    @Test("Whole launch → from the launch start to the newest entry")
     func launchRangeStartsAtLaunch() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
         let start = Date(timeIntervalSince1970: Constants.launchStart)
@@ -35,7 +35,7 @@ struct QuickRangeTests {
     }
 
     /// Newest entry older than the launch start → empty range, not inverted
-    @Test("Новейшая запись до начала запуска → пустой диапазон от начала запуска")
+    @Test("Newest entry before the launch start → empty range from the launch start")
     func launchRangeAfterLatestIsEmpty() {
         let latest = Date(timeIntervalSince1970: Constants.launchStart)
         let start = Date(timeIntervalSince1970: Constants.latest)
@@ -44,7 +44,7 @@ struct QuickRangeTests {
     }
 
     /// No entries or no launch start → no range
-    @Test("Пустой журнал или неизвестное начало запуска → nil")
+    @Test("Empty log or unknown launch start → nil")
     func missingDatesGiveNoRange() {
         let latest = Date(timeIntervalSince1970: Constants.latest)
 

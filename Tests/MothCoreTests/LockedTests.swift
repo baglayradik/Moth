@@ -4,7 +4,7 @@ import Testing
 /// Tests of Locked state locking
 struct LockedTests {
     /// Concurrent increments from many tasks are not lost
-    @Test("Одновременные инкременты → итог равен числу инкрементов")
+    @Test("Concurrent increments → total equals the number of increments")
     func lockedSerializesConcurrentIncrements() async {
         let locked = Locked(Int.zero)
 
@@ -22,7 +22,7 @@ struct LockedTests {
     }
 
     /// Closure result is returned to the caller
-    @Test("Замыкание возвращает значение → withLock отдаёт его")
+    @Test("Closure returns a value → withLock returns it")
     func lockedReturnsBodyResult() {
         let locked = Locked(Constants.initialValue)
 

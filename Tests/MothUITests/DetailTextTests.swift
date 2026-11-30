@@ -7,7 +7,7 @@ import Testing
 /// Entry card text tests: body size, server address, source and launch
 struct DetailTextTests {
     /// Under a kilobyte whole bytes, above that tenths of a kilobyte
-    @Test("38 и 1536 байт → «38 Б» и «1,5 КБ», от 1024 – килобайты, по-английски «1.5 KB»")
+    @Test("38 and 1536 bytes → 38 B and 1.5 KB in Russian, kilobytes from 1024, en – «1.5 KB»")
     func sizeUsesBytesThenKilobytes() {
         let russian = DetailTextTests.russian
 
@@ -20,7 +20,7 @@ struct DetailTextTests {
     }
 
     /// Unit is chosen after rounding, almost a megabyte is not shown as 1024 KB
-    @Test("1 048 575 байт → «1,0 МБ», а не «1024,0 КБ»")
+    @Test("1 048 575 bytes → 1.0 MB, not 1024.0 KB")
     func sizeRoundsBeforeChoosingUnit() {
         let russian = DetailTextTests.russian
 
@@ -29,7 +29,7 @@ struct DetailTextTests {
     }
 
     /// Server address is scheme, host and port without path and query
-    @Test("Адрес с путём, query и портом → схема, хост и порт")
+    @Test("Address with path, query and port → scheme, host and port")
     func originDropsPathAndQuery() {
         #expect(
             DetailText.origin(of: "https://api.example.com/api/v1/login?next=1")
@@ -39,14 +39,14 @@ struct DetailTextTests {
     }
 
     /// Address without a host is shown as is
-    @Test("Адрес без хоста → сам адрес")
+    @Test("Address without a host → the address itself")
     func originWithoutHostIsWholeURL() {
         #expect(DetailText.origin(of: "/relative/path") == "/relative/path")
         #expect(DetailText.origin(of: "not a url") == "not a url")
     }
 
     /// Source is the file name without folders and the line number
-    @Test("Файл с папкой и строка → «PaymentService.swift:88»")
+    @Test("File with a folder and line → «PaymentService.swift:88»")
     func sourceShowsFileNameAndLine() {
         let source = LogSource(
             file: "Payments/PaymentService.swift",
@@ -58,7 +58,7 @@ struct DetailTextTests {
     }
 
     /// Launch shows version and build as the feed separator, then date with time
-    @Test("Версия и сборка, только сборка, ничего → «1.2 (34) · дата», «(512) · дата», дата")
+    @Test("Version and build, build only, nothing → «1.2 (34) · date», «(512) · date», date")
     @MainActor func launchShowsSeparatorVersionAndDateTime() throws {
         let date = Date(timeIntervalSince1970: DetailTextTests.launchTime)
         let utc = try #require(TimeZone(identifier: "UTC"))
@@ -87,7 +87,7 @@ struct DetailTextTests {
 
 extension DetailTextTests {
     /// Entry time is shown in the selected time zone
-    @Test("Одна дата в UTC и в Токио → «22:13:20.000» и «07:13:20.000»")
+    @Test("One date in UTC and in Tokyo → «22:13:20.000» and «07:13:20.000»")
     @MainActor func entryTimeFollowsTimeZone() throws {
         let date = Date(timeIntervalSince1970: DetailTextTests.launchTime)
         let utc = try #require(TimeZone(identifier: "UTC"))

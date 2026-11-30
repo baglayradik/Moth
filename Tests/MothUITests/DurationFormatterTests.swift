@@ -12,7 +12,7 @@ struct DurationFormatterTests {
     private let english = Locale(identifier: "en_US")
 
     /// Period is shown with at most two time units in the locale language
-    @Test("Периоды → «45 с», «5 мин», «1 ч 20 мин», en – «5 min»")
+    @Test("Periods → 45 s, 5 min, 1 h 20 min in Russian, en – «5 min»")
     func spanUsesTwoUnitsAtMost() {
         #expect(DurationFormatter(duration: 45, locale: self.russian).span == "45 с")
         #expect(DurationFormatter(duration: 300, locale: self.russian).span == "5 мин")

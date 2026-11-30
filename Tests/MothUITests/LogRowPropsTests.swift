@@ -7,7 +7,7 @@ import Testing
 /// Feed row content tests
 struct LogRowPropsTests {
     /// Successful request shows code, method and duration, subtitle is the host
-    @Test("Успешный запрос → код success, метод, длительность, хост в подзаголовке")
+    @Test("Successful request → success code, method, duration, host in the subtitle")
     func networkSuccessHasStatusMethodDuration() {
         let entry = LogRowPropsTests.entry(
             network: LogRowPropsTests.record(code: 200, duration: 0.08)
@@ -37,7 +37,7 @@ struct LogRowPropsTests {
     }
 
     /// Request without a response shows a "No response" badge in the error color
-    @Test("Запрос без ответа → бейдж «Нет ответа» с тоном error")
+    @Test("Request without a response → No response badge with error tone")
     func noResponseIsErrorBadge() {
         let entry = LogRowPropsTests.entry(
             network: LogRowPropsTests.record(code: nil, duration: nil)
@@ -51,7 +51,7 @@ struct LogRowPropsTests {
     }
 
     /// Result tone follows the status level: 3xx warning, 5xx error
-    @Test("Ответ 301 → warning, 503 → error")
+    @Test("Response 301 → warning, 503 → error")
     func outcomeToneFollowsStatusLevel() {
         func badge(_ code: Int) -> LogRow.Badges.Item? {
             let entry = LogRowPropsTests.entry(
@@ -74,7 +74,7 @@ struct LogRowPropsTests {
     }
 
     /// Parsing error shows the status name, not the response code
-    @Test("Ошибка разбора → бейдж «Ошибка разбора» с тоном error")
+    @Test("Parse error → Parse error badge with error tone")
     func decodingFailureShowsReasonInErrorTone() {
         let entry = LogRowPropsTests.entry(
             network: LogRowPropsTests.record(code: 200, duration: nil, decodingError: "bad")
@@ -87,7 +87,7 @@ struct LogRowPropsTests {
     }
 
     /// Duration from the threshold is a warning, from three thresholds an error
-    @Test("Длительность >= порога → warning, >= 3 порогов → error, меньше → neutral")
+    @Test("Duration >= threshold → warning, >= 3 thresholds → error, less → neutral")
     func slowDurationTones() {
         func tone(_ duration: TimeInterval) -> LogRow.Badges.Tone? {
             let entry = LogRowPropsTests.entry(
@@ -104,7 +104,7 @@ struct LogRowPropsTests {
     }
 
     /// Regular entry shows message, category and level badge under the time
-    @Test("Ошибка → сообщение в заголовке, только категория, бейдж уровня, ряд бейджей пуст")
+    @Test("Error → message in the title, category only, level badge, badge row empty")
     func logEntryHasLevelBadgeAndCategorySubtitle() {
         let entry = LogRowPropsTests.entry(network: nil)
 
@@ -124,7 +124,7 @@ struct LogRowPropsTests {
     }
 
     /// Level badge only on warnings and errors, requests included
-    @Test("Отладка и инфо → без бейджа, предупреждение → бейдж, запрос с ошибкой → бейдж")
+    @Test("Debug and info → no badge, warning → badge, failed request → badge")
     func levelBadgeOnlyForWarningsAndErrors() {
         func level(_ level: LogLevel) -> LogRow.Badges.Item? {
             return LogRowPropsTests.make(LogRowPropsTests.entry(network: nil, level: level)).level
@@ -148,7 +148,7 @@ struct LogRowPropsTests {
     }
 
     /// Address without a path gives the title "/", with query "/?q=1"
-    @Test("URL без пути → заголовок «/», с query → «/?q=1»")
+    @Test("URL without a path → title «/», with query → «/?q=1»")
     func urlWithoutPathTitleIsSlash() {
         func title(_ url: String) -> String {
             let entry = LogRowPropsTests.entry(
@@ -163,7 +163,7 @@ struct LogRowPropsTests {
     }
 
     /// Address without scheme and host is shown in full in both title and subtitle
-    @Test("Адрес без хоста → подзаголовок и заголовок – весь адрес")
+    @Test("Address without a host → subtitle and title are the whole address")
     func urlWithoutHostShowsWholeAddress() {
         let entry = LogRowPropsTests.entry(
             network: LogRowPropsTests.record(url: "not a url", code: 200, duration: nil)
@@ -176,7 +176,7 @@ struct LogRowPropsTests {
     }
 
     /// Empty method gives no method badge
-    @Test("Пустой метод → бейджа метода нет")
+    @Test("Empty method → no method badge")
     func emptyMethodHasNoMethodBadge() {
         let entry = LogRowPropsTests.entry(
             network: LogRowPropsTests.record(code: 200, duration: 0.08, method: "")
@@ -188,7 +188,7 @@ struct LogRowPropsTests {
     }
 
     /// Duration is rounded before the unit is chosen and formatted per locale
-    @Test("Длительность → «80 мс», «0 мс», «1,50 с», «1,00 с» для 0,9996 с, en – «1.00 s»")
+    @Test("Duration → 80 ms, 0 ms, 1.50 s, 1.00 s for 0.9996 s in Russian, en – «1.00 s»")
     func durationFormatsAndRoundsBeforeChoosingUnit() {
         let russian = Locale(identifier: "ru_RU")
         let english = Locale(identifier: "en_US")

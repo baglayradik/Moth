@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 struct NavigationBarResetTests {
     /// App appearance on the navigation bar is replaced with the system one
-    @Test("навбар покрашен приложением → фон, заголовок и непрозрачность сброшены")
+    @Test("Nav bar styled by the app → background, title and translucency reset")
     func appStylingIsReplacedWithSystemDefaults() {
         let bar = UINavigationBar()
         let painted = UINavigationBarAppearance()
@@ -29,7 +29,7 @@ struct NavigationBarResetTests {
     }
 
     /// Button color stays the app color
-    @Test("у навбара цвет кнопок приложения → цвет кнопок сохранён")
+    @Test("Nav bar has the app's button color → button color kept")
     func appTintIsKept() {
         let bar = UINavigationBar()
         bar.tintColor = UIColor.purple

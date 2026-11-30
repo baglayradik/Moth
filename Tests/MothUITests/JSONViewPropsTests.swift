@@ -11,7 +11,7 @@ struct JSONViewPropsTests {
     ])
 
     /// Expanded tree shows root and container brackets, paths with dots and indices
-    @Test("Раскрытое дерево → скобки, пути через точки и индексы, отступы по глубине")
+    @Test("Expanded tree → brackets, dotted paths and indices, indents by depth")
     func expandedTreeShowsBracketsAndPaths() {
         let expanded: Set<[Int]> = [[0], [0, 0]]
         let nodes = JSONView.nodes(of: self.value, expanded: expanded)
@@ -26,7 +26,7 @@ struct JSONViewPropsTests {
     }
 
     /// Collapsed container is one line with brackets and element count
-    @Test("Свёрнутый массив → «[…] 1» между скобками корня")
+    @Test("Collapsed array → «[…] 1» between the root brackets")
     func collapsedContainerIsOneLine() {
         let nodes = JSONView.nodes(of: self.value, expanded: [])
 
@@ -35,7 +35,7 @@ struct JSONViewPropsTests {
     }
 
     /// Scalars as in JSON, commas after all elements except the last
-    @Test("Массив скаляров → JSON-текст значений, запятые кроме последнего")
+    @Test("Array of scalars → JSON text of values, commas except the last")
     func scalarsAreJSONTextWithCommas() {
         let nodes = JSONView.nodes(
             of: LogValue.array([
@@ -53,7 +53,7 @@ struct JSONViewPropsTests {
     }
 
     /// Key with a dot and a nested path with the same text do not share an identifier
-    @Test("Ключ «a.b» и вложенный a → b → идентификаторы строк различны")
+    @Test("Key «a.b» and nested a → b → row identifiers differ")
     func dottedKeyDoesNotCollideWithNestedPath() {
         let value = LogValue.object([
             "a.b": LogValue.int(1),
@@ -66,7 +66,7 @@ struct JSONViewPropsTests {
     }
 
     /// Scalar root is one node with an empty path
-    @Test("Скалярный корень → один узел с пустым путём")
+    @Test("Scalar root → one node with an empty path")
     func scalarRootIsSingleNode() {
         let nodes = JSONView.nodes(of: LogValue.int(7), expanded: [])
 
@@ -75,7 +75,7 @@ struct JSONViewPropsTests {
     }
 
     /// Copied JSON is formatted, keys sorted, slashes not escaped
-    @Test("Объект → JSON с отступами, ключами по алфавиту и слэшами без экранирования")
+    @Test("Object → indented JSON, keys sorted, slashes unescaped")
     func copiedTextIsPrettyJSON() {
         let value = LogValue.object([
             "b": LogValue.int(1),

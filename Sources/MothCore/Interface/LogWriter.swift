@@ -7,7 +7,6 @@ public protocol LogWriter: Sendable {
         level: LogLevel,
         message: String,
         category: LogCategory,
-        metadata: [String: String],
         payload: (any LogPayload)?,
         source: LogSource
     )
@@ -42,7 +41,6 @@ extension LogWriter {
         level: LogLevel,
         message: String,
         category: LogCategory = .general,
-        metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
         file: String = #fileID,
         function: String = #function,
@@ -52,7 +50,6 @@ extension LogWriter {
             level: level,
             message: message,
             category: category,
-            metadata: metadata,
             payload: payload,
             source: LogSource(file: file, function: function, line: line)
         )
@@ -62,7 +59,6 @@ extension LogWriter {
     public func debug(
         _ message: String,
         category: LogCategory = .general,
-        metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
         file: String = #fileID,
         function: String = #function,
@@ -72,7 +68,6 @@ extension LogWriter {
             level: .debug,
             message: message,
             category: category,
-            metadata: metadata,
             payload: payload,
             source: LogSource(file: file, function: function, line: line)
         )
@@ -82,7 +77,6 @@ extension LogWriter {
     public func info(
         _ message: String,
         category: LogCategory = .general,
-        metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
         file: String = #fileID,
         function: String = #function,
@@ -92,7 +86,6 @@ extension LogWriter {
             level: .info,
             message: message,
             category: category,
-            metadata: metadata,
             payload: payload,
             source: LogSource(file: file, function: function, line: line)
         )
@@ -102,7 +95,6 @@ extension LogWriter {
     public func warning(
         _ message: String,
         category: LogCategory = .general,
-        metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
         file: String = #fileID,
         function: String = #function,
@@ -112,7 +104,6 @@ extension LogWriter {
             level: .warning,
             message: message,
             category: category,
-            metadata: metadata,
             payload: payload,
             source: LogSource(file: file, function: function, line: line)
         )
@@ -122,7 +113,6 @@ extension LogWriter {
     public func error(
         _ message: String,
         category: LogCategory = .general,
-        metadata: [String: String] = [:],
         payload: (any LogPayload)? = nil,
         file: String = #fileID,
         function: String = #function,
@@ -132,7 +122,6 @@ extension LogWriter {
             level: .error,
             message: message,
             category: category,
-            metadata: metadata,
             payload: payload,
             source: LogSource(file: file, function: function, line: line)
         )

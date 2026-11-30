@@ -271,10 +271,14 @@ private func ids(_ entries: [LogEntry]) -> [UUID] {
         #expect(ids(result) == [hit.id])
     }
 
-    @Test("Search matches metadata value", arguments: StorageKind.allCases)
-    func searchMatchesMetadataValue(kind: StorageKind) async throws {
+    @Test("Search matches payload value", arguments: StorageKind.allCases)
+    func searchMatchesPayloadValue(kind: StorageKind) async throws {
         let storage = try self.makeStorage(kind)
-        let hit = Fixtures.entry(metadata: ["order": "A-1234"])
+        let hit = Fixtures.entry(
+            payload: AnyLogPayload(
+                LogValue.object(["order": LogValue.string("A-1234")])
+            )
+        )
         try await storage.append([hit, Fixtures.entry()])
 
         let result = try await storage.entries(matching: LogQuery(text: "a-1234"))

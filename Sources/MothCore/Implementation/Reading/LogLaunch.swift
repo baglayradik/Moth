@@ -8,16 +8,16 @@ package struct LogLaunch: Identifiable, Hashable, Sendable {
     /// Время записи о запуске
     package let date: Date
 
-    /// Метаданные записи о запуске: версия и сборка приложения, ОС и устройство
-    package let metadata: [String: String]
+    /// Сведения о запуске: версия и сборка приложения, ОС, устройство и значения приложения
+    package let info: [String: String]
 
     /// Версия приложения
     package var appVersion: String? {
-        return self.metadata[LaunchInfo.appVersionKey]
+        return self.info[LaunchInfo.appVersionKey]
     }
 
     /// Номер сборки приложения
     package var build: String? {
-        return self.metadata[LaunchInfo.buildKey]
+        return self.info[LaunchInfo.buildKey]
     }
 }

@@ -4,17 +4,17 @@ import SwiftUI
 
 /// Превью карточки
 struct DetailScreen_Previews: PreviewProvider {
-    /// Обычная запись с метаданными, одно значение замаскировано
+    /// Обычная запись с нагрузкой, одно значение замаскировано
     private static let plain = LogEntry(
         launchID: UUID(),
         level: LogLevel.error,
         category: LogCategory.general,
         message: Constants.message,
-        metadata: [
-            Constants.reasonKey: Constants.reasonValue,
-            Constants.phoneKey: Constants.phoneValue,
-        ],
-        source: LogSource(file: Constants.file, function: Constants.function, line: Constants.line)
+        source: LogSource(file: Constants.file, function: Constants.function, line: Constants.line),
+        payload: AnyLogPayload(LogValue.object([
+            Constants.reasonKey: LogValue.string(Constants.reasonValue),
+            Constants.phoneKey: LogValue.string(Constants.phoneValue),
+        ]))
     )
 
     /// Медленный запрос входа с замаскированным заголовком и JSON-телом

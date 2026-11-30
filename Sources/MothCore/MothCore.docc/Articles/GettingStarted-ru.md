@@ -27,7 +27,7 @@ let moth = Moth()
 ## Запись
 
 ```swift
-moth.info("Opened screen", category: .navigation, metadata: ["screen": "Home"])
+moth.info("Opened screen", category: .navigation, payload: #"{"screen":"Home"}"#)
 moth.error("Payment failed", category: "payments")
 moth.network(request: request, response: response, body: data, duration: 0.42)
 ```

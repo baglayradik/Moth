@@ -6,8 +6,8 @@ import Testing
 /// Тесты плоского списка узлов JSON-дерева
 struct JSONViewPropsTests {
     /// Объект с массивом объектов
-    private let value = JSONValue.object([
-        "items": JSONValue.array([JSONValue.object(["id": JSONValue.int(1)])]),
+    private let value = LogValue.object([
+        "items": LogValue.array([LogValue.object(["id": LogValue.int(1)])]),
     ])
 
     /// Раскрытое дерево показывает скобки корня и контейнеров, пути через точки и индексы
@@ -38,11 +38,11 @@ struct JSONViewPropsTests {
     @Test("Массив скаляров → JSON-текст значений, запятые кроме последнего")
     func scalarsAreJSONTextWithCommas() {
         let nodes = JSONView.nodes(
-            of: JSONValue.array([
-                JSONValue.string("a"),
-                JSONValue.null,
-                JSONValue.bool(true),
-                JSONValue.double(1.5),
+            of: LogValue.array([
+                LogValue.string("a"),
+                LogValue.null,
+                LogValue.bool(true),
+                LogValue.double(1.5),
             ]),
             expanded: []
         )
@@ -55,9 +55,9 @@ struct JSONViewPropsTests {
     /// Ключ с точкой и вложенный путь с тем же текстом не делят идентификатор
     @Test("Ключ «a.b» и вложенный a → b → идентификаторы строк различны")
     func dottedKeyDoesNotCollideWithNestedPath() {
-        let value = JSONValue.object([
-            "a.b": JSONValue.int(1),
-            "a": JSONValue.object(["b": JSONValue.int(2)]),
+        let value = LogValue.object([
+            "a.b": LogValue.int(1),
+            "a": LogValue.object(["b": LogValue.int(2)]),
         ])
         let nodes = JSONView.nodes(of: value, expanded: [[0]])
 
@@ -68,7 +68,7 @@ struct JSONViewPropsTests {
     /// Скалярный корень – один узел с пустым путём
     @Test("Скалярный корень → один узел с пустым путём")
     func scalarRootIsSingleNode() {
-        let nodes = JSONView.nodes(of: JSONValue.int(7), expanded: [])
+        let nodes = JSONView.nodes(of: LogValue.int(7), expanded: [])
 
         #expect(nodes.map(\.path) == [""])
         #expect(nodes.first?.key == nil)
@@ -77,9 +77,9 @@ struct JSONViewPropsTests {
     /// Скопированный JSON отформатирован, ключи по алфавиту, слэши не экранированы
     @Test("Объект → JSON с отступами, ключами по алфавиту и слэшами без экранирования")
     func copiedTextIsPrettyJSON() {
-        let value = JSONValue.object([
-            "b": JSONValue.int(1),
-            "a": JSONValue.string("x/y"),
+        let value = LogValue.object([
+            "b": LogValue.int(1),
+            "a": LogValue.string("x/y"),
         ])
 
         #expect(JSONView.text(of: value) == "{\n  \"a\" : \"x/y\",\n  \"b\" : 1\n}")

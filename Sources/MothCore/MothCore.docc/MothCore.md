@@ -57,7 +57,7 @@ moth.network(request: request, response: response, body: data, duration: 0.42)
 ### Payload Values
 
 - ``AnyLogPayload``
-- ``JSONValue``
+- ``LogValue``
 
 ### Документация на русском
 

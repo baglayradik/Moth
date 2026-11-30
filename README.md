@@ -40,7 +40,7 @@ import MothUI
 ```swift
 let moth = Moth()
 
-moth.info("Opened screen", category: .navigation, metadata: ["screen": "Home"])
+moth.info("Opened screen", category: .navigation, payload: #"{"screen":"Home"}"#)
 moth.error("Payment failed", category: "payments")
 
 // Network traffic from your URLSession layer
@@ -118,13 +118,13 @@ let moth = Moth(configuration: Moth.Configuration(
     ),
     sinks: [OSLogSink()],
     categories: ["payments", "auth"],                   // shown in the settings screen
-    launchMetadata: ["build": "1234"],
+    launchInfo: ["environment": "staging"],             // shown in the launch card
     slowRequestThreshold: 2,                            // seconds
     timeZone: TimeZone(identifier: "Europe/Moscow")!    // time in the viewer and HTML export
 ))
 
 moth.info("Order created", category: "payments", payload: Order(id: "42", total: 9.99))
-moth.info("Push received", category: .push, payload: JSONValue.object(["id": .string("7")]))
+moth.info("Push received", category: .push, payload: #"{"id":"7"}"#)   // JSON text, shown as a tree
 ```
 
 Defaults: SQLite, 7 days and 50 MB, level `info`, `OSLogSink`, the device time zone.
@@ -134,7 +134,7 @@ size limits in the viewer settings, the choice is saved on the device and applie
 The same screen switches the time zone of the feed, the entry screen and the HTML export between
 the configured one, the system one and UTC.
 
-Masking hides the values of the listed `keys` (metadata, query, forms, JSON) and `headers`.
+Masking hides the values of the listed `keys` (query, forms, JSON payloads) and `headers`.
 `Moth.Masking.defaultHeaders` are `authorization`, `cookie` and `set-cookie`. Passing your own
 `headers` replaces them, so build on `defaultHeaders` as above to keep them. Pass `masking: nil`
 to turn masking off.

@@ -429,7 +429,7 @@ const strings = {
     all: 'All', search: 'Search message, URL, body…', searchLabel: 'Search', time: 'Time', level: 'Level',
     category: 'Category', message: 'Message', duration: 'Duration', empty: 'No entries match the filters', request: 'Request',
     response: 'Response', timing: 'Timing', network: 'Network', parsing: 'Parsing', copyCurl: 'Copy cURL', copyJson: 'Copy JSON',
-    copied: 'Copied', metadata: 'Metadata', failure: 'Failure', noResponse: 'no response', hintSelect: 'select',
+    copied: 'Copied', failure: 'Failure', noResponse: 'no response', hintSelect: 'select',
     hintSearch: 'search', hintClear: 'clear', footer: 'Exported by Moth · masked values are hidden', slow: 'Slow',
     slowHint: 'Requests slower than {n} s', copyLink: 'Copy link', linkCopied: 'Link to the entry copied', close: 'Close details',
     selectHint: 'Select an entry to see its details', clearRange: 'Clear time range',
@@ -448,7 +448,7 @@ const strings = {
     all: 'Все', search: 'Поиск по сообщению, URL, телу…', searchLabel: 'Поиск', time: 'Время', level: 'Уровень',
     category: 'Категория', message: 'Сообщение', duration: 'Длительность', empty: 'Нет записей под фильтры',
     request: 'Запрос', response: 'Ответ', timing: 'Время выполнения', network: 'Сеть', parsing: 'Разбор', copyCurl: 'Скопировать cURL',
-    copyJson: 'Скопировать JSON', copied: 'Скопировано', metadata: 'Метаданные', failure: 'Ошибка', noResponse: 'нет ответа',
+    copyJson: 'Скопировать JSON', copied: 'Скопировано', failure: 'Ошибка', noResponse: 'нет ответа',
     hintSelect: 'выбор', hintSearch: 'поиск', hintClear: 'сброс',
     footer: 'Выгружено Moth · скрытые значения замаскированы', slow: 'Медленные', slowHint: 'Запросы дольше {n} с',
     copyLink: 'Ссылка', linkCopied: 'Ссылка на запись скопирована', close: 'Закрыть подробности', selectHint: 'Выберите запись, чтобы увидеть подробности',
@@ -567,13 +567,13 @@ const clockOf = ms => {
 };
 const clockAt = ms => clockOf(ms).slice(0, 8);
 
-// Запуски: известные ключи записи о запуске отдельными полями, остальные метаданные как есть
+// Запуски: известные ключи записи о запуске отдельными полями, остальные сведения как есть
 const KNOWN_LAUNCH_KEYS = ['app_version', 'build', 'os', 'device'];
 const launches = data.launches.map(raw => {
-  const metadata = raw.metadata || {};
+  const info = raw.info || {};
   const t = Date.parse(raw.date);
-  return { id: raw.id, t, clock: clockOf(t), metadata, appVersion: metadata.app_version || '', build: metadata.build || '',
-    os: metadata.os || '', device: metadata.device || '' };
+  return { id: raw.id, t, clock: clockOf(t), info, appVersion: info.app_version || '', build: info.build || '',
+    os: info.os || '', device: info.device || '' };
 });
 const launchById = new Map(launches.map(launch => [launch.id, launch]));
 const versionOf = launch => launch.appVersion ? `${launch.appVersion}${launch.build ? ` (${launch.build})` : ''}` : '';
@@ -586,7 +586,7 @@ const entries = data.entries.map(raw => {
     t: Date.parse(raw.date), net, path: '', dur: 0, hasDur: false, slow: 0,
     // Часы считаются при первом показе, чтобы большой лог открывался быстро
     get clock() { return this.cachedClock || (this.cachedClock = clockOf(this.t)); } };
-  let hay = `${raw.message} ${raw.category} ${Object.values(raw.metadata || {}).join(' ')}`;
+  let hay = `${raw.message} ${raw.category}`;
   if (net) {
     view.path = pathOf(net.request.url);
     view.hasDur = net.duration != null;
@@ -1020,8 +1020,6 @@ function detailHTML(entry, print = false) {
       + pane('curl', `<div class="section"><pre class="mono">${rich(curlOf(net))}</pre></div>`));
   }
   if (!net && raw.payload) { html.push(section(`${s.payload} · ${raw.payload.kind}`, jsonValueTree(raw.payload.value, print))); }
-  const metadata = Object.entries(raw.metadata || {});
-  if (metadata.length) { html.push(section(s.metadata, kv(metadata))); }
   html.push(section(s.source, `<div class="src mono">${esc(raw.source.file)}:${raw.source.line} · ${esc(raw.source.function)}</div>`));
   html.push(net
     ? `<div class="actions"><button class="btn dark" type="button" data-action="curl">${icon('copy')}${esc(s.copyCurl)}</button><button class="btn" type="button" data-action="json">${esc(s.copyJson)}</button></div>`
@@ -1112,8 +1110,8 @@ function renderHeader() {
   const launch = headLaunch();
   const tabs = [['all', s.allLaunches], ...launches.slice().reverse().map(item => [item.id, `${s.launch} ${item.clock.slice(0, 5)}`])];
   $('#tabs').innerHTML = tabs.map(([id, title]) => `<button class="tab" type="button" role="tab" data-launch="${esc(id)}" aria-selected="${state.launch === id}">${esc(title)}</button>`).join('');
-  // Метаданные приложения, кроме известных ключей, идут в карточку как есть, environment – с точкой
-  const extra = Object.entries(launch.metadata).filter(([key]) => !KNOWN_LAUNCH_KEYS.includes(key))
+  // Сведения приложения, кроме известных ключей, идут в карточку как есть, environment – с точкой
+  const extra = Object.entries(launch.info).filter(([key]) => !KNOWN_LAUNCH_KEYS.includes(key))
     .map(([key, value]) => [key, key === 'environment' ? `<span class="env ${esc(value)}">${esc(value)}</span>` : esc(value)]);
   const rows = [[s.os, esc(launch.os)], [s.appVersion, esc(launch.appVersion)], [s.build, esc(launch.build)], ...extra,
     [s.launched, launch.clock.slice(0, 8)]].filter(([, value]) => value);

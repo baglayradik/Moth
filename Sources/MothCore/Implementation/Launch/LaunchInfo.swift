@@ -5,10 +5,10 @@ enum LaunchInfo {
     /// Сообщение записи о запуске
     static let message = "App launched"
 
-    /// Ключ версии приложения в метаданных записи о запуске
+    /// Ключ версии приложения в сведениях о запуске
     static let appVersionKey = "app_version"
 
-    /// Ключ сборки приложения в метаданных записи о запуске
+    /// Ключ сборки приложения в сведениях о запуске
     static let buildKey = "build"
 
     /// Признак записи о запуске приложения
@@ -16,18 +16,34 @@ enum LaunchInfo {
         return entry.category == .lifecycle && entry.message == LaunchInfo.message
     }
 
-    /// Метаданные записи о запуске: версия и сборка приложения, версия ОС и модель устройства
+    /// Сведения о запуске: версия и сборка приложения, версия ОС и модель устройства
     /// Версия и сборка берутся из Info.plist, а при отсутствии значения ключ не пишется
     /// - parameter info: Содержимое Info.plist приложения
-    static func metadata(info: [String: Any]? = Bundle.main.infoDictionary) -> [String: String] {
-        var metadata = [
+    static func values(info: [String: Any]? = Bundle.main.infoDictionary) -> [String: String] {
+        var values = [
             Constants.osKey: LaunchInfo.operatingSystem(),
             Constants.deviceKey: LaunchInfo.deviceModel(),
         ]
-        metadata[LaunchInfo.appVersionKey] = info?[Constants.shortVersionKey] as? String
-        metadata[LaunchInfo.buildKey] = info?[Constants.bundleVersionKey] as? String
+        values[LaunchInfo.appVersionKey] = info?[Constants.shortVersionKey] as? String
+        values[LaunchInfo.buildKey] = info?[Constants.bundleVersionKey] as? String
 
-        return metadata
+        return values
+    }
+
+    /// Строковые сведения из нагрузки записи о запуске, nil – в нагрузке нет JSON-объекта
+    /// - parameter entry: Запись о запуске
+    static func info(of entry: LogEntry) -> [String: String]? {
+        guard case let LogValue.object(object)? = entry.payload?.value else {
+            return nil
+        }
+
+        return object.compactMapValues { value in
+            guard case let LogValue.string(text) = value else {
+                return nil
+            }
+
+            return text
+        }
     }
 }
 
@@ -85,10 +101,10 @@ private extension LaunchInfo {
 
 private extension LaunchInfo {
     enum Constants {
-        /// Ключ версии ОС в метаданных
+        /// Ключ версии ОС в сведениях о запуске
         static let osKey = "os"
 
-        /// Ключ модели устройства в метаданных
+        /// Ключ модели устройства в сведениях о запуске
         static let deviceKey = "device"
 
         /// Ключ версии приложения в Info.plist

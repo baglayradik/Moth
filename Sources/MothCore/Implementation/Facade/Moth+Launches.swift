@@ -10,7 +10,11 @@ extension Moth {
         let entries = try await self.launchEntries(of: nil)
 
         return entries.reversed().map { entry in
-            return LogLaunch(id: entry.launchID, date: entry.date, metadata: entry.metadata)
+            return LogLaunch(
+                id: entry.launchID,
+                date: entry.date,
+                info: LaunchInfo.info(of: entry) ?? [:]
+            )
         }
     }
 }

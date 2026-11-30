@@ -18,7 +18,6 @@ struct LogTruncator: Sendable {
     func truncated(_ entry: LogEntry) -> LogEntry {
         var entry = entry
         entry.message = self.truncatedText(entry.message)
-        entry.metadata = entry.metadata.mapValues(self.truncatedText)
         entry.payload = entry.payload.map { payload in
             return AnyLogPayload(kind: payload.kind, value: self.truncatedPayload(payload.value))
         }
@@ -34,7 +33,7 @@ private extension LogTruncator {
     func texts(of entry: LogEntry) -> [String] {
         let payloadTexts = entry.payload?.value.stringLeaves ?? []
 
-        return [entry.message] + entry.metadata.values + payloadTexts
+        return [entry.message] + payloadTexts
     }
 
     /// Проверяет, что текст больше лимита
@@ -43,7 +42,7 @@ private extension LogTruncator {
     }
 
     /// Рекурсивно обрезает строки полезной нагрузки
-    func truncatedPayload(_ value: JSONValue) -> JSONValue {
+    func truncatedPayload(_ value: LogValue) -> LogValue {
         switch value {
         case let .string(text):
             return .string(self.truncatedText(text))

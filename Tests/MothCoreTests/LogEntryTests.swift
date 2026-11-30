@@ -39,8 +39,8 @@ struct LogEntryTests {
         let encoded = try JSONEncoder.moth().encode(Fixtures.fixedEntry)
         let expected = try Fixtures.data(Constants.entryFixture)
 
-        #expect(try JSONDecoder().decode(JSONValue.self, from: encoded)
-            == JSONDecoder().decode(JSONValue.self, from: expected))
+        #expect(try JSONDecoder().decode(LogValue.self, from: encoded)
+            == JSONDecoder().decode(LogValue.self, from: expected))
     }
 
     @Test("Entry decodes from the v1 fixture")

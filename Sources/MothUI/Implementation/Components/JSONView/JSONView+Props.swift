@@ -31,11 +31,11 @@ extension JSONView {
         let hasComma: Bool
 
         /// Значение узла целиком, для копирования
-        let value: JSONValue
+        let value: LogValue
     }
 
     /// Строки дерева в синтаксисе JSON: корень всегда раскрыт, у свёрнутых контейнеров нет детей
-    nonisolated static func nodes(of value: JSONValue, expanded: Set<[Int]>) -> [Node] {
+    nonisolated static func nodes(of value: LogValue, expanded: Set<[Int]>) -> [Node] {
         let root = Entry(key: nil, index: nil, path: String(), value: value)
 
         guard JSONView.isContainer(value) else {
@@ -57,7 +57,7 @@ extension JSONView {
 
 extension JSONView {
     /// Отформатированный JSON для копирования: отступы, ключи по алфавиту, слэши без экранирования
-    nonisolated static func text(of value: JSONValue) -> String {
+    nonisolated static func text(of value: LogValue) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [
             JSONEncoder.OutputFormatting.prettyPrinted,
@@ -88,11 +88,11 @@ private extension JSONView {
         let path: String
 
         /// Значение элемента
-        let value: JSONValue
+        let value: LogValue
     }
 
     /// Является ли значение объектом или массивом
-    nonisolated static func isContainer(_ value: JSONValue) -> Bool {
+    nonisolated static func isContainer(_ value: LogValue) -> Bool {
         switch value {
         case .object, .array:
             return true
@@ -103,13 +103,18 @@ private extension JSONView {
     }
 
     /// Элементы контейнера по порядку: ключи объекта по алфавиту, элементы массива по номеру
-    nonisolated static func entries(of value: JSONValue, path: String) -> [Entry] {
+    nonisolated static func entries(of value: LogValue, path: String) -> [Entry] {
         switch value {
         case let .object(object):
             return object.keys.sorted().map { key in
                 let childPath = path.isEmpty ? key : path + Constants.separator + key
 
-                return Entry(key: key, index: nil, path: childPath, value: object[key] ?? JSONValue.null)
+                return Entry(
+                    key: key,
+                    index: nil,
+                    path: childPath,
+                    value: object[key] ?? LogValue.null
+                )
             }
 
         case let .array(array):
@@ -261,7 +266,7 @@ private extension JSONView {
     }
 
     /// Открывающая и закрывающая скобки контейнера
-    nonisolated static func brackets(of value: JSONValue) -> (open: String, close: String) {
+    nonisolated static func brackets(of value: LogValue) -> (open: String, close: String) {
         switch value {
         case .array:
             return (Constants.indexOpen, Constants.indexClose)

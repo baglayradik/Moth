@@ -13,10 +13,10 @@ struct JSONView: View {
     @State private var expanded = Set<[Int]>()
 
     /// Показываемое значение
-    private let value: JSONValue
+    private let value: LogValue
 
     /// Создаёт дерево по значению, все контейнеры свёрнуты
-    init(value: JSONValue) {
+    init(value: LogValue) {
         self.value = value
     }
 
@@ -115,7 +115,7 @@ private extension JSONView {
     }
 
     /// Текст для копирования: строка как есть, остальное JSON с отступами
-    func copyText(of value: JSONValue) -> String {
+    func copyText(of value: LogValue) -> String {
         if case let .string(string) = value {
             return string
         }
@@ -123,7 +123,7 @@ private extension JSONView {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [JSONEncoder.OutputFormatting.prettyPrinted, .sortedKeys]
 
-        // Скаляры верхнего уровня кодируются с iOS 13, ошибки здесь невозможны для JSONValue
+        // Скаляры верхнего уровня кодируются с iOS 13, ошибки здесь невозможны для LogValue
         guard let data = try? encoder.encode(value) else {
             return String()
         }
@@ -184,9 +184,11 @@ struct JSONView_Previews: PreviewProvider {
     static var previews: some View {
         ForEach([ColorScheme.light, ColorScheme.dark], id: \.self) { scheme in
             JSONView(
-                value: JSONValue.object([
-                    "name": JSONValue.string("Moth"),
-                    "items": JSONValue.array([JSONValue.object(["id": JSONValue.int(1)])]),
+                value: LogValue.object([
+                    "name": LogValue.string("Moth"),
+                    "items": LogValue.array([
+                        LogValue.object(["id": LogValue.int(1)]),
+                    ]),
                 ])
             )
             .padding()

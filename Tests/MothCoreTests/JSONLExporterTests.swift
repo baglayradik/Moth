@@ -44,12 +44,12 @@ final class JSONLExporterTests: Sendable {
         let masking = Moth.Masking(keys: ["phone"], storesUnmasked: true)
         let moth = self.makeMoth(masking: masking)
 
-        moth.info("Call", metadata: ["phone": Fixtures.Constants.phone])
+        moth.info("Call", payload: Fixtures.phonePayload(Fixtures.Constants.phone))
 
         let stored = try await moth.entries(matching: LogQuery(text: "Call"))
         let json = String(decoding: try await moth.export(.jsonl), as: UTF8.self)
 
-        #expect(stored.first?.metadata["phone"] == Fixtures.Constants.phone)
+        #expect(stored.first?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.phone))
         #expect(json.contains("\"phone\":\"\(Fixtures.Constants.maskedPhone)\""))
         #expect(json.contains(Fixtures.Constants.phone) == false)
     }
@@ -62,7 +62,7 @@ final class JSONLExporterTests: Sendable {
 
         let raw = Moth.Masking(keys: ["phone"], storesUnmasked: true)
         let first = self.makeSQLiteMoth(directory: directory, masking: raw)
-        first.info("Call", metadata: ["phone": Fixtures.Constants.phone])
+        first.info("Call", payload: Fixtures.phonePayload(Fixtures.Constants.phone))
         _ = try await first.entries()
 
         let second = self.makeSQLiteMoth(
@@ -112,13 +112,13 @@ final class JSONLExporterTests: Sendable {
 extension JSONLExporterTests {
     @Test("Filtered HTML export still shows app version")
     func filteredExportStillShowsAppVersion() async throws {
-        let moth = self.makeMoth(launchMetadata: [LaunchInfo.appVersionKey: Constants.version])
+        let moth = self.makeMoth(launchInfo: [LaunchInfo.appVersionKey: Constants.version])
         moth.log(level: .info, message: "Request", category: .network)
 
         let data = try await moth.export(.html, matching: LogQuery(categories: [.network]))
         let page = try HTMLExporterTests.embeddedPage(in: String(decoding: data, as: UTF8.self))
 
-        #expect(page.launches.first?.metadata?[LaunchInfo.appVersionKey] == Constants.version)
+        #expect(page.launches.first?.info?[LaunchInfo.appVersionKey] == Constants.version)
         #expect(page.entries.map(\.message) == ["Request"])
     }
 }
@@ -129,13 +129,13 @@ private extension JSONLExporterTests {
     /// Создаёт логгер в памяти с отдельным набором настроек
     func makeMoth(
         masking: Moth.Masking? = Moth.Masking(),
-        launchMetadata: [String: String] = [:]
+        launchInfo: [String: String] = [:]
     ) -> Moth {
         let configuration = Moth.Configuration(
             storage: .inMemory(limit: Constants.storageLimit),
             masking: masking,
             sinks: [],
-            launchMetadata: launchMetadata,
+            launchInfo: launchInfo,
             settingsSuiteName: self.suite
         )
 

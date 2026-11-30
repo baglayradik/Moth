@@ -1,5 +1,5 @@
 /// Any JSON value, the form every payload is stored in
-public enum JSONValue: Hashable, Sendable {
+public enum LogValue: Hashable, Sendable {
     /// JSON null
     case null
 
@@ -16,30 +16,30 @@ public enum JSONValue: Hashable, Sendable {
     case string(String)
 
     /// Array of values
-    case array([JSONValue])
+    case array([LogValue])
 
     /// Object with string keys
-    case object([String: JSONValue])
+    case object([String: LogValue])
 }
 
 // MARK: - Codable
 
-extension JSONValue: Codable {
+extension LogValue: Codable {
     /// Decodes the value as the first type that fits
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
 
         // Цепочки ?? ленивые и идут до первой удачи, их две, иначе Xcode не успевает вывести тип
-        let scalar: JSONValue? = (container.decodeNil() ? JSONValue.null : nil)
-            ?? (try? container.decode(Bool.self)).map(JSONValue.bool)
-            ?? (try? container.decode(Int64.self)).map(JSONValue.int)
+        let scalar: LogValue? = (container.decodeNil() ? LogValue.null : nil)
+            ?? (try? container.decode(Bool.self)).map(LogValue.bool)
+            ?? (try? container.decode(Int64.self)).map(LogValue.int)
       
-        let value: JSONValue? = scalar
-            ?? (try? container.decode(Double.self)).map(JSONValue.double)
-            ?? (try? container.decode(String.self)).map(JSONValue.string)
-            ?? (try? container.decode([JSONValue].self)).map(JSONValue.array)
+        let value: LogValue? = scalar
+            ?? (try? container.decode(Double.self)).map(LogValue.double)
+            ?? (try? container.decode(String.self)).map(LogValue.string)
+            ?? (try? container.decode([LogValue].self)).map(LogValue.array)
 
-        self = try value ?? JSONValue.object(container.decode([String: JSONValue].self))
+        self = try value ?? LogValue.object(container.decode([String: LogValue].self))
     }
 
     /// Encodes the value as plain JSON
@@ -73,7 +73,7 @@ extension JSONValue: Codable {
 
 // MARK: - Обход дерева
 
-extension JSONValue {
+extension LogValue {
     /// Строковые значения на любой глубине, без ключей объектов
     var stringLeaves: [String] {
         switch self {
@@ -94,7 +94,7 @@ extension JSONValue {
 
 // MARK: - LogPayload
 
-extension JSONValue: LogPayload {
+extension LogValue: LogPayload {
     /// Kind of a payload that is plain JSON
     public static let kind = "json"
 }

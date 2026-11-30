@@ -15,11 +15,11 @@ What testers see and can do in the viewer.
 
 - Capsules filter by level, category, time range and slow requests.
 - The time sheet has an activity strip: drag over it or tap a bar to pick a range.
-- Search in the bottom bar looks through messages, URLs, bodies and metadata.
+- Search in the bottom bar looks through messages, URLs, bodies and payloads.
 
 ## Entry and Request Screens
 
-- An entry shows its message, metadata, payload, file and function.
+- An entry shows its message, payload, file and function.
 - A request shows headers and body of the request and the response, and a cURL command.
 - JSON bodies are a tree you can expand and copy.
 

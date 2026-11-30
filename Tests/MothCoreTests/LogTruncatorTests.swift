@@ -10,7 +10,7 @@ struct LogTruncatorTests {
     func shortEntryIsNotOversized() {
         let entry = Fixtures.entry(
             message: String(repeating: "a", count: Constants.limit),
-            metadata: ["k": "v"]
+            payload: AnyLogPayload(LogValue.object(["k": LogValue.string("v")]))
         )
 
         #expect(LogTruncator(maxTextSize: Constants.limit).isOversized(entry) == false)
@@ -44,13 +44,17 @@ struct LogTruncatorTests {
         let longText = String(repeating: "b", count: Constants.longTextLength)
         let entry = Fixtures.entry(
             message: String(repeating: "a", count: Constants.longTextLength),
-            metadata: ["short": "v", "long": longText]
+            payload: AnyLogPayload(LogValue.object([
+                "short": LogValue.string("v"),
+                "long": LogValue.string(longText),
+            ]))
         )
 
         let result = LogTruncator(maxTextSize: Constants.halfLimit).truncated(entry)
 
-        #expect(result.metadata["short"] == "v")
-        #expect(result.metadata["long"]?.hasSuffix("… [truncated 50 bytes]") == true)
+        let leaves = result.payload?.value.stringLeaves ?? []
+        #expect(leaves.contains("v"))
+        #expect(leaves.contains { leaf in return leaf.hasSuffix("… [truncated 50 bytes]") })
         #expect(result.message.hasSuffix("… [truncated 50 bytes]"))
         #expect(result.id == entry.id)
         #expect(LogTruncator(maxTextSize: Constants.roomyLimit).truncated(entry) == entry)

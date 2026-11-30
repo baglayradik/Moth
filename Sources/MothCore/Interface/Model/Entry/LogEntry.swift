@@ -20,9 +20,6 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
     /// Text of the entry
     public var message: String
 
-    /// Extra key-value pairs
-    public var metadata: [String: String]
-
     /// Place in code where the entry was created
     public var source: LogSource
 
@@ -50,7 +47,6 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
         level: LogLevel,
         category: LogCategory,
         message: String,
-        metadata: [String: String] = [:],
         source: LogSource,
         payload: AnyLogPayload? = nil
     ) {
@@ -60,7 +56,6 @@ public struct LogEntry: Identifiable, Hashable, Sendable {
         self.level = level
         self.category = category
         self.message = message
-        self.metadata = metadata
         self.source = source
         self.payload = payload
     }
@@ -78,7 +73,6 @@ extension LogEntry: Codable {
         case level
         case category
         case message
-        case metadata
         case source
         case payload
     }
@@ -102,7 +96,6 @@ extension LogEntry: Codable {
         self.level = try container.decode(LogLevel.self, forKey: .level)
         self.category = try container.decode(LogCategory.self, forKey: .category)
         self.message = try container.decode(String.self, forKey: .message)
-        self.metadata = try container.decode([String: String].self, forKey: .metadata)
         self.source = try container.decode(LogSource.self, forKey: .source)
         self.payload = try container.decodeIfPresent(AnyLogPayload.self, forKey: .payload)
     }
@@ -118,7 +111,6 @@ extension LogEntry: Codable {
         try container.encode(self.level, forKey: .level)
         try container.encode(self.category, forKey: .category)
         try container.encode(self.message, forKey: .message)
-        try container.encode(self.metadata, forKey: .metadata)
         try container.encode(self.source, forKey: .source)
         try container.encodeIfPresent(self.payload, forKey: .payload)
     }

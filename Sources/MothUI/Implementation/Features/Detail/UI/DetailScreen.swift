@@ -36,16 +36,12 @@ struct DetailScreen: View {
 
                 if let record = self.entry.network {
                     NetworkDetailView(record: record)
-                } else {
-                    self.metadata
-
-                    if let payload = self.entry.payload {
-                        SectionCard(
-                            title: Strings.text(Constants.payloadKey),
-                            copyText: { return JSONView.text(of: payload.value) }
-                        ) {
-                            JSONView(value: payload.value)
-                        }
+                } else if let payload = self.entry.payload {
+                    SectionCard(
+                        title: Strings.text(Constants.payloadKey),
+                        copyText: { return JSONView.text(of: payload.value) }
+                    ) {
+                        JSONView(value: payload.value)
                     }
                 }
 
@@ -75,19 +71,6 @@ private extension DetailScreen {
 
         /// Значение
         let value: String
-    }
-
-    /// Метаданные записи в порядке ключей, без метаданных карточки нет
-    @ViewBuilder var metadata: some View {
-        if self.entry.metadata.isEmpty == false {
-            let sorted = self.entry.metadata.sorted { lhs, rhs in return lhs.key < rhs.key }
-
-            SectionCard(title: Strings.text(Constants.metadataKey)) {
-                SectionRows(items: sorted) { item in
-                    KeyValueRow(key: item.key, value: item.value)
-                }
-            }
-        }
     }
 
     /// Строки «Подробностей»: у запроса запуск и источник, у записи время, запуск, файл и функция
@@ -142,9 +125,6 @@ private extension DetailScreen {
 
         /// Ключ источника
         static let sourceKey = "entry.source"
-
-        /// Ключ метаданных
-        static let metadataKey = "entry.metadata"
 
         /// Ключ нагрузки
         static let payloadKey = "entry.payload"

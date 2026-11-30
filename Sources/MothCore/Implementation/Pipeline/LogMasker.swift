@@ -24,10 +24,9 @@ struct LogMasker: Sendable {
         return Constants.mask + String(value.suffix(Constants.visibleSuffixLength))
     }
 
-    /// Возвращает копию записи с замаскированными метаданными и полезной нагрузкой
+    /// Возвращает копию записи с замаскированной полезной нагрузкой
     func mask(_ entry: LogEntry) -> LogEntry {
         var entry = entry
-        entry.metadata = self.maskedMetadata(entry.metadata)
 
         // Общий проход по JSON сломал бы поля сетевой записи, поэтому у неё свои правила
         if let network = entry.network {
@@ -43,18 +42,9 @@ struct LogMasker: Sendable {
     }
 }
 
-// MARK: - Метаданные и ключи
+// MARK: - Ключи
 
 private extension LogMasker {
-    /// Маскирует значения метаданных по ключам
-    func maskedMetadata(_ metadata: [String: String]) -> [String: String] {
-        return metadata.reduce(into: [:]) { result, pair in
-            result[pair.key] = self.isMaskedKey(pair.key)
-                ? LogMasker.maskedValue(pair.value)
-                : pair.value
-        }
-    }
-
     /// Проверяет ключ по правилам маскирования без учёта регистра
     func isMaskedKey(_ key: String) -> Bool {
         return self.keys.contains(key.lowercased())
@@ -272,7 +262,7 @@ private extension LogMasker {
 
 private extension LogMasker {
     /// Рекурсивно маскирует значения полезной нагрузки под ключами из правил
-    func maskedPayload(_ value: JSONValue) -> JSONValue {
+    func maskedPayload(_ value: LogValue) -> LogValue {
         switch value {
         case let .array(values):
             return .array(values.map(self.maskedPayload))
@@ -290,7 +280,7 @@ private extension LogMasker {
     }
 
     /// Заменяет значение полезной нагрузки под маскируемым ключом строкой со звёздочками
-    func maskedPayloadLeaf(_ value: JSONValue) -> JSONValue {
+    func maskedPayloadLeaf(_ value: LogValue) -> LogValue {
         switch value {
         case let .string(text):
             return .string(LogMasker.maskedValue(text))

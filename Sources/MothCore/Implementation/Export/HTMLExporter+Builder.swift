@@ -64,7 +64,7 @@ extension HTMLExporter {
         /// Запуски, о которых в выборке нет записи о запуске
         var launchIDsWithoutLaunchEntry: Set<UUID> {
             let ids = self.launches
-                .filter { launch in return launch.metadata == nil }
+                .filter { launch in return launch.info == nil }
                 .map { launch in return launch.id }
 
             return Set(ids)
@@ -96,8 +96,8 @@ extension HTMLExporter {
         /// Дата записи о запуске, без неё – дата первой записи запуска
         var date: Date
 
-        /// Метаданные записи о запуске, nil – записи о запуске нет
-        var metadata: [String: String]?
+        /// Сведения записи о запуске, nil – записи о запуске нет
+        var info: [String: String]?
     }
 }
 
@@ -128,18 +128,18 @@ private extension HTMLExporter.Builder {
         self.applyLaunchEntry(entry)
     }
 
-    /// Берёт дату и метаданные запуска из записи о запуске, если их ещё нет
+    /// Берёт дату и сведения запуска из записи о запуске, если их ещё нет
     mutating func applyLaunchEntry(_ entry: LogEntry) {
         guard
             LaunchInfo.isLaunchEntry(entry),
             let index = self.launchIndexes[entry.launchID],
-            self.launches[index].metadata == nil
+            self.launches[index].info == nil
         else {
             return
         }
 
         self.launches[index].date = entry.date
-        self.launches[index].metadata = entry.metadata
+        self.launches[index].info = LaunchInfo.info(of: entry) ?? [:]
     }
 }
 

@@ -256,23 +256,6 @@
         }
       }
     },
-    "entry.metadata" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Metadata"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Метаданные"
-          }
-        }
-      }
-    },
     "entry.noBody" : {
       "extractionState" : "manual",
       "localizations" : {

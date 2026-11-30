@@ -13,7 +13,7 @@ extension LogEntry {
         return String(milliseconds) + Constants.millisecondsSuffix
     }
 
-    /// Console text: category and summary, then metadata and network details line by line
+    /// Console text: category and summary, then the payload or network details line by line
     public var consoleText: String {
         return self.consoleText(network: self.network)
     }
@@ -23,13 +23,30 @@ extension LogEntry {
         let header = Constants.categoryOpening + self.category.rawValue
             + Constants.categoryClosing + self.summary(network: network)
 
-        let metadataLines = self.metadata
-            .sorted { lhs, rhs in return lhs.key < rhs.key }
-            .map { pair in return pair.key + Constants.valueSeparator + pair.value }
+        guard let network else {
+            let payloadLines = self.payloadText.map { text in return [text] } ?? []
 
-        let networkLines = network.map(LogEntry.networkLines) ?? []
+            return ([header] + payloadLines).joined(separator: Constants.lineBreak)
+        }
 
-        return ([header] + metadataLines + networkLines).joined(separator: Constants.lineBreak)
+        return ([header] + LogEntry.networkLines(network)).joined(separator: Constants.lineBreak)
+    }
+
+    /// Нагрузка для консоли: текст как есть, остальное – компактным JSON
+    var payloadText: String? {
+        guard let value = self.payload?.value else {
+            return nil
+        }
+
+        if case let LogValue.string(text) = value {
+            return text
+        }
+
+        guard let data = try? JSONEncoder.moth().encode(value) else {
+            return nil
+        }
+
+        return String(decoding: data, as: UTF8.self)
     }
 }
 

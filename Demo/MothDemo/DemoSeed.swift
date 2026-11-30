@@ -6,28 +6,28 @@ enum DemoSeed {
     /// Заполняет журнал записями разных категорий и сетевыми запросами
     static func seed(_ moth: any LogWriter) {
         moth.info(Constants.launchMessage, category: .lifecycle)
-        moth.debug(Constants.flagsMessage, metadata: Constants.flagsMetadata)
+        moth.debug(Constants.flagsMessage, payload: Constants.flagsPayload)
         moth.info(
             Constants.screenMessage,
             category: .navigation,
-            metadata: Constants.screenMetadata
+            payload: Constants.screenPayload
         )
         moth.info(
             Constants.eventMessage,
             category: .analytics,
-            metadata: Constants.eventMetadata
+            payload: Constants.eventPayload
         )
         moth.warning(Constants.pushMessage, category: .push)
         moth.info(Constants.deeplinkMessage, category: .deeplink)
         moth.info(
             Constants.paymentMessage,
             category: LogCategory(Constants.paymentsCategory),
-            metadata: Constants.paymentMetadata
+            payload: Constants.paymentPayload
         )
         moth.error(
             Constants.cardMessage,
             category: LogCategory(Constants.paymentsCategory),
-            metadata: Constants.cardMetadata
+            payload: Constants.cardPayload
         )
 
         for index in Int.zero..<Constants.listRequestCount {
@@ -83,14 +83,16 @@ private extension DemoSeed {
         case Constants.heartbeatCase:
             moth.info(
                 "\(Constants.heartbeatPrefix)\(index)",
-                metadata: [Constants.tickKey: "\(index)"]
+                payload: LogValue.object([
+                    Constants.tickKey: LogValue.int(Int64(index)),
+                ])
             )
 
         default:
             moth.warning(
                 Constants.slowFrameMessage,
                 category: .lifecycle,
-                metadata: Constants.slowFrameMetadata
+                payload: Constants.slowFramePayload
             )
         }
     }
@@ -275,20 +277,27 @@ private extension DemoSeed {
         /// Сообщение о загрузке флагов
         static let flagsMessage = "Feature flags loaded"
 
-        /// Метаданные загрузки флагов
-        static let flagsMetadata = ["count": "42", "source": "remote"]
+        /// Данные загрузки флагов
+        static let flagsPayload = LogValue.object([
+            "count": LogValue.int(42),
+            "source": LogValue.string("remote"),
+        ])
 
         /// Сообщение об открытии экрана
         static let screenMessage = "Opened screen Home"
 
-        /// Метаданные открытия экрана
-        static let screenMetadata = ["screen": "Home"]
+        /// Данные открытия экрана
+        static let screenPayload = LogValue.object([
+            "screen": LogValue.string("Home"),
+        ])
 
         /// Сообщение события аналитики
         static let eventMessage = "Event app_open"
 
-        /// Метаданные события аналитики
-        static let eventMetadata = ["user_type": "returning"]
+        /// Данные события аналитики
+        static let eventPayload = LogValue.object([
+            "user_type": LogValue.string("returning"),
+        ])
 
         /// Сообщение о незарегистрированном пуш-токене
         static let pushMessage = "Push token is not registered yet"
@@ -299,25 +308,30 @@ private extension DemoSeed {
         /// Сообщение об отправке формы платежа
         static let paymentMessage = "Payment form submitted"
 
-        /// Метаданные формы платежа с телефоном
-        static let paymentMetadata = ["phone": "+79991234567", "amount": "15000"]
+        /// Данные формы платежа с телефоном
+        static let paymentPayload = LogValue.object([
+            "phone": LogValue.string("+79991234567"),
+            "amount": LogValue.int(15000),
+        ])
 
         /// Сообщение об ошибке проверки карты
         static let cardMessage = "Card validation failed"
 
-        /// Метаданные ошибки проверки карты
-        static let cardMetadata = ["reason": "expired"]
+        /// Данные ошибки проверки карты
+        static let cardPayload = LogValue.object([
+            "reason": LogValue.string("expired"),
+        ])
 
         /// Начало сообщения о пульсе
         static let heartbeatPrefix = "Heartbeat "
 
-        /// Ключ метаданных счётчика
+        /// Ключ счётчика в данных пульса
         static let tickKey = "tick"
 
         /// Сообщение о медленном кадре
         static let slowFrameMessage = "Slow frame detected"
 
-        /// Метаданные медленного кадра
-        static let slowFrameMetadata = ["ms": "48"]
+        /// Данные медленного кадра
+        static let slowFramePayload = LogValue.object(["ms": LogValue.int(48)])
     }
 }

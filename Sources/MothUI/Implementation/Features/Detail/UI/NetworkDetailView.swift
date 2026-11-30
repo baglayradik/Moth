@@ -14,10 +14,10 @@ struct NetworkDetailView: View {
     private let record: NetworkRecord
 
     /// Тело запроса как JSON, nil у пустого и обычного текста
-    private let requestJSON: JSONValue?
+    private let requestJSON: LogValue?
 
     /// Тело ответа как JSON, nil у пустого и обычного текста
-    private let responseJSON: JSONValue?
+    private let responseJSON: LogValue?
 
     /// Создаёт вид по сетевой записи, тела разбираются один раз
     init(record: NetworkRecord) {
@@ -131,7 +131,7 @@ private extension NetworkDetailView {
     }
 
     /// Карточка «Тело · размер»: дерево для JSON, блок кода для остального
-    func bodyCard(_ body: String?, json: JSONValue?) -> some View {
+    func bodyCard(_ body: String?, json: LogValue?) -> some View {
         let title = Strings.text(Constants.bodyKey)
         let sized = body.map { body in
             return DetailText.joined(title, DetailText.size(body.utf8.count))
@@ -173,12 +173,12 @@ private extension NetworkDetailView {
     }
 
     /// Разбирает тело как JSON, у обычного текста результат nil
-    static func json(_ body: String?) -> JSONValue? {
+    static func json(_ body: String?) -> LogValue? {
         guard let body = body else {
             return nil
         }
 
-        return try? JSONDecoder().decode(JSONValue.self, from: Data(body.utf8))
+        return try? JSONDecoder().decode(LogValue.self, from: Data(body.utf8))
     }
 }
 

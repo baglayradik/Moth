@@ -8,7 +8,6 @@ enum Fixtures {
         level: .warning,
         category: "payments",
         message: "Payment failed",
-        metadata: ["screen": "pay"],
         date: Date(timeIntervalSince1970: Constants.fixedEntryTimestamp),
         id: Constants.entryID,
         launchID: Constants.launchID
@@ -22,12 +21,16 @@ enum Fixtures {
         headerFields: nil
     )
 
+    /// Нагрузка с телефоном под ключом phone
+    static func phonePayload(_ phone: String) -> LogValue {
+        return LogValue.object(["phone": LogValue.string(phone)])
+    }
+
     /// Создаёт запись лога, неуказанные поля берутся по умолчанию
     static func entry(
         level: LogLevel = .info,
         category: LogCategory = .general,
         message: String = "Message",
-        metadata: [String: String] = [:],
         date: Date = Constants.baseDate,
         id: UUID = UUID(),
         launchID: UUID = Constants.launchID,
@@ -41,7 +44,6 @@ enum Fixtures {
             level: level,
             category: category,
             message: message,
-            metadata: metadata,
             source: LogSource(file: "App/Pay.swift", function: "pay()", line: 42),
             payload: payload ?? network.map { network in return AnyLogPayload(network) }
         )

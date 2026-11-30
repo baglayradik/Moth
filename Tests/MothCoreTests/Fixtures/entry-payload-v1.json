@@ -5,9 +5,6 @@
   "launchID": "00000000-0000-0000-0000-000000000002",
   "level": "warning",
   "message": "Payment failed",
-  "metadata": {
-    "screen": "pay"
-  },
   "payload": {
     "kind": "payment",
     "value": {

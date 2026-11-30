@@ -11,7 +11,7 @@ public struct LogQuery: Hashable, Sendable {
     /// Whether to include only warnings and errors
     public var problemsOnly: Bool
 
-    /// Text to find in the message, metadata or payload, ignoring case
+    /// Text to find in the message or payload, ignoring case
     public var text: String?
 
     /// App launch to include entries from
@@ -87,10 +87,9 @@ public struct LogQuery: Hashable, Sendable {
 
     /// Текст записи в нижнем регистре, по которому идёт поиск
     static func searchText(of entry: LogEntry) -> String {
-        let metadataTexts = entry.metadata.flatMap { key, value in return [key, value] }
         let payloadTexts = entry.payload?.value.stringLeaves ?? []
 
-        return ([entry.message] + metadataTexts + payloadTexts)
+        return ([entry.message] + payloadTexts)
             .joined(separator: Constants.searchTextSeparator)
             .lowercased()
     }

@@ -586,12 +586,12 @@ final class FeedModelTests {
         let launch = LogLaunch(
             id: known,
             date: Date(timeIntervalSince1970: Constants.rangeStart),
-            metadata: [LaunchInfo.appVersionKey: "1.2", LaunchInfo.buildKey: "34"]
+            info: [LaunchInfo.appVersionKey: "1.2", LaunchInfo.buildKey: "34"]
         )
         let bareLaunch = LogLaunch(
             id: bare,
             date: Date(timeIntervalSince1970: Constants.rangeStart),
-            metadata: [:]
+            info: [:]
         )
         let entries = [known, known, unknown, known, bare].map { launchID in
             return LogEntry(

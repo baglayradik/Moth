@@ -17,7 +17,7 @@ let moth = Moth(configuration: Moth.Configuration(
     ),
     sinks: [OSLogSink()],
     categories: ["payments", "auth"],
-    launchMetadata: ["build": "1234"],
+    launchInfo: ["environment": "staging"],
     slowRequestThreshold: 2,
     timeZone: TimeZone(identifier: "Europe/Moscow")!
 ))
@@ -29,7 +29,8 @@ let moth = Moth(configuration: Moth.Configuration(
 - `masking`: ключи и заголовки, значения которых скрываются до сохранения.
 - `sinks`: получатели каждой записи, например системная консоль.
 - `categories`: ваши категории, они видны в настройках просмотрщика ещё до первой записи.
-- `launchMetadata`: значения, которые добавляются в запись о запуске.
+- `launchInfo`: значения приложения, которые добавляются в запись о запуске рядом с ОС, устройством,
+  версией и сборкой.
 - `slowRequestThreshold`: запросы дольше этого времени в секундах помечаются медленными.
 - `timeZone`: часовой пояс просмотрщика и HTML-выгрузки.
 

@@ -27,8 +27,8 @@ extension Moth {
         /// App categories shown in the settings screen
         public var categories: [LogCategory]
 
-        /// App metadata added to the launch entry
-        public var launchMetadata: [String: String]
+        /// App values added to the launch entry next to the OS, device, version and build
+        public var launchInfo: [String: String]
 
         /// Texts in an entry longer than this, in UTF-8 bytes, are truncated
         public var maxTextSize: Int
@@ -50,7 +50,7 @@ extension Moth {
             masking: Moth.Masking? = Moth.Masking(),
             sinks: [any LogSink] = [OSLogSink()],
             categories: [LogCategory] = [],
-            launchMetadata: [String: String] = [:],
+            launchInfo: [String: String] = [:],
             maxTextSize: Int = Configuration.defaultMaxTextSize,
             settingsSuiteName: String? = nil,
             slowRequestThreshold: TimeInterval = Configuration.defaultSlowRequestThreshold,
@@ -62,7 +62,7 @@ extension Moth {
             self.masking = masking
             self.sinks = sinks
             self.categories = categories
-            self.launchMetadata = launchMetadata
+            self.launchInfo = launchInfo
             self.maxTextSize = maxTextSize
             self.settingsSuiteName = settingsSuiteName
             self.slowRequestThreshold = slowRequestThreshold

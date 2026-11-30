@@ -41,7 +41,7 @@ final class MothTests: Sendable {
 
     @Test("Launch entry is written on init")
     func launchEntryIsWrittenOnInit() async throws {
-        let moth = self.makeMoth(launchMetadata: ["environment": "staging", "os": "custom"])
+        let moth = self.makeMoth(launchInfo: ["environment": "staging", "os": "custom"])
 
         let entries = try await moth.entries(matching: LogQuery(order: .oldestFirst))
         let launch = try #require(entries.first)
@@ -50,9 +50,16 @@ final class MothTests: Sendable {
         #expect(launch.level == .info)
         #expect(launch.message == "App launched")
         #expect(launch.launchID == moth.launchID)
-        #expect(launch.metadata["device"] != nil)
-        #expect(launch.metadata["environment"] == "staging")
-        #expect(launch.metadata["os"] == "custom")
+        #expect(launch.payload?.kind == LogValue.kind)
+
+        guard case let LogValue.object(info)? = launch.payload?.value else {
+            Issue.record("Launch entry has no launch info in payload")
+            return
+        }
+
+        #expect(info["device"] != nil)
+        #expect(info["environment"] == LogValue.string("staging"))
+        #expect(info["os"] == LogValue.string("custom"))
     }
 
     @Test("Debug entry below minimum level is dropped")
@@ -210,10 +217,10 @@ final class MothTests: Sendable {
     func storedEntryIsMaskedByDefault() async throws {
         let moth = self.makeMoth()
 
-        moth.info("call", metadata: ["phone": Fixtures.Constants.phone])
+        moth.info("call", payload: Fixtures.phonePayload(Fixtures.Constants.phone))
 
         let stored = try await self.appEntries(moth).first
-        #expect(stored?.metadata["phone"] == Fixtures.Constants.maskedPhone)
+        #expect(stored?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
     }
 
     @Test("Stores unmasked keeps original but sinks get masked")
@@ -224,12 +231,12 @@ final class MothTests: Sendable {
             sinks: [sink]
         )
 
-        moth.info("call", metadata: ["phone": Fixtures.Constants.phone])
+        moth.info("call", payload: Fixtures.phonePayload(Fixtures.Constants.phone))
 
         let stored = try await self.appEntries(moth).first
         let sent = sink.entries.first { entry in return entry.message == "call" }
-        #expect(stored?.metadata["phone"] == Fixtures.Constants.phone)
-        #expect(sent?.metadata["phone"] == Fixtures.Constants.maskedPhone)
+        #expect(stored?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.phone))
+        #expect(sent?.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
     }
 
     @Test("Oversized entry is stored truncated and masked")
@@ -241,13 +248,13 @@ final class MothTests: Sendable {
 
         moth.info(
             String(repeating: "a", count: Constants.longMessageLength),
-            metadata: ["phone": Fixtures.Constants.phone]
+            payload: Fixtures.phonePayload(Fixtures.Constants.phone)
         )
 
         let stored = try #require(try await self.appEntries(moth).first)
         let kept = String(repeating: "a", count: Constants.smallMaxTextSize)
         #expect(stored.message.hasPrefix(kept + "… [truncated"))
-        #expect(stored.metadata["phone"] == Fixtures.Constants.maskedPhone)
+        #expect(stored.payload?.value == Fixtures.phonePayload(Fixtures.Constants.maskedPhone))
     }
 
     // MARK: - Сеть
@@ -362,15 +369,31 @@ final class MothTests: Sendable {
         #expect(Fixtures.entry(network: rootOnly).summary == "GET / → 200")
     }
 
-    @Test("Console text has category, summary and metadata lines")
-    func consoleTextHasCategorySummaryAndMetadataLines() {
+    @Test("Console text has category, summary and compact JSON payload")
+    func consoleTextHasCategorySummaryAndPayload() {
         let entry = Fixtures.entry(
             category: Constants.payments,
             message: "Paid",
-            metadata: ["b": "2", "a": "1"]
+            payload: AnyLogPayload(
+                LogValue.object([
+                    "b": LogValue.int(1),
+                    "a": LogValue.string("x"),
+                ])
+            )
         )
 
-        #expect(entry.consoleText == "[payments] Paid\na: 1\nb: 2")
+        #expect(entry.consoleText == "[payments] Paid\n" + #"{"a":"x","b":1}"#)
+    }
+
+    @Test("Console text prints a text payload as is")
+    func consoleTextPrintsTextPayloadAsIs() {
+        let entry = Fixtures.entry(
+            category: Constants.payments,
+            message: "Paid",
+            payload: AnyLogPayload("plain text")
+        )
+
+        #expect(entry.consoleText == "[payments] Paid\nplain text")
     }
 
     // MARK: - Изменения
@@ -474,22 +497,22 @@ final class MothTests: Sendable {
 
     @Test("Launch without bundle version has nil version")
     func launchWithoutBundleVersionHasNilVersion() {
-        let metadata = LaunchInfo.metadata(info: [:])
-        let launch = LogLaunch(id: UUID(), date: Date(), metadata: metadata)
+        let info = LaunchInfo.values(info: [:])
+        let launch = LogLaunch(id: UUID(), date: Date(), info: info)
 
         #expect(launch.appVersion == nil)
         #expect(launch.build == nil)
-        #expect(metadata["os"] != nil)
+        #expect(info["os"] != nil)
     }
 
     @Test("Launch with bundle version keeps version and build")
     func launchWithBundleVersionKeepsVersionAndBuild() {
         let info: [String: Any] = ["CFBundleShortVersionString": "1.2", "CFBundleVersion": "34"]
-        let metadata = LaunchInfo.metadata(info: info)
+        let values = LaunchInfo.values(info: info)
 
-        #expect(metadata["app_version"] == "1.2")
-        #expect(metadata["build"] == "34")
-        #expect(LaunchInfo.metadata(info: nil)["app_version"] == nil)
+        #expect(values["app_version"] == "1.2")
+        #expect(values["build"] == "34")
+        #expect(LaunchInfo.values(info: nil)["app_version"] == nil)
     }
 
     @Test("Invalid slow threshold falls back to default")
@@ -656,7 +679,7 @@ private extension MothTests {
         masking: Moth.Masking? = Moth.Masking(keys: ["phone"]),
         sinks: [any LogSink] = [],
         categories: [LogCategory] = [],
-        launchMetadata: [String: String] = [:],
+        launchInfo: [String: String] = [:],
         maxTextSize: Int = Constants.defaultMaxTextSize
     ) -> Moth {
         let configuration = Moth.Configuration(
@@ -665,7 +688,7 @@ private extension MothTests {
             masking: masking,
             sinks: sinks,
             categories: categories,
-            launchMetadata: launchMetadata,
+            launchInfo: launchInfo,
             maxTextSize: maxTextSize,
             settingsSuiteName: self.suite
         )

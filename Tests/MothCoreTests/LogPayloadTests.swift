@@ -47,34 +47,72 @@ struct LogPayloadTests {
         let encoded = try JSONEncoder.moth().encode(entry)
         let expected = try Fixtures.data(Constants.payloadFixture)
 
-        #expect(try JSONDecoder().decode(JSONValue.self, from: encoded)
-            == JSONDecoder().decode(JSONValue.self, from: expected))
+        #expect(try JSONDecoder().decode(LogValue.self, from: encoded)
+            == JSONDecoder().decode(LogValue.self, from: expected))
     }
 
     // MARK: - JSON
 
     @Test("JSON value is a payload of kind json and round-trips")
     func jsonValueIsPayload() {
-        let json = JSONValue.object(["aps": .object(["alert": .string("Hi")])])
+        let json = LogValue.object(["aps": .object(["alert": .string("Hi")])])
         let payload = AnyLogPayload(json)
 
         #expect(payload.kind == "json")
         #expect(payload.value == json)
-        #expect(payload.decoded(as: JSONValue.self) == json)
+        #expect(payload.decoded(as: LogValue.self) == json)
     }
 
     @Test("Keys inside a JSON value payload are masked")
     func jsonValuePayloadIsMasked() {
         var entry = Fixtures.entry()
         entry.payload = AnyLogPayload(
-            JSONValue.object(["user": .object(["phone": .string(Constants.phone)])])
+            LogValue.object(["user": .object(["phone": .string(Constants.phone)])])
         )
 
         let masked = LogMasker(masking: Moth.Masking(keys: ["phone"])).mask(entry)
-        let value = masked.payload?.decoded(as: JSONValue.self)
+        let value = masked.payload?.decoded(as: LogValue.self)
 
         #expect(value != nil)
-        #expect(value != entry.payload?.decoded(as: JSONValue.self))
+        #expect(value != entry.payload?.decoded(as: LogValue.self))
+    }
+
+    // MARK: - Строка
+
+    @Test("String with a JSON object is stored as a JSON tree")
+    func jsonStringIsTree() {
+        let payload = AnyLogPayload(#"{"id":"7","items":[1]}"#)
+
+        #expect(payload.kind == LogValue.kind)
+        #expect(payload.value == LogValue.object([
+            "id": LogValue.string("7"),
+            "items": LogValue.array([LogValue.int(1)]),
+        ]))
+    }
+
+    @Test(
+        "String without JSON or with a JSON scalar stays text",
+        arguments: ["plain", "42", "null", #""x""#, ""]
+    )
+    func nonJSONStringIsText(text: String) {
+        let payload = AnyLogPayload(text)
+
+        #expect(payload.kind == String.kind)
+        #expect(payload.value == LogValue.string(text))
+    }
+
+    @Test("Nested key inside a JSON string payload is masked")
+    func jsonStringPayloadIsMasked() {
+        var entry = Fixtures.entry()
+        entry.payload = AnyLogPayload(#"{"user":{"phone":"\#(Constants.phone)"}}"#)
+
+        let masked = LogMasker(masking: Moth.Masking(keys: [Constants.phoneKey])).mask(entry)
+
+        #expect(masked.payload?.value == LogValue.object([
+            "user": LogValue.object([
+                Constants.phoneKey: LogValue.string(Constants.maskedPhone),
+            ]),
+        ]))
     }
 
     @Test("Unknown payload kind stays readable")
@@ -94,10 +132,10 @@ struct LogPayloadTests {
 
     @Test("JSON value keeps large integers exact")
     func jsonValueKeepsIntegersExact() throws {
-        let value = JSONValue.int(Constants.largeInteger)
+        let value = LogValue.int(Constants.largeInteger)
 
         let data = try JSONEncoder.moth().encode(value)
-        let decoded = try JSONDecoder.moth().decode(JSONValue.self, from: data)
+        let decoded = try JSONDecoder.moth().decode(LogValue.self, from: data)
 
         #expect(decoded == value)
     }
@@ -165,7 +203,7 @@ struct LogPayloadTests {
 
         let masked = masker.mask(Fixtures.entry(payload: payload))
 
-        let expected = JSONValue.object([Constants.phoneKey: .string(Constants.maskedPhone)])
+        let expected = LogValue.object([Constants.phoneKey: .string(Constants.maskedPhone)])
         #expect(masked.payload?.value == expected)
     }
 }

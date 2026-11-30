@@ -68,9 +68,9 @@ struct DetailTextTests {
         formatter.timeZone = utc
         let dateTime = formatter.string(from: date)
 
-        func launch(_ metadata: [String: String]) -> String {
+        func launch(_ info: [String: String]) -> String {
             return DetailText.launch(
-                LogLaunch(id: UUID(), date: date, metadata: metadata),
+                LogLaunch(id: UUID(), date: date, info: info),
                 timeZone: utc
             )
         }

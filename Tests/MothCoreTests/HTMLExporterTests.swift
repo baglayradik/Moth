@@ -6,7 +6,7 @@ struct HTMLExporterTests {
     @Test("Page embeds entries as parsable JSON equal to JSONL export")
     func pageEmbedsEntriesAsParsableJSON() throws {
         let entries = [
-            Fixtures.entry(message: "First", metadata: ["screen": "pay"]),
+            Fixtures.entry(message: "First", payload: AnyLogPayload("screen pay")),
             Fixtures.entry(level: .error, category: .network, network: Fixtures.network()),
             Fixtures.entry(payload: AnyLogPayload(kind: "order", value: .object(["id": .int(7)]))),
         ]
@@ -25,7 +25,10 @@ struct HTMLExporterTests {
     @Test("Script breakout in data is neutralized")
     func scriptBreakoutInDataIsNeutralized() throws {
         let message = "</script><script>alert(1)</script> <!-- & >"
-        let entry = Fixtures.entry(message: message, metadata: ["k": "<!--"])
+        let entry = Fixtures.entry(
+            message: message,
+            payload: AnyLogPayload(LogValue.object(["k": LogValue.string("<!--")]))
+        )
 
         let page = try HTMLExporter.page([entry])
 
@@ -101,16 +104,19 @@ struct HTMLExporterTests {
         #expect(HTMLExporter.Text.language(for: ["de"]) == "en")
     }
 
-    @Test("Launches carry metadata of their launch entry in entry order")
-    func launchesCarryMetadataOfTheirLaunchEntry() throws {
+    @Test("Launches carry info of their launch entry in entry order")
+    func launchesCarryInfoOfTheirLaunchEntry() throws {
         let first = UUID()
         let second = UUID()
         let entries = [
             Fixtures.entry(
                 category: .lifecycle,
                 message: LaunchInfo.message,
-                metadata: ["app_version": "1.2", "build": "45"],
-                launchID: first
+                launchID: first,
+                payload: AnyLogPayload(LogValue.object([
+                    "app_version": LogValue.string("1.2"),
+                    "build": LogValue.string("45"),
+                ]))
             ),
             Fixtures.entry(message: "Inside first", launchID: first),
             Fixtures.entry(message: "Inside second", launchID: second),
@@ -120,8 +126,8 @@ struct HTMLExporterTests {
         let launches = try HTMLExporterTests.embeddedPage(in: page).launches
 
         #expect(launches.map(\.id) == [first, second])
-        #expect(launches.first?.metadata?["app_version"] == "1.2")
-        #expect(launches.last?.metadata == nil)
+        #expect(launches.first?.info?["app_version"] == "1.2")
+        #expect(launches.last?.info == nil)
         let summary = try HTMLExporterTests.summary(in: page)
 
         #expect(summary.contains("\(HTMLExporter.Text.app) 1.2 (45)"))
@@ -142,7 +148,9 @@ struct HTMLExporterTests {
         let entry = Fixtures.entry(
             category: .lifecycle,
             message: LaunchInfo.message,
-            metadata: ["app_version": "<b>1</b>"]
+            payload: AnyLogPayload(
+                LogValue.object(["app_version": LogValue.string("<b>1</b>")])
+            )
         )
 
         let summary = try HTMLExporterTests.summary(in: try HTMLExporter.page([entry]))
@@ -209,7 +217,7 @@ extension HTMLExporterTests {
         let id: UUID
 
         /// Метаданные записи о запуске
-        let metadata: [String: String]?
+        let info: [String: String]?
     }
 
     /// JSON из блока moth-data

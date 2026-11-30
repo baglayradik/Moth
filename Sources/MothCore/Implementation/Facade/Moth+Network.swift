@@ -83,7 +83,7 @@ private extension Moth {
         source: LogSource,
         record: @escaping @Sendable () -> NetworkRecord
     ) {
-        self.enqueue(level: level, category: .network, metadata: [:], source: source) {
+        self.enqueue(level: level, category: .network, source: source) {
             let record = record()
 
             return (message: Moth.networkMessage(record.request), payload: AnyLogPayload(record))

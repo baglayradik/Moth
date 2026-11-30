@@ -4,7 +4,7 @@ extension Moth {
         /// Authorization headers masked by default
         public static let defaultHeaders: Set<String> = ["authorization", "cookie", "set-cookie"]
 
-        /// Keys of metadata, query, form and JSON fields whose values are masked, case-insensitive
+        /// Keys of query, form and JSON fields whose values are masked, case-insensitive
         public let keys: Set<String>
 
         /// Headers whose values are masked, case-insensitive

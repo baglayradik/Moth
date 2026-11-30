@@ -8,7 +8,6 @@ extension Moth: LogWriter {
         level: LogLevel,
         message: String,
         category: LogCategory,
-        metadata: [String: String],
         payload: (any LogPayload)?,
         source: LogSource
     ) {
@@ -16,7 +15,7 @@ extension Moth: LogWriter {
             return
         }
 
-        self.enqueue(level: level, category: category, metadata: metadata, source: source) {
+        self.enqueue(level: level, category: category, source: source) {
             let wrappedPayload = payload.map { payload in return AnyLogPayload(payload) }
 
             return (message: message, payload: wrappedPayload)
@@ -27,7 +26,6 @@ extension Moth: LogWriter {
     func enqueue(
         level: LogLevel,
         category: LogCategory,
-        metadata: [String: String],
         source: LogSource,
         content: @escaping @Sendable () -> (message: String, payload: AnyLogPayload?)
     ) {
@@ -43,7 +41,6 @@ extension Moth: LogWriter {
                 level: level,
                 category: category,
                 message: content.message,
-                metadata: metadata,
                 source: source,
                 payload: content.payload
             )
@@ -69,9 +66,9 @@ extension Moth {
 // MARK: - Запись о запуске
 
 extension Moth {
-    /// Ставит в очередь запись о запуске, метаданные приложения важнее собранных
-    func enqueueLaunchEntry(launchMetadata: [String: String]) {
-        let metadata = LaunchInfo.metadata().merging(launchMetadata) { _, appValue in
+    /// Ставит в очередь запись о запуске, сведения приложения важнее собранных
+    func enqueueLaunchEntry(launchInfo: [String: String]) {
+        let info = LaunchInfo.values().merging(launchInfo) { _, appValue in
             return appValue
         }
 
@@ -81,8 +78,8 @@ extension Moth {
             level: .info,
             category: .lifecycle,
             message: LaunchInfo.message,
-            metadata: metadata,
-            source: LogSource(file: #fileID, function: #function, line: #line)
+            source: LogSource(file: #fileID, function: #function, line: #line),
+            payload: AnyLogPayload(LogValue.object(info.mapValues(LogValue.string)))
         )
 
         self.pipeline.enqueue { return entry }

@@ -97,7 +97,7 @@ public final class Moth: Sendable {
         self.protectedDataObserver = Moth.observeProtectedData(reopening: storage)
         #endif
 
-        self.enqueueLaunchEntry(launchMetadata: configuration.launchMetadata)
+        self.enqueueLaunchEntry(launchInfo: configuration.launchInfo)
     }
 
     deinit {

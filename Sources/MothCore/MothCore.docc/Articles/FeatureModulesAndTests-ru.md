@@ -50,7 +50,6 @@ final class FakeLogWriter: LogWriter, @unchecked Sendable {
         level: LogLevel,
         message: String,
         category: LogCategory,
-        metadata: [String: String],
         payload: (any LogPayload)?,
         source: LogSource
     ) {

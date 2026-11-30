@@ -53,11 +53,11 @@ private extension HTMLExporter {
         var versions: [String] = []
 
         for launch in launches {
-            guard let version = launch.metadata?[LaunchInfo.appVersionKey] else {
+            guard let version = launch.info?[LaunchInfo.appVersionKey] else {
                 continue
             }
 
-            let build = launch.metadata?[LaunchInfo.buildKey].map { build in return " (\(build))" }
+            let build = launch.info?[LaunchInfo.buildKey].map { build in return " (\(build))" }
             let text = version + (build ?? String())
 
             if versions.last != text {

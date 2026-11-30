@@ -10,15 +10,6 @@ struct LogMaskerTests {
 
     // MARK: - JSON и метаданные
 
-    @Test("Metadata value under a masked key is masked ignoring key case")
-    func metadataValueByKeyIsMasked() {
-        let entry = Fixtures.entry(metadata: ["Phone": Constants.phone, "screen": "pay"])
-
-        let masked = self.masker.mask(entry)
-
-        #expect(masked.metadata == ["Phone": Constants.maskedPhone, "screen": "pay"])
-    }
-
     @Test("Masked keys inside arrays of JSON objects are masked")
     func nestedJSONInArraysIsMasked() throws {
         let request = try self.masked(body: #"{"items":[{"phone":"79991234567"}]}"#)
@@ -67,11 +58,16 @@ struct LogMaskerTests {
 
     @Test("Long value starting with asterisks is still masked")
     func valueStartingWithStarsIsStillMasked() {
-        let entry = Fixtures.entry(metadata: [Constants.tokenKey: "***Qwerty123"])
+        let entry = Fixtures.entry(
+            payload: AnyLogPayload(
+                LogValue.object([Constants.tokenKey: LogValue.string("***Qwerty123")])
+            )
+        )
 
         let masked = self.masker.mask(entry)
 
-        #expect(masked.metadata == [Constants.tokenKey: "***23"])
+        let expected = LogValue.object([Constants.tokenKey: LogValue.string("***23")])
+        #expect(masked.payload?.value == expected)
     }
 
     @Test("Masking a masked entry changes nothing")
@@ -85,10 +81,7 @@ struct LogMaskerTests {
             body: "\(Constants.phoneQuery)&x=1",
             responseBody: #"{"phone":{"a":1},"token":12}"#
         )
-        let entry = Fixtures.entry(
-            metadata: [Constants.tokenKey: Constants.token],
-            network: network
-        )
+        let entry = Fixtures.entry(network: network)
 
         let once = self.masker.mask(entry)
         let twice = self.masker.mask(once)

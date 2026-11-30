@@ -124,6 +124,7 @@ let moth = Moth(configuration: Moth.Configuration(
 ))
 
 moth.info("Order created", category: "payments", payload: Order(id: "42", total: 9.99))
+moth.info("Push received", category: .push, payload: JSONValue.object(["id": .string("7")]))
 ```
 
 Defaults: SQLite, 7 days and 50 MB, level `info`, `OSLogSink`, the device time zone.

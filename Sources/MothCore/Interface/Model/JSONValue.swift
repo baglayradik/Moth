@@ -91,3 +91,10 @@ extension JSONValue {
         }
     }
 }
+
+// MARK: - LogPayload
+
+extension JSONValue: LogPayload {
+    /// Kind of a payload that is plain JSON
+    public static let kind = "json"
+}

@@ -51,6 +51,32 @@ struct LogPayloadTests {
             == JSONDecoder().decode(JSONValue.self, from: expected))
     }
 
+    // MARK: - JSON
+
+    @Test("JSON value is a payload of kind json and round-trips")
+    func jsonValueIsPayload() {
+        let json = JSONValue.object(["aps": .object(["alert": .string("Hi")])])
+        let payload = AnyLogPayload(json)
+
+        #expect(payload.kind == "json")
+        #expect(payload.value == json)
+        #expect(payload.decoded(as: JSONValue.self) == json)
+    }
+
+    @Test("Keys inside a JSON value payload are masked")
+    func jsonValuePayloadIsMasked() {
+        var entry = Fixtures.entry()
+        entry.payload = AnyLogPayload(
+            JSONValue.object(["user": .object(["phone": .string(Constants.phone)])])
+        )
+
+        let masked = LogMasker(masking: Moth.Masking(keys: ["phone"])).mask(entry)
+        let value = masked.payload?.decoded(as: JSONValue.self)
+
+        #expect(value != nil)
+        #expect(value != entry.payload?.decoded(as: JSONValue.self))
+    }
+
     @Test("Unknown payload kind stays readable")
     func unknownKindStaysReadable() throws {
         let json = try Fixtures.text(Constants.payloadFixture)

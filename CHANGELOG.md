@@ -8,7 +8,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- `MothCore`: logging with levels, categories, metadata and typed `LogPayload` attachments.
+- `MothCore`: logging with levels, categories, metadata and typed `LogPayload` attachments;
+  plain JSON goes in as `JSONValue`.
 - SQLite storage (default) and in-memory storage, retention by age and size.
 - Masking of headers and keys before storage (`Moth.Masking.defaultHeaders`: `authorization`,
   `cookie`, `set-cookie`), truncation of oversized fields.

@@ -208,8 +208,8 @@ final class SettingsModelTests {
         try await model.setMaxAge(86_400)
 
         let reopened = SettingsModel(store: Fixtures.makeMoth(suite: self.suite))
-        #expect(model.retention.maxAge == 86_400)
-        #expect(reopened.retention.maxAge == 86_400)
+        #expect(model.retention.maxAge?.seconds == 86_400)
+        #expect(reopened.retention.maxAge?.seconds == 86_400)
     }
 }
 #endif

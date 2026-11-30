@@ -20,7 +20,7 @@ final class RetentionTests: Sendable {
         try await storage.append(entries)
 
         try await storage.applyRetention(
-            LogRetention(maxSize: Constants.maxSize),
+            LogRetention(maxSize: .bytes(Constants.maxSize)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -39,7 +39,7 @@ final class RetentionTests: Sendable {
         let fullSize = try self.databaseSize()
 
         try await storage.applyRetention(
-            LogRetention(maxSize: fullSize / 2),
+            LogRetention(maxSize: .bytes(fullSize / 2)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -56,7 +56,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            LogRetention(maxSize: Constants.maxSize),
+            LogRetention(maxSize: .bytes(Constants.maxSize)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -69,7 +69,7 @@ final class RetentionTests: Sendable {
         try await storage.append([Fixtures.entry()])
 
         try await storage.applyRetention(
-            LogRetention(maxSize: Constants.hugeSize),
+            LogRetention(maxSize: .bytes(Constants.hugeSize)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -82,7 +82,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            LogRetention(maxSize: 1),
+            LogRetention(maxSize: .bytes(1)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -107,7 +107,7 @@ final class RetentionTests: Sendable {
         try await storage.append(RetentionTests.makeEntries())
 
         try await storage.applyRetention(
-            LogRetention(maxSize: .zero),
+            LogRetention(maxSize: .bytes(.zero)),
             now: Fixtures.Constants.baseDate
         )
 
@@ -122,7 +122,7 @@ final class RetentionTests: Sendable {
         let now = Fixtures.Constants.baseDate.addingTimeInterval(Constants.maxAge + 1)
 
         try await storage.applyRetention(
-            LogRetention(maxAge: Constants.maxAge, maxSize: Constants.hugeSize),
+            LogRetention(maxAge: .seconds(Constants.maxAge), maxSize: .bytes(Constants.hugeSize)),
             now: now
         )
 
@@ -135,7 +135,7 @@ final class RetentionTests: Sendable {
         await storage.append(RetentionTests.makeEntries())
 
         await storage.applyRetention(
-            LogRetention(maxSize: 1),
+            LogRetention(maxSize: .bytes(1)),
             now: Fixtures.Constants.baseDate
         )
 

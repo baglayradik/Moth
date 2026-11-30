@@ -110,7 +110,7 @@ struct Order: LogPayload {
 
 let moth = Moth(configuration: Moth.Configuration(
     storage: .sqlite(),                                 // or .inMemory(limit: 1_000)
-    retention: LogRetention(maxAge: 3 * 24 * 3600, maxSize: 20 * 1024 * 1024),
+    retention: LogRetention(maxAge: .days(3), maxSize: .megabytes(20)),
     minimumLevel: .debug,
     masking: Moth.Masking(
         keys: ["password", "token"],

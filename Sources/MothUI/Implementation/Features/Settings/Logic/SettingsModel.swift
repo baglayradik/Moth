@@ -45,12 +45,22 @@ final class SettingsModel: ObservableObject {
 
     /// Сохраняет возраст записей, удаляет записи старше него и перечитывает счётчики
     func setMaxAge(_ maxAge: TimeInterval?) async throws {
-        try await self.setRetention(LogRetention(maxAge: maxAge, maxSize: self.retention.maxSize))
+        try await self.setRetention(
+            LogRetention(
+                maxAge: maxAge.map(LogRetention.Age.seconds),
+                maxSize: self.retention.maxSize
+            )
+        )
     }
 
     /// Сохраняет размер журнала, удаляет самые старые записи сверх него и перечитывает счётчики
     func setMaxSize(_ maxSize: Int?) async throws {
-        try await self.setRetention(LogRetention(maxAge: self.retention.maxAge, maxSize: maxSize))
+        try await self.setRetention(
+            LogRetention(
+                maxAge: self.retention.maxAge,
+                maxSize: maxSize.map(LogRetention.Size.bytes)
+            )
+        )
     }
 
     /// Возвращает, включён ли вывод для категории

@@ -18,7 +18,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Reading API: `entries`, `count`, `clear` and `export`, `launchID` of the current launch.
 - Export to HTML and JSONL.
 - `LogWriter` and `LogReader` for feature modules, both implemented by `Moth`; `LogRetention` for
-  retention limits.
+  retention limits: `.days(7)` or `.seconds(3_600)`, `.megabytes(50)`, `.kilobytes(512)` or
+  `.bytes(500_000)`.
 - `MothUI` (iOS 15+): `MothView(moth:)` for SwiftUI and `MothViewController(moth:)` for UIKit.
 - `MothViewController(moth:theme:onDismiss:)` reports when the viewer is closed by Done or by
   swiping the sheet down.

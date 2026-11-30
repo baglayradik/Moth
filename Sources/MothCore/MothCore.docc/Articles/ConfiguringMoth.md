@@ -9,7 +9,7 @@ Choose the storage, limits, masking, sinks and time zone once, when you create `
 ```swift
 let moth = Moth(configuration: Moth.Configuration(
     storage: .sqlite(),
-    retention: LogRetention(maxAge: 3 * 24 * 3600, maxSize: 20 * 1024 * 1024),
+    retention: LogRetention(maxAge: .days(3), maxSize: .megabytes(20)),
     minimumLevel: .debug,
     masking: Moth.Masking(
         keys: ["password", "token"],

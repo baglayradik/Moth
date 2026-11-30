@@ -96,7 +96,7 @@ private extension SettingsScreen {
                     Text(
                         verbatim: SettingsModel.usedText(
                             used,
-                            limit: self.model.retention.maxSize
+                            limit: self.model.retention.maxSize?.bytes
                         )
                     )
                     .font(self.theme.fonts.caption)
@@ -113,20 +113,20 @@ private extension SettingsScreen {
         case .age:
             self.picker(
                 Constants.ageKey,
-                selection: self.retentionBinding(\.maxAge) { maxAge in
+                selection: self.retentionBinding(\.maxAge?.seconds) { maxAge in
                     try await self.model.setMaxAge(maxAge)
                 },
-                options: SettingsModel.ageOptions(including: self.model.retention.maxAge),
+                options: SettingsModel.ageOptions(including: self.model.retention.maxAge?.seconds),
                 text: { maxAge in return SettingsModel.ageText(maxAge) }
             )
 
         case .size:
             self.picker(
                 Constants.sizeKey,
-                selection: self.retentionBinding(\.maxSize) { maxSize in
+                selection: self.retentionBinding(\.maxSize?.bytes) { maxSize in
                     try await self.model.setMaxSize(maxSize)
                 },
-                options: SettingsModel.sizeOptions(including: self.model.retention.maxSize),
+                options: SettingsModel.sizeOptions(including: self.model.retention.maxSize?.bytes),
                 text: { maxSize in return SettingsModel.sizeText(maxSize) }
             )
         }

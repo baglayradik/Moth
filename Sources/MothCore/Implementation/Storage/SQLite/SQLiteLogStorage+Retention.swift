@@ -20,11 +20,11 @@ extension SQLiteLogStorage {
         now: Date,
         in connection: SQLiteConnection
     ) throws(SQLiteError) {
-        if let maxAge = retention.maxAge {
+        if let maxAge = retention.maxAge?.seconds {
             try self.removeEntries(olderThan: now.addingTimeInterval(-maxAge), in: connection)
         }
 
-        guard let maxSize = retention.maxSize, maxSize > .zero else {
+        guard let maxSize = retention.maxSize?.bytes, maxSize > .zero else {
             return
         }
 

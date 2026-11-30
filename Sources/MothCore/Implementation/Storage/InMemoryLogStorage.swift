@@ -70,7 +70,7 @@ extension InMemoryLogStorage: LogStorage {
 
     /// Удаляет записи старше maxAge, лимит maxSize к памяти не применяется
     func applyRetention(_ retention: LogRetention, now: Date) {
-        guard let maxAge = retention.maxAge else {
+        guard let maxAge = retention.maxAge?.seconds else {
             return
         }
 

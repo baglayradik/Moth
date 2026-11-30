@@ -34,8 +34,8 @@ final class LogPreferences: Sendable {
             saved = retention
 
             var stored: [String: Any] = [:]
-            stored[Constants.maxAgeKey] = retention.maxAge
-            stored[Constants.maxSizeKey] = retention.maxSize
+            stored[Constants.maxAgeKey] = retention.maxAge?.seconds
+            stored[Constants.maxSizeKey] = retention.maxSize?.bytes
             self.defaults.set(stored, forKey: Constants.retentionKey)
         }
     }
@@ -64,8 +64,8 @@ private extension LogPreferences {
         }
 
         return LogRetention(
-            maxAge: stored[Constants.maxAgeKey] as? TimeInterval,
-            maxSize: stored[Constants.maxSizeKey] as? Int
+            maxAge: (stored[Constants.maxAgeKey] as? TimeInterval).map(LogRetention.Age.seconds),
+            maxSize: (stored[Constants.maxSizeKey] as? Int).map(LogRetention.Size.bytes)
         )
     }
 }
